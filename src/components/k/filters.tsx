@@ -117,7 +117,7 @@ function AllCats({ when, cur, onPick }: { when: When; cur: string; onPick: (cat:
  * reports the choice; the caller applies it to the address (the same ?intent / ?cat Filters writes).
  */
 export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: string; onPick: (next: { intent: string; cat: string }) => void }) {
-  const { c, lang, openSheet, closeTop } = useK();
+  const { c, lang, openSheet } = useK();
   const { data: categories = [] } = useCategories();
   const count = useCounts('');
   const picked = cat ? categories.find((x) => (x.nameEn || x.nameAr) === cat || x.slug === cat || x.id === cat) : null;
@@ -126,7 +126,8 @@ export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: s
   return <div className="amen">
     {INTENTS.map((x) => chip(x.key, intent === x.key, c.intents[x.key], x.icon, count(x.cats), () => onPick({ intent: intent === x.key ? '' : x.key, cat: '' })))}
     {picked ? chip('cat', true, (lang === 'ar' ? picked.nameAr : picked.nameEn || picked.nameAr) || picked.slug, catIcon(picked.nameEn || ''), count([picked.nameEn || '']), () => onPick({ intent: '', cat: '' })) : null}
-    <button className="chip press" data-act="all-cats" onClick={() => openSheet(c.filters.allCats, <AllCats when="" cur={cat} onPick={(next) => { onPick({ intent: '', cat: next }); closeTop(); }} />)}><L n="layout-grid" />{c.filters.seeAllCats}<L n="chevron-right" /></button>
+    {/* a pick from the stacked full list goes straight back to the caller: it closes every sheet and applies the choice */}
+    <button className="chip press" data-act="all-cats" onClick={() => openSheet(c.filters.allCats, <AllCats when="" cur={cat} onPick={(next) => onPick({ intent: '', cat: next })} />)}><L n="layout-grid" />{c.filters.seeAllCats}<L n="chevron-right" /></button>
   </div>;
 }
 

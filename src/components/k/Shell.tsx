@@ -484,7 +484,7 @@ function CitySheet({ thenArea }: { thenArea: boolean }) {
  * Filters writes and closes the sheet. On Home it opens Explore with that choice; on Explore it re-ranks in place.
  */
 function MoodPill({ explore }: { explore: boolean }) {
-  const { c, lang, openSheet, closeTop, go, dismissAll } = useK();
+  const { c, lang, openSheet, go, dismissAll } = useK();
   const sp = useSearchParams();
   const { data: categories = [] } = useCategories();
   const intentKey = sp.get('intent') || '', catKey = sp.get('cat') || '';
@@ -502,11 +502,11 @@ function MoodPill({ explore }: { explore: boolean }) {
       history.replaceState(null, '', `${location.pathname}${q.toString() ? '?' + q : ''}`);
     } else {
       const qs = next.intent ? `?intent=${next.intent}` : next.cat ? `?cat=${encodeURIComponent(next.cat)}` : '';
-      dismissAll(() => go(`${langPrefix(lang)}/explorer/${qs}`));
+      go(`${langPrefix(lang)}/explorer/${qs}`);
     }
   };
   return <button className={`loc-pill press ${intent || cat ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.mood}
-    onClick={() => openSheet(c.location.mood, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); apply(next); closeTop(); }} />)}>
+    onClick={() => openSheet(c.location.mood, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); dismissAll(() => apply(next)); }} />)}>
     <L n={icon} /><b>{label}</b><L n="chevron-down" cls="chev" /></button>;
 }
 /** The Mood pill reads ?intent/?cat with useSearchParams, which a kept (statically rendered) page loads inside a boundary. */
