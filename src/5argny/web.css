@@ -997,6 +997,10 @@ html,body{overflow-anchor:none}
 @container (max-width:160px){ .tile .stats{gap:2px 3px} .tile .stats .views{font-size:10px} .tile .stats svg{width:9px;height:9px} }
 .tile .stats .views,.mini .stats .views,.trend-main .stats .views{gap:2px;font-size:11px;white-space:nowrap}
 .tile .stats svg,.mini .stats svg,.trend-main .stats svg{width:12px;height:12px}
+/* the base sizes above come after the two container rules, so at equal specificity they used to win: these repeats come
+   last, so a narrow card really does shrink its type and icons and the fifth counter stays inside the row (row 16) */
+@container (max-width:180px){ .tile .stats{gap:2px 4px} .tile .stats .views{gap:1px;font-size:10.5px} .tile .stats svg{width:10px;height:10px} }
+@container (max-width:160px){ .tile .stats{gap:2px 3px} .tile .stats .views{font-size:10px} .tile .stats svg{width:9px;height:9px} }
 /* area and km: one line each, fixed height, so every card in a row is the same height */
 .tile .tile-body>.t-small{display:block;margin-top:2px;height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tile-body>.bits{display:flex;flex-wrap:nowrap;height:16px;margin-top:2px;overflow:hidden;white-space:nowrap}
