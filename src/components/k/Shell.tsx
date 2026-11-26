@@ -168,18 +168,21 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
 function MapFab({ wide }: { wide: boolean }) {
   const { c, openSheet } = useK();
   const tab = useKS((s) => s.tab), sheets = useKS((s) => s.sheets.length);
+  // #app carries will-change: transform on touch phones, which makes it the containing block of a fixed child: the pill
+  // would sit at the document's bottom instead of the screen's. It lives on <body> (as the sheets already do).
+  const root = useSyncExternalStore(noop, () => document.body, () => null);
   const path = usePathname().replace(/^\/(en|ar)(?=\/)/, '') || '/';
   // Explore and Home only: a place, collection or settings page has no list under the pill to filter
-  if ((tab !== 'home' && tab !== 'explore') || (path !== '/' && !/^\/explorer\/?$/.test(path))) return null;
+  if ((tab !== 'home' && tab !== 'explore') || (path !== '/' && !/^\/explorer\/?$/.test(path)) || !root) return null;
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     haptic();
     const r = e.currentTarget.getBoundingClientRect();
     openSheet(c.explore.map, <MapSheet />, undefined, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
-  return <button className={`map-fab press ${wide ? 'wide-col' : ''} ${sheets ? 'hide' : ''}`} data-act="map-fab"
+  return createPortal(<button className={`map-fab press ${wide ? 'wide-col' : ''} ${sheets ? 'hide' : ''}`} data-act="map-fab"
     aria-haspopup="dialog" aria-label={c.explore.map}
     onPointerDown={() => { void import('./map-view'); /* the sheet's chunk arrives while the finger is still down */ }}
-    onClick={open}><L n="map" /><b>{c.explore.map}</b></button>;
+    onClick={open}><L n="map" /><b>{c.explore.map}</b></button>, root);
 }
 
 /** A page: its column and (unless wide) its right rail, set into the shared frame. */
