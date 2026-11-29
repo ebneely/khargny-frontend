@@ -28,7 +28,6 @@ import { FootLinks } from './footlinks';
 import { hasLocBar, type Frame } from './frame';
 import { usePosition } from './near';
 import { useK, useKS, haptic, reduce, spring, type Tab } from './KProvider';
-import { initialScrollDirection, scrollDirection } from '@/lib/scroll-direction';
 import { useAreaCounts, CategoryPicker } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname } from 'next/navigation';
@@ -111,50 +110,21 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
     const put = () => document.documentElement.style.setProperty('--chrome-h', `${top.getBoundingClientRect().height}px`);
     put(); const ro = new ResizeObserver(put); ro.observe(top); return () => ro.disconnect();
   }, []);
-  /**
-   * The location bar (All Egypt · Area · Filters) folds under the top bar while the page scrolls down and comes straight
-   * back when it scrolls up; at the top of a page it is always out (owner 2026-11-25). One passive scroll listener
-   * schedules one rAF, and the direction rule (8 px threshold, visible near the top) is the same one the other layout
-   * uses (scroll-direction.ts), so a thumb that jitters by a few pixels cannot make the bar flicker. The rAF only
-   * toggles a class: the bar's motion is a transform in web.css, so the compositor moves it, React does not re-render and
-   * nothing forces layout — the failure that made the iOS top bar shake (#38). The class starts absent, so a first paint
-   * has nothing to animate.
-   */
-  useEffect(() => {
-    const root = document.documentElement;
-    let chrome = document.querySelector<HTMLElement>('.chrome-top');
-    let state = initialScrollDirection(window.scrollY);
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      if (!chrome?.isConnected) chrome = document.querySelector<HTMLElement>('.chrome-top');
-      if (!chrome) return;
-      state = scrollDirection(state, window.scrollY, {
-        // a search being typed or a sheet being read keeps the chrome whole, exactly where the person left it
-        locked: chrome.classList.contains('searching') || root.classList.contains('sheet-open'),
-      });
-      chrome.classList.toggle('compact', state.hidden);
-    };
-    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    window.addEventListener('pageshow', schedule);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('pageshow', schedule);
-    };
-  }, []);
   // one showing tracker for the frame (search results in the top bar); each page opens its own inside (one visit = one scope)
   return <FrameCtx.Provider value={set}><ShowingScope>
+    {/* FIXED, like the tab bar (owner 2026-11-29, row 52): outside #app, because #app carries will-change: transform on touch
+        phones (and recedes under a sheet), which would make it the containing block of a fixed child. Nothing here reacts to
+        scroll: no collapse, no sticky. The page below starts under it through .chrome-space (its measured height). */}
     <div className="chrome-top"><TopBar />{showLoc ? <div className="locbar-wrap"><div className="locbar-in"><LocBar withFilters={frame.withFilters} /></div></div> : null}</div>
-    {/* desktop: a page without the location bar keeps its height, so the sidebar and the page start at the same place on every page */}
-    {showLoc ? null : <div className="locbar-space" aria-hidden="true" />}
-    <div className={`layout ${frame.wide ? 'wide' : ''}`}>
-      <Sidebar cur={tab} />
-      {children}
-      <MapFab wide={frame.wide} />
+    <div id="app" className="shell">
+      <div className={`chrome-space ${showLoc ? 'loc' : ''}`} aria-hidden="true" />
+      {/* desktop: a page without the location bar keeps its height, so the sidebar and the page start at the same place on every page */}
+      {showLoc ? null : <div className="locbar-space" aria-hidden="true" />}
+      <div className={`layout ${frame.wide ? 'wide' : ''}`}>
+        <Sidebar cur={tab} />
+        {children}
+        <MapFab wide={frame.wide} />
+      </div>
     </div>
   </ShowingScope></FrameCtx.Provider>;
 }

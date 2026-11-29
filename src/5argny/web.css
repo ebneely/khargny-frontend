@@ -1184,7 +1184,8 @@ a,button,[role="button"],[role="link"],.press,.btn,.chip,.icon-btn,.option,.nav-
 /* the Category dropdown: one sheet, already as tall as a sheet goes; its rows carry a photo of a real place of that category */
 .sheet:has(.cat-pick){height:calc(90dvh - env(safe-area-inset-top,0px))}
 html.sheet-abs .sheet:has(.cat-pick){height:calc(90dvh + var(--sheet-under))}
-.opt-photo{position:relative;flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden;background:var(--fill)}
+.cat-pick .option{padding-block:4px}
+.opt-photo{position:relative;flex:none;width:36px;height:36px;border-radius:10px;overflow:hidden;background:var(--fill)}
 @media (min-width:1024px){ .sheet:has(.cat-pick){height:80vh} html.sheet-abs .sheet:has(.cat-pick){height:calc(80vh + var(--sheet-under))} }
 @media (max-width:1023px){ .tm3 .tm-front{padding:12px;border-radius:22px} .tm3 .tm-q{font-size:20px} .tm3 .tm-lead{height:92px} .tm-picks{gap:8px 8px} .tm3 .tm-lead-text b{font-size:22px} .tm-pick-name b{font-size:12.5px} }
 .tm3 .tm-time{gap:4px;font-weight:650;color:var(--ink)}
@@ -1573,3 +1574,10 @@ html.off-layer #app{will-change:auto!important}
 .map-sheet .map-card{bottom:44px}
 html.sheet-abs .sheet.map{height:calc(100dvh + var(--sheet-under));max-height:none}
 @media (min-width:1024px){ .sheet.map{width:auto;max-height:none;height:100dvh} }
+
+/* top bar FIXED (owner 2026-11-29, rows 52 and 40): like the tab bar, it is out of #app and pinned to the screen; no sticky, no
+   collapse, nothing reacts to scroll. The page starts under it through .chrome-space, whose height is --chrome-h, measured
+   by a ResizeObserver (Shell.tsx), never on scroll. The fallbacks are the measured heights, for the first paint. */
+.chrome-top{position:fixed;top:0;left:0;right:0}
+.chrome-space{height:var(--chrome-h,calc(46px + env(safe-area-inset-top,0px)))}
+.chrome-space.loc{height:var(--chrome-h,calc(86px + env(safe-area-inset-top,0px)))}

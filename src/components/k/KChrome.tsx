@@ -31,7 +31,7 @@ export function KChrome({ lang, renderedAt, children }: { lang: Lang; renderedAt
   }, [path]);
   return (
     <KProvider lang={lang} time={time} initialTab={tabOf(path)} renderedAt={renderedAt}>
-      <div id="app" className="shell"><FrameHost initial={frameOf(path)}>{children}</FrameHost></div>
+      <FrameHost initial={frameOf(path)}>{children}</FrameHost>
       <TabNav />
       <div id="fx" />
       <SheetHost />
