@@ -1,7 +1,7 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is (photos come from the storage CDN in their sizes) */
 // Home from proto/app.js Home(): Stories, TakeMe, Near you, Earned, Collections by 5argny, 5argny Social, and the right rail.
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { blend, pickNear, kmText, type BlendPlace } from '@5argny/core/rules';
@@ -231,42 +231,13 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   });
   const open = leadNow ? categories.filter((x) => (lead.cats as readonly string[]).includes(x.nameEn || '')).reduce((a, x) => a + (leadNow.byCategory[x.slug] ?? 0), 0) : null;
 
-  // the route line runs from "Can't pick?" to Surprise me. It is measured on screen, so never while the card is turned
-  // (a phone's address bar resizes the page mid-flip); it is redrawn once the card has turned back.
-  const drawRoute = useRef<() => void>(() => {});
-  useLayoutEffect(() => {
-    const draw = () => {
-      if (card.current?.classList.contains('flipped')) return;
-      const head = card.current?.querySelector<HTMLElement>('.tm-head'); if (!head) return;
-      const svg = head.querySelector<SVGSVGElement>('.tm-route'), from = head.querySelector('.tm-nudge'), to = head.querySelector('.tm-dice'); if (!svg || !from || !to) return;
-      // layout boxes relative to the head (offsetLeft/Top ignore transforms, so the turned card can never skew them; iOS)
-      const box = (el: HTMLElement) => { let x = 0, y = 0, n: HTMLElement | null = el; while (n && n !== head) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return { left: x, top: y, right: x + el.offsetWidth, height: el.offsetHeight }; };
-      const a = box(from as HTMLElement), b = box(to as HTMLElement), rtl = lang === 'ar';
-      // both ends are clamped to the head: a long "Can't pick?" on a narrow phone can reach the button, and the curve
-      // must never leave the card (the bug: an inverted run past Surprise me).
-      const pad = 4, headW = head.offsetWidth, clamp = (v: number) => Math.max(pad, Math.min(headW - pad, v));
-      let sx = clamp(rtl ? a.left - 8 : a.right + 8);
-      const sy = a.top + a.height / 2, by = b.top + b.height / 2;
-      let ex = clamp(rtl ? b.right + 5 : b.left - 5);
-      if (!rtl) sx = Math.min(sx, ex - 14); else ex = Math.max(ex, sx + 14);
-      sx = clamp(sx); ex = clamp(ex);
-      const w = ex - sx;
-      const d = `M${sx},${sy} C${sx + w * 0.38},${sy + 7} ${ex - w * 0.38},${by - 7} ${ex},${by}`;
-      svg.querySelectorAll('path').forEach((pa) => pa.setAttribute('d', d)); const ci = svg.querySelector('circle')!; ci.setAttribute('cx', String(ex)); ci.setAttribute('cy', String(by));
-      svg.style.setProperty('--len', String(svg.querySelector('path')!.getTotalLength()));
-    };
-    drawRoute.current = draw; draw(); addEventListener('resize', draw); visualViewport?.addEventListener('resize', draw); document.fonts?.ready.then(draw);
-    // any layout change of the head (fonts, the frame settling, the card resizing) redraws it, not only a window resize
-    const head = card.current?.querySelector<HTMLElement>('.tm-head'); const ro = head ? new ResizeObserver(() => draw()) : null; if (head) { ro!.observe(head); head.querySelectorAll<HTMLElement>('.tm-nudge,.tm-dice').forEach((el) => ro!.observe(el)); }
-    return () => { removeEventListener('resize', draw); visualViewport?.removeEventListener('resize', draw); ro?.disconnect(); };
-  }, [lang]);
   // the lead photos cross-fade every 4.5 s
   useEffect(() => {
     const id = setInterval(() => { if (reduce() || document.hidden) return; const box = card.current?.querySelector('.tm-photos'); if (!box || box.children.length < 2) return;
       const imgs = [...box.children], i = imgs.findIndex((x) => x.classList.contains('on')); imgs[i]?.classList.remove('on'); imgs[(i + 1) % imgs.length].classList.add('on'); }, 4500);
     return () => clearInterval(id);
   }, []);
-  // the route line (an SVG stroke, painted on the main thread) and the dice hold still while the card is off screen
+  // the dashed line and the dice hold still while the card is off screen
   useEffect(() => {
     const el = card.current; if (!el || !('IntersectionObserver' in window)) return;
     const io = new IntersectionObserver(([en]) => el.classList.toggle('tm-still', !en?.isIntersecting), { rootMargin: '200px 0px' });
@@ -312,7 +283,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       setRolling(false);
     }
   };
-  const unflip = () => { setFlipped(false); animate(card.current!.querySelector<HTMLElement>('.tm-flip')!, { transform: ['rotateY(180deg)', 'rotateY(0deg)'] }, spring(0.1, 0.55)).then(() => { const f = card.current?.querySelector<HTMLElement>('.tm-flip'); if (f) f.style.transform = ''; drawRoute.current(); }); }; // no 3D layer left behind (Safari)
+  const unflip = () => { setFlipped(false); animate(card.current!.querySelector<HTMLElement>('.tm-flip')!, { transform: ['rotateY(180deg)', 'rotateY(0deg)'] }, spring(0.1, 0.55)).then(() => { const f = card.current?.querySelector<HTMLElement>('.tm-flip'); if (f) f.style.transform = ''; }); }; // no 3D layer left behind (Safari)
   // most places first (proto), each with a photo of its own: the pool's, else the one its count request brought
   const cats = [...data.categories].sort((a, b) => (totalByCategory[b.id] ?? -1) - (totalByCategory[a.id] ?? -1));
   const photo = (cat: HomeData['categories'][number]) => photoMedium(pool.find((p) => p.cat === cat.en)?.photos[0]) || coverByCategory[cat.id] || photoFor([cat.en], 0);
@@ -326,7 +297,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     <section className={`tm tm3 ${flipped ? 'flipped' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
       <div className="tm-flip"><div className="tm-front">
         <div className="tm-head"><div><b className="tm-q">{lang === 'ar' ? 'خرجني فين؟' : c.home.takeMe.question}</b><span className="tm-time" aria-label={`${c.home.takeMe.timeNow} ${t12(now, lang)}`} suppressHydrationWarning><L n="clock" />{t12(now, lang)}<span className="tm-nudge">{c.home.takeMe.cantPick}</span></span></div>
-          <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" /><path className="tm-route-line" /><circle className="tm-route-end" r="3" /></svg>
+          <span className="tm-line" aria-hidden="true" />
           <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={shuffle}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
         <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{(leadPhotos.length ? leadPhotos : [photoFor(lead.cats)]).map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
