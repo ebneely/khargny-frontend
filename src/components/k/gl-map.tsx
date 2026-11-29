@@ -93,6 +93,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       // the credit OpenStreetMap's ODbL requires, quietly (owner 2026-11-26, round 2): MapLibre's own compact ⓘ,
       // translucent, that opens the full credit on tap — bottom-left in English, bottom-right in Arabic
       m.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap · © OpenStreetMap' }), lang === 'ar' ? 'bottom-right' : 'bottom-left');
+      // MapLibre opens the compact credit for its first moment and only hides it on a drag; the owner asked for the ⓘ
+      // from the start (round 2), so collapse it right after it is added
+      const attr = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
+      attr?.classList.remove('maplibregl-compact-show'); attr?.removeAttribute('open');
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
       m.on('moveend', () => { const c = m.getCenter(); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
     })();
@@ -179,6 +183,10 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
       });
       // the same compact ⓘ credit as the nearby map (OpenStreetMap's ODbL), opposite corner in Arabic
       m.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap · © OpenStreetMap' }), lang === 'ar' ? 'bottom-right' : 'bottom-left');
+      // MapLibre opens the compact credit for its first moment and only hides it on a drag; the owner asked for the ⓘ
+      // from the start (round 2), so collapse it right after it is added
+      const attr = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
+      attr?.classList.remove('maplibregl-compact-show'); attr?.removeAttribute('open');
       own = m;
       const el = document.createElement('div');
       el.className = 'map-pin big';

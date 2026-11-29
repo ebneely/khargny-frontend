@@ -114,7 +114,7 @@ function MapChosen({ f, q: word }: { f: F; q: string }) {
         return items;
       }
       // the list route, one cursor per category of the chosen mood (the route takes one categoryId), merged in order
-      let cursors: Record<string, string | null> = Object.fromEntries(Lq.catIds.map((id) => [id ?? 'all', '']));
+      const cursors: Record<string, string | null> = Object.fromEntries(Lq.catIds.map((id) => [id ?? 'all', '']));
       const items: unknown[] = [];
       for (let round = 0; round < 4 && items.length < 200; round++) {
         const open = Object.entries(cursors).filter(([, cur]) => cur !== null);

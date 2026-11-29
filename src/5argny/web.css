@@ -87,8 +87,9 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
 .search input::placeholder{color:var(--ink3)}
 
 .switch{position:relative;width:44px;height:26px;border-radius:999px;background:var(--fill2);transition:background .25s}
-.switch i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.9,.3,1)}
 .switch[aria-checked="true"]{background:var(--good)}
+.switch[aria-checked="true"] i{transform:translateX(18px)}
 
 /* ---------- content ---------- */
 .card{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh1);overflow:hidden}
@@ -629,13 +630,22 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .chrome-top.searching{transform:translateZ(0)!important;top:0}
 
 
-/* Take me out: a map route from "Can't pick?" to Surprise me; a light runs it, the dice rolls when it lands */
-.tm-head{position:relative}
-.tm-head > div:first-child{flex:1;min-width:0}
-.tm-route{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.tm-route path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.tm-route-end{fill:var(--accent);stroke:#fff;stroke-width:1.5;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:routeEnd .35s cubic-bezier(.3,1.5,.5,1) 1s forwards}
-@keyframes routeEnd{to{transform:scale(1)}}
+/* Take me out: the line from "Can't pick?" to Surprise me needs no measuring (owner 2026-11-26, row 23): one flex row,
+   the line fills the space the text leaves, its dashes flow toward the button and an arrowhead points at it. It can
+   never overshoot, vanish or cross text, and it mirrors in Arabic by itself. */
+.tm-head{position:relative;container-type:inline-size;white-space:nowrap}
+.tm-head > div:first-child{flex:none}
+.tm-line{flex:1 1 auto;min-width:24px;height:2px;align-self:flex-end;margin-bottom:12px;position:relative;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent) 0 6px,transparent 6px 11px);background-size:11px 2px;animation:tm-flow 1.6s linear infinite}
+.tm-line::after{content:"";position:absolute;inset-inline-end:-1px;top:50%;width:6px;height:6px;border-top:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-inline-end:2px solid color-mix(in srgb,var(--accent) 55%,transparent);transform:translateY(-50%) rotate(45deg)}
+[dir=rtl] .tm-line::after{transform:translateY(-50%) rotate(-45deg)}
+@keyframes tm-flow{to{background-position:11px 0}}
+[dir=rtl] .tm-line{animation-direction:reverse}
+/* 302 is measured, not round: below it an English head has less than the line's 24 px minimum once the question row
+   (146 px) and the button (112 px) take theirs — a 360 px viewport. Arabic's head is far narrower (107 + 78), so its
+   line stays to its own measure: 230 px. */
+@container (max-width:302px){.tm-line{display:none}}
+@container (max-width:302px){[dir=rtl] .tm-line{display:block}}
+@container (max-width:230px){[dir=rtl] .tm-line{display:none}}
 /* live pill signal (progressive): a ring leaves the dot and travels to the pill's edge, where the pill cuts it off.
    It never fades and never comes back; the next ring starts from the dot. */
 .tm-count{overflow:hidden}
@@ -644,16 +654,12 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 @keyframes pillSignal{0%{inset:-1px}80%,100%{inset:-48px}}
 @media (prefers-reduced-motion: reduce){ .tm-count .live::after{display:none} }
 
-/* Uber-style route: the line draws from "Can't pick?" to the button, then its tail follows it in; no glow, no light.
-   The dice rolls the moment the line reaches it. */
+/* the button sits on the time's row and never wraps; the dice rolls as the dashes reach it */
 .tm-head{align-items:flex-end}
 .tm-dice{align-self:flex-end}
-.tm-route-base{stroke:rgba(255,255,255,.16);stroke-width:2.5}
-.tm-route-line{stroke:rgba(255,255,255,.85);stroke-width:2.5;stroke-dasharray:calc(var(--len) * 1px) calc(var(--len) * 1px);stroke-dashoffset:calc(var(--len) * 1px);animation:routeUber 2.8s cubic-bezier(.65,0,.35,1) .3s infinite}
-@keyframes routeUber{0%{stroke-dashoffset:calc(var(--len) * 1px)}45%,55%{stroke-dashoffset:0}100%{stroke-dashoffset:calc(var(--len) * -1px)}}
 .tm-dice .lucide{animation:diceRoll 2.8s cubic-bezier(.3,.7,.3,1) .3s infinite}
 @keyframes diceRoll{0%,42%{transform:rotate(0)}52%{transform:rotate(220deg)}62%,100%{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){ .tm-route-line{display:none} .tm-route-base{stroke:rgba(255,255,255,.5)} .tm-route-end{animation:none;transform:scale(1)} .tm-dice .lucide{animation:none} }
+@media (prefers-reduced-motion: reduce){ .tm-line{animation:none} .tm-dice .lucide{animation:none} }
 
 /* the searched word stays in the bar, with one clear button (the native one is hidden so every platform matches) */
 .gsearch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
@@ -996,6 +1002,10 @@ html,body{overflow-anchor:none}
 @container (max-width:160px){ .tile .stats{gap:2px 3px} .tile .stats .views{font-size:10px} .tile .stats svg{width:9px;height:9px} }
 .tile .stats .views,.mini .stats .views,.trend-main .stats .views{gap:2px;font-size:11px;white-space:nowrap}
 .tile .stats svg,.mini .stats svg,.trend-main .stats svg{width:12px;height:12px}
+/* the base sizes above come after the two container rules, so at equal specificity they used to win: these repeats come
+   last, so a narrow card really does shrink its type and icons and the fifth counter stays inside the row (row 16) */
+@container (max-width:180px){ .tile .stats{gap:2px 4px} .tile .stats .views{gap:1px;font-size:10.5px} .tile .stats svg{width:10px;height:10px} }
+@container (max-width:160px){ .tile .stats{gap:2px 3px} .tile .stats .views{font-size:10px} .tile .stats svg{width:9px;height:9px} }
 /* area and km: one line each, fixed height, so every card in a row is the same height */
 .tile .tile-body>.t-small{display:block;margin-top:2px;height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tile-body>.bits{display:flex;flex-wrap:nowrap;height:16px;margin-top:2px;overflow:hidden;white-space:nowrap}
@@ -1135,9 +1145,6 @@ a,button,[role="button"],[role="link"],.press,.btn,.chip,.icon-btn,.option,.nav-
 .tm3 .tm-time{color:var(--ink2);margin-top:5px}
 .tm3 .tm-time b{color:var(--ink);font-weight:700}
 .tm3 .tm-nudge{color:var(--ink);font-weight:650}
-.tm3 .tm-route-base{stroke:var(--line);stroke-width:2.5}
-.tm3 .tm-route-line{stroke:var(--accent);opacity:.75}
-.tm3 .tm-route-end{stroke:var(--card)}
 .tm3 .tm-dice{box-shadow:0 4px 14px rgba(217,98,42,.28)}
 .tm3 .tm-head{margin-bottom:10px}
 .tm3 .tm-lead{height:104px;border-radius:18px;margin-bottom:10px}
@@ -1448,8 +1455,8 @@ html.off-layer #app{will-change:auto!important}
 /* PageMotion's outgoing copy is one still frame: nothing loops inside it (issue #39). It is aria-hidden and never tapped. */
 .pm-ghost,.pm-ghost *,.pm-ghost *::before,.pm-ghost *::after{animation:none!important;transition:none!important}
 
-/* Take me out's route is an SVG stroke: it cannot run on the compositor, so it holds still while the card is off screen */
-.tm-still .tm-route-line,.tm-still .tm-dice .lucide{animation-play-state:paused}
+/* Take me out's flowing dashes and the dice hold still while the card is off screen */
+.tm-still .tm-line,.tm-still .tm-dice .lucide{animation-play-state:paused}
 
 /* ---------- the map (MapLibre + OpenFreeMap, lazy): nearby pins on Explore, the place's own pin ---------- */
 .map-view{position:relative;margin:0 16px 16px;height:min(64vh,540px);border-radius:22px;overflow:hidden;background:var(--fill);box-shadow:var(--sh1)}

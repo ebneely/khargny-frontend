@@ -168,18 +168,21 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
 function MapFab({ wide }: { wide: boolean }) {
   const { c, openSheet } = useK();
   const tab = useKS((s) => s.tab), sheets = useKS((s) => s.sheets.length);
+  // #app carries will-change: transform on touch phones, which makes it the containing block of a fixed child: the pill
+  // would sit at the document's bottom instead of the screen's. It lives on <body> (as the sheets already do).
+  const root = useSyncExternalStore(noop, () => document.body, () => null);
   const path = usePathname().replace(/^\/(en|ar)(?=\/)/, '') || '/';
   // Explore and Home only: a place, collection or settings page has no list under the pill to filter
-  if ((tab !== 'home' && tab !== 'explore') || (path !== '/' && !/^\/explorer\/?$/.test(path))) return null;
+  if ((tab !== 'home' && tab !== 'explore') || (path !== '/' && !/^\/explorer\/?$/.test(path)) || !root) return null;
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     haptic();
     const r = e.currentTarget.getBoundingClientRect();
     openSheet(c.explore.map, <MapSheet />, undefined, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
-  return <button className={`map-fab press ${wide ? 'wide-col' : ''} ${sheets ? 'hide' : ''}`} data-act="map-fab"
+  return createPortal(<button className={`map-fab press ${wide ? 'wide-col' : ''} ${sheets ? 'hide' : ''}`} data-act="map-fab"
     aria-haspopup="dialog" aria-label={c.explore.map}
     onPointerDown={() => { void import('./map-view'); /* the sheet's chunk arrives while the finger is still down */ }}
-    onClick={open}><L n="map" /><b>{c.explore.map}</b></button>;
+    onClick={open}><L n="map" /><b>{c.explore.map}</b></button>, root);
 }
 
 /** A page: its column and (unless wide) its right rail, set into the shared frame. */
@@ -476,19 +479,21 @@ function CitySheet({ thenArea }: { thenArea: boolean }) {
 }
 
 /**
- * The Mood dropdown (owner 2026-11-26, round 2): it IS the categories picker, renamed. Its sheet lists our default
- * category names exactly as Filters did (the intents, then "All categories"); a pick writes the same ?intent / ?cat
- * Filters writes and closes the sheet. On Home it opens Explore with that choice; on Explore it re-ranks in place.
+ * The 3rd dropdown (owner 2026-11-29, row 34): it IS the categories picker — the same one the Mood round renamed —
+ * labelled Category again while the mood copy and this component's mood names stay for later. Its sheet lists our
+ * default category names exactly as Filters did (the intents, then "All categories"); a pick writes the same
+ * ?intent / ?cat Filters writes and closes the sheet. On Home it opens Explore with that choice; on Explore it
+ * re-ranks in place.
  */
 function MoodPill({ explore }: { explore: boolean }) {
-  const { c, lang, openSheet, closeTop, go, dismissAll } = useK();
+  const { c, lang, openSheet, go, dismissAll } = useK();
   const sp = useSearchParams();
   const { data: categories = [] } = useCategories();
   const intentKey = sp.get('intent') || '', catKey = sp.get('cat') || '';
   const intent = INTENTS.find((x) => x.key === intentKey);
   const cat = catKey ? categories.find((x) => (x.nameEn || x.nameAr) === catKey || x.slug === catKey || x.id === catKey) : null;
   const catLabel = cat ? (lang === 'ar' ? cat.nameAr : cat.nameEn || cat.nameAr) || cat.slug : catKey;
-  const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.mood;
+  const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.category;
   const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'layout-grid';
   const apply = (next: { intent: string; cat: string }) => {
     if (explore) {
@@ -499,20 +504,20 @@ function MoodPill({ explore }: { explore: boolean }) {
       history.replaceState(null, '', `${location.pathname}${q.toString() ? '?' + q : ''}`);
     } else {
       const qs = next.intent ? `?intent=${next.intent}` : next.cat ? `?cat=${encodeURIComponent(next.cat)}` : '';
-      dismissAll(() => go(`${langPrefix(lang)}/explorer/${qs}`));
+      go(`${langPrefix(lang)}/explorer/${qs}`);
     }
   };
-  return <button className={`loc-pill press ${intent || cat ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.mood}
-    onClick={() => openSheet(c.location.mood, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); apply(next); closeTop(); }} />)}>
+  return <button className={`loc-pill press ${intent || cat ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.category}
+    onClick={() => openSheet(c.location.category, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); dismissAll(() => apply(next)); }} />)}>
     <L n={icon} /><b>{label}</b><L n="chevron-down" cls="chev" /></button>;
 }
 /** The Mood pill reads ?intent/?cat with useSearchParams, which a kept (statically rendered) page loads inside a boundary. */
 function MoodSlot({ explore }: { explore: boolean }) {
   const { c } = useK();
-  return <Suspense fallback={<button className="loc-pill press" data-act="mood" aria-haspopup="dialog"><L n="layout-grid" /><b>{c.location.mood}</b><L n="chevron-down" cls="chev" /></button>}><MoodPill explore={explore} /></Suspense>;
+  return <Suspense fallback={<button className="loc-pill press" data-act="mood" aria-haspopup="dialog"><L n="layout-grid" /><b>{c.location.category}</b><L n="chevron-down" cls="chev" /></button>}><MoodPill explore={explore} /></Suspense>;
 }
 
-/** ONE location bar, pinned under the top bar on Home, Explore and Marketplace: the three dropdowns City, Area, Mood
+/** ONE location bar, pinned under the top bar on Home, Explore and Marketplace: the three dropdowns City, Area, Category (row 34; the Mood naming stays in the copy and code for later)
  *  (owner 2026-11-26; the chip rail is gone and Filters/Reset live under the count on Explore). */
 export function LocBar({ withFilters, inMap }: { withFilters: boolean; inMap?: boolean }) {
   const { c, lang, openSheet } = useK(), loc = useKS((s) => s.loc);

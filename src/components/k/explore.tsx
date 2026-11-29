@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
+import { placesText } from '@5argny/core/plural';
 import { matchesWhen, haversineKm } from '@5argny/core/rules';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
@@ -21,13 +22,12 @@ import { toK, type KPlace } from './data';
 import { Tile, TileSkel, BadgeTags } from './place';
 import { trackSearchResults } from '@/lib/analytics/track';
 import { Shell, usePlaceName } from './Shell';
-import { readF, nF, useOpenFilters, useCatIds, useLocIds, useCounts, usePriceBands, useListQuery, useEarned, totalKey, type When } from './filters';
+import { readF, nF, useOpenFilters, useCatIds, useLocIds, useCounts, usePriceBands, useListQuery, useEarned, totalKey, type Sort, type When } from './filters';
 import { useAmenities } from '@/lib/api/hooks/use-taxonomy';
 import { useK, useKS, reduce, haptic } from './KProvider';
 import { usePosition, askPosition, askFail, nearParam, ApproxNote } from './near';
 import { EXPLORE_SEARCH_PAGE, exploreSearchKey } from '@/lib/explore-search';
 
-type Sort = 'popular' | 'near' | 'open';
 const PAGE = 24;
 // an intent opens one list per category at once: the first page of each is shorter, so the screen fills on one round of
 // requests instead of six full pages (issue #39). "Everything" stays a full page.
@@ -130,12 +130,15 @@ export function ExploreView() {
     // shortcut: search results (q) carry no distanceKm (the search route takes no near=), so Nearest orders them by the cards' own coordinates
     const km = (p: KPlace) => p.distanceKm ?? (here && p.lat != null && p.lng != null ? haversineKm(here, { lat: p.lat, lng: p.lng }) : Infinity);
     // hype position first (merged category lists keep one order); search results carry no position and keep their 30-day views
-    const score = { popular: (p: KPlace) => (p.popularRank != null ? 1e9 - p.popularRank : p.d30?.views ?? 0), near: (p: KPlace) => -km(p), open: (p: KPlace) => (openState(p, now, lang)?.open ? 1 : 0) }[sort];
+    const score = { popular: (p: KPlace) => (p.popularRank != null ? 1e9 - p.popularRank : p.d30?.views ?? 0), near: (p: KPlace) => -km(p) }[sort];
     // the list route filters by When itself; search does not, so its pages are filtered here (and the count is what is listed)
     const fit = (pg: KPlace[]) => (q && f.when ? pg.filter((p) => matchesWhen(p.hours, f.when as When, now.date)) : pg);
+    // Open first (Filters' switch) rides on top of the row's order: a STABLE reorder, so the places open now rise to the
+    // top of their page keeping their order, and loading more never reshuffles what is on screen
+    const lift = (pg: KPlace[]) => { if (!f.open) return pg; const open: KPlace[] = [], shut: KPlace[] = []; for (const p of pg) (openState(p, now, lang)?.open ? open : shut).push(p); return open.length ? [...open, ...shut] : pg; };
     // shortcut: each page is ordered on its own and appended, so loading more never reshuffles what is on screen
-    return res0.pages.flatMap((pg) => [...fit(pg)].sort((a, b) => Number(b.promoted) - Number(a.promoted) || score(b) - score(a))); // paid places first inside a match, looking like any other
-  }, [res0.pages, q, f.when, sort, here, now, lang]);
+    return res0.pages.flatMap((pg) => lift([...fit(pg)].sort((a, b) => Number(b.promoted) - Number(a.promoted) || score(b) - score(a)))); // paid places first inside a match, looking like any other
+  }, [res0.pages, q, f.when, f.open, sort, here, now, lang]);
   const total = q && f.when ? (res0.more ? null : res.length) : res0.total;
   // a search answer is shown (its first page, in the order listed)
   const listed = q && !res0.loading ? res.slice(0, 20).map((p) => p.id).join() : '';
@@ -151,7 +154,7 @@ export function ExploreView() {
   const openFilters = useOpenFilters();
   const nf = nF(f);
   // Reset clears the filters, the order and the word; the city and area stay in the bar
-  const reset = () => { haptic(); const n = new URLSearchParams(sp.toString()); ['intent', 'cat', 'when', 'f', 'sort', 'q', 'badge'].forEach((key) => n.delete(key)); history.replaceState(null, '', `${location.pathname}${n.toString() ? '?' + n : ''}`); };
+  const reset = () => { haptic(); const n = new URLSearchParams(sp.toString()); ['intent', 'cat', 'when', 'f', 'sort', 'open', 'q', 'badge'].forEach((key) => n.delete(key)); history.replaceState(null, '', `${location.pathname}${n.toString() ? '?' + n : ''}`); };
   const busy = res0.loading;
   const filtered = !!(loc.city || f.intent || f.cat || f.when || q || badge || f.filters.size);
   // the next page starts loading a screen before the end of the grid
@@ -168,12 +171,12 @@ export function ExploreView() {
     <Shell cur="explore" wide withFilters>
       {/* the count rides on the heading line as a lighter suffix (owner 2026-11-26, round 2): "Everything in Cairo · 44 places"; the
           loading count keeps its skeleton, the separate count row is gone */}
-      <h1 className="t-display page-pad" style={{ margin: '2px 0 10px' }}>{head} <span style={{ color: 'var(--ink3)', fontWeight: 800 }}>{c.explore.in} <PlaceWord word={where} key={loc.city + '|' + loc.area} /></span>{total == null ? (res0.error ? null : <> · <span className="sk" aria-hidden="true"><b>000</b> {fill(c.explore.results, { n: '' }).trim()}</span></>) : <> · <span className="t-small" style={{ color: 'var(--ink3)', fontWeight: 650, whiteSpace: 'nowrap' }}>{fill(c.explore.results, { n: total })}{whenText ? ` ${whenText.toLowerCase()}` : ''}</span></>}</h1>
+      <h1 className="t-display page-pad" style={{ margin: '2px 0 10px' }}>{head} <span style={{ color: 'var(--ink3)', fontWeight: 800 }}>{c.explore.in} <PlaceWord word={where} key={loc.city + '|' + loc.area} /></span>{total == null ? (res0.error ? null : <> · <span className="sk" aria-hidden="true"><b>000</b> {fill(c.explore.results, { n: '' }).trim()}</span></>) : <> · <span className="t-small" style={{ color: 'var(--ink3)', fontWeight: 650, whiteSpace: 'nowrap' }}>{placesText(lang, total)}{whenText ? ` ${whenText.toLowerCase()}` : ''}</span></>}</h1>
       {/* the controls stay on ONE line at every width (owner 2026-11-26, round 2): the row never wraps, and Reset keeps
           only its icon under 420 px (its aria-label keeps the words) */}
       <div className="ctl-row page-pad nowrap" style={{ justifyContent: 'center' }}>
         <span className="ctl-set">
-          <Seg opts={[['popular', c.explore.sort.popular], ['near', c.explore.sort.near]] as [Sort, string][]} val={sort === 'open' ? 'popular' : sort} onPick={setSort} />
+          <Seg opts={[['popular', c.explore.sort.popular], ['near', c.explore.sort.near]] as [Sort, string][]} val={sort} onPick={setSort} />
           <button className={`btn secondary press ${nf ? 'on' : ''}`} data-act="filters" aria-haspopup="dialog" onClick={openFilters}><L n="sliders-horizontal" />{c.location.filters}{nf ? <em className="n-badge">{nf}</em> : null}</button>
           {nf || q ? <button className="btn secondary reset-btn press" data-act="reset-filters" aria-label={c.location.reset} onClick={reset}><L n="rotate-ccw" /><span className="reset-txt">{c.location.resetBtn}</span></button> : null}
         </span></div>
