@@ -19,7 +19,7 @@ import type { Lang } from './rules';
  * path is read from the router here, not from a request header the server would have to resolve per request.
  * `usePathname` is known during the server render too, so the first paint already has the right frame and tab.
  */
-export function KChrome({ lang, children }: { lang: Lang; children: ReactNode }) {
+export function KChrome({ lang, renderedAt, children }: { lang: Lang; renderedAt: number; children: ReactNode }) {
   const path = bare(usePathname() || '/');
   // ?time=HH:MM (the prototype's clock override) is a URL parameter: read after mount, so the cached render stays path-only.
   const [time, setTime] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function KChrome({ lang, children }: { lang: Lang; children: ReactNode })
     return () => window.removeEventListener('popstate', read);
   }, [path]);
   return (
-    <KProvider lang={lang} time={time} initialTab={tabOf(path)}>
+    <KProvider lang={lang} time={time} initialTab={tabOf(path)} renderedAt={renderedAt}>
       <div id="app" className="shell"><FrameHost initial={frameOf(path)}>{children}</FrameHost></div>
       <TabNav />
       <div id="fx" />

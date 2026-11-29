@@ -74,6 +74,7 @@ const adSeen = new Set<string>(), adShown: Record<string, number> = {};
 const DAY = 864e5;
 /** Stories and 5argny Social through the one blend (organic rank, paid places blended in under the caps and the relevance floor). */
 function useBlend(pool: KPlace[], city: string | null, area: string | null) {
+  const { now } = useK();
   const out = useMemo(() => {
     const affinity: Record<string, number> = {};
     for (const p of pool) affinity[p.cat] = (affinity[p.cat] ?? 0) + (likeStore.liked(p.id) ? 3 : 0) + (saveStore.saved(p.id) ? 5 : 0);
@@ -81,13 +82,14 @@ function useBlend(pool: KPlace[], city: string | null, area: string | null) {
     // popularity is the card's 30-day views; the tap rate reads loves and 5argny taps, which are all-time by design
     const bp: BlendPlace[] = pool.map((p) => ({ id: p.id, cat: p.cat, city: p.citySlug, area: p.region, promoted: p.promoted, views30: p.d30?.views ?? 0, likes30: p.likes, go30: p.dir,
       photos: p.photos.length, hasHours: p.hours.length > 0, amenities: p.amen.length, badges: p.badges.length,
-      // eslint-disable-next-line react-hooks/purity -- issue #34 deferred: freshness is measured against the moment the blend runs; the rule reads the useMemo callback as render
-      freshness: p.updatedAt ? Math.max(0, 1 - (Date.now() - Date.parse(p.updatedAt)) / (90 * DAY)) : 0 }));
+      // freshness is measured against the provider's clock, not the wall clock: a cached page must hydrate with the
+      // time its HTML was rendered with (issue #34's deferred Date.now() here was the same hydration hazard)
+      freshness: p.updatedAt ? Math.max(0, 1 - (now.date.getTime() - Date.parse(p.updatedAt)) / (90 * DAY)) : 0 }));
     const ctx = { affinity, city, area, seen: adSeen, shownToday: adShown };
     const pick = (list: ReturnType<typeof blend>) => list.map((x) => byId.get(x.p.id)!);
     const stories = blend('stories', bp, 8, ctx), social = blend('social', bp, 14, ctx);
     return { stories: pick(stories), social: pick(social), ads: [...stories, ...social].filter((x) => x.ad).map((x) => x.p.id) };
-  }, [pool, city, area]);
+  }, [pool, city, area, now]);
   useEffect(() => { out.ads.forEach((id) => { adSeen.add(id); adShown[id] = (adShown[id] ?? 0) + 1; }); }, [out]);
   return out;
 }

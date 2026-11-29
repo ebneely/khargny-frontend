@@ -69,7 +69,7 @@ export const haptic = () => { try { navigator.vibrate?.(8); } catch {} };
 
 let nextId = 1;
 
-export function KProvider({ lang, time, initialTab, children }: { lang: Lang; time: string | null; initialTab: Tab; children: ReactNode }) {
+export function KProvider({ lang, time, initialTab, renderedAt, children }: { lang: Lang; time: string | null; initialTab: Tab; renderedAt: number; children: ReactNode }) {
   // one store per provider (never module-level: on the server it would be shared between requests)
   const [store] = useState(() => createStore<KState>()((set) => ({ tab: initialTab, loc: { city: null, area: null }, sheets: [], content: null, setTab: (tab) => set({ tab }), setLoc: (loc) => set({ loc }) })));
   const { setTab, setLoc } = store.getState();
@@ -78,7 +78,11 @@ export function KProvider({ lang, time, initialTab, children }: { lang: Lang; ti
   // the refs the handlers read are the store itself: always current, no render needed
   const sheetsRef = useMemo(() => ({ get current() { return store.getState().sheets; } }), [store]);
   const contentRef = useMemo(() => ({ get current() { return store.getState().content; }, set current(v: Content) { store.setState({ content: v }); } }), [store]);
-  const now = useMemo(() => nowIn(time), [time]);
+  // The first render repeats the time the cached HTML was rendered with, so hydration matches; right after it the clock
+  // moves to the real time, then ticks once a minute so open/closed and the time left stay true while the page is open.
+  const [clock, setClock] = useState(renderedAt);
+  useEffect(() => { setClock(Date.now()); const t = setInterval(() => setClock(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const now = useMemo(() => nowIn(time, clock), [time, clock]);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const toast = useCallback((msg: string) => {

@@ -51,6 +51,10 @@ export default async function KLayout({ children, params }: Readonly<{ children:
     optional(getCategoryTotals(), null),
   ]);
   const fonts = { '--display': `${cairo.style.fontFamily},${plex.style.fontFamily},system-ui,sans-serif`, '--text': `system-ui,-apple-system,'SF Pro Text','Segoe UI',${plex.style.fontFamily},sans-serif` } as React.CSSProperties;
+  // A server component may read the clock: this value is rendered once with the page and cached with it (ISR), so the
+  // HTML and its RSC payload carry the same instant and hydration can reproduce it (React error #418).
+  // eslint-disable-next-line react-hooks/purity
+  const renderedAt = Date.now();
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} style={fonts} suppressHydrationWarning>
       <head>
@@ -63,7 +67,7 @@ export default async function KLayout({ children, params }: Readonly<{ children:
         <LocaleProvider initialLocale={locale}>
           <QueryProvider>
             <HydrationBoundary state={publicHydration([[['cities'], catalog.cities], [['categories'], catalog.categories], ...(totals ? [[catTotalsKey(null, null), totals] as [readonly string[], unknown]] : [])])}>
-              <KChrome lang={locale}>{children}</KChrome>
+              <KChrome lang={locale} renderedAt={renderedAt}>{children}</KChrome>
             </HydrationBoundary>
             <NavProgress />
             <PageViewTracker />
