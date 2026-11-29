@@ -163,8 +163,8 @@ function EventRow({ e }: { e: PlaceEvent }) {
     <div className="row event-row">
       {/* eslint-disable-next-line @next/next/no-img-element -- covers come from the storage CDN at their own size */}
       {e.imageUrl ? <img decoding="async" loading="lazy" src={e.imageUrl} alt="" width={56} height={56} /> : <span className="event-img"><L n="calendar" /></span>}
-      <span className="grow"><b className="event-title" dir="auto">{title}</b><span className="event-when">{eventWhen(e.startsAt, lang, now.at)}</span>
-        {e.description ? <span className="event-desc" dir="auto">{e.description}</span> : null}</span>
+      <span className="grow"><b className="event-title">{title}</b><span className="event-when">{eventWhen(e.startsAt, lang, now.at)}</span>
+        {e.description ? <span className="event-desc">{e.description}</span> : null}</span>
       <span className="event-side"><Tag label={price} />{e.bookingUrl ? <Btn label={c.place.book} act="event-book" onClick={() => window.open(e.bookingUrl!, '_blank', 'noopener')} /> : e.bookingPhone ? <a className="btn secondary press" data-act="event-call" href={`tel:${(e.bookingPhone || '').replace(/\s+/g, '')}`}><Ic n="phone" />{c.place.callToBook}</a> : null}</span>
     </div>
   );
@@ -215,7 +215,7 @@ export function usePlaceParts(p: KPlace) {
     <div className="place-media"><Carousel photos={p.photos} name={p.name} area={p.area} city={p.city} /></div>
     <div className="place-head"><span className="gesture-hint" aria-hidden="true">
       <span><svg className="gh-love" viewBox="0 0 20 20"><circle className="tap t1" cx="10" cy="10" r="3" /><circle className="tap t2" cx="10" cy="10" r="3" /><path className="hrt" d="M10 16.4s-5.6-3.4-7.1-6.7C1.8 7.2 3.4 4.6 6.1 4.6c1.7 0 2.9 1 3.9 2.4 1-1.4 2.2-2.4 3.9-2.4 2.7 0 4.3 2.6 3.2 5.1-1.5 3.3-7.1 6.7-7.1 6.7z" /></svg>{c.place.loveHint}</span>
-      <span><svg className="gh-share" viewBox="0 0 20 20"><circle className="tap t1" cx="10" cy="10" r="3" /><circle className="tap t2" cx="10" cy="10" r="3" /><circle className="track" cx="10" cy="10" r="7.5" /><circle className="fill" cx="10" cy="10" r="7.5" pathLength={1} /><path className="arr" d="M10 13V5.5M7 8.2 10 5.2l3 3M5.5 11.5v3h9v-3" /></svg>{c.place.shareHint}</span></span><h1 className="t-display" dir="auto">{p.name}</h1>
+      <span><svg className="gh-share" viewBox="0 0 20 20"><circle className="tap t1" cx="10" cy="10" r="3" /><circle className="tap t2" cx="10" cy="10" r="3" /><circle className="track" cx="10" cy="10" r="7.5" /><circle className="fill" cx="10" cy="10" r="7.5" pathLength={1} /><path className="arr" d="M10 13V5.5M7 8.2 10 5.2l3 3M5.5 11.5v3h9v-3" /></svg>{c.place.shareHint}</span></span><h1 className="t-display">{p.name}</h1>
       <p style={{ marginTop: 6 }}><Meta p={p} extra={<>{band ? <span className="meta-area"><L n="wallet" />{band}</span> : null}<RoadLine p={p} /></>} /></p><OpenPiece p={p} /></div>
     <div className="place-tools"><Actions p={p} end={<IconBtn icon="more" label={c.common.more} cls="filled" act="place-more" id={p.id} onClick={placeMore} />} /></div>
     {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang} /> : null}
