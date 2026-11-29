@@ -637,7 +637,7 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .tm-head > div:first-child{flex:none}
 .tm-line{flex:1 1 auto;min-width:24px;height:2px;align-self:flex-end;margin-bottom:12px;position:relative;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent) 0 6px,transparent 6px 11px);background-size:11px 2px;animation:tm-flow 1.6s linear infinite}
 .tm-line::after{content:"";position:absolute;inset-inline-end:-1px;top:50%;width:6px;height:6px;border-top:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-inline-end:2px solid color-mix(in srgb,var(--accent) 55%,transparent);transform:translateY(-50%) rotate(45deg)}
-[dir=rtl] .tm-line::after{transform:translateY(-50%) rotate(-135deg)}
+[dir=rtl] .tm-line::after{transform:translateY(-50%) rotate(-45deg)}
 @keyframes tm-flow{to{background-position:11px 0}}
 [dir=rtl] .tm-line{animation-direction:reverse}
 /* 302 is measured, not round: below it an English head has less than the line's 24 px minimum once the question row
