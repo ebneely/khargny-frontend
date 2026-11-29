@@ -276,18 +276,23 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       const list = near?.length ? near.map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length) : nearList ?? [];
       const next = list.length ? pickNear(list, recent.current, Math.random) : pool[Math.floor(Math.random() * pool.length)] ?? null;
       if (!next) return;
+      // the pick's photo is fetched before the card turns (at most 600 ms), so the back never arrives with an empty photo
+      const src = photoMedium(next.photos[0]);
+      if (src) await Promise.race([new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(null); im.src = src; }), new Promise((r) => setTimeout(r, 600))]);
       recent.current = [...recent.current, next.id].slice(-5); setDeal(next);
       const flip = card.current!.querySelector<HTMLElement>('.tm-flip')!;
       if (!flipped) {
+        // the flip is a CSS transition on the class (row 49): no inline style is ever written, so there is no frame
+        // between an animation's end and its final value, and a tap mid-flip simply turns it back from where it is
         setFlipped(true);
-        await animate(flip, { transform: ['rotateY(0deg)', 'rotateY(180deg)'] }, spring(0.12, 0.6)).finished;
+        await new Promise((done) => { const t = setTimeout(done, 700); flip.addEventListener('transitionend', () => { clearTimeout(t); done(null); }, { once: true }); });
         requestAnimationFrame(centrePick);
       }
     } finally {
       setRolling(false);
     }
   };
-  const unflip = () => { setFlipped(false); animate(card.current!.querySelector<HTMLElement>('.tm-flip')!, { transform: ['rotateY(180deg)', 'rotateY(0deg)'] }, spring(0.1, 0.55)).then(() => { const f = card.current?.querySelector<HTMLElement>('.tm-flip'); if (f) f.style.transform = ''; }); }; // no 3D layer left behind (Safari)
+  const unflip = () => setFlipped(false); // the CSS transition turns it back (row 49)
   // most places first (proto), each with a photo of its own: the pool's, else the one its count request brought
   const cats = [...data.categories].sort((a, b) => (totalByCategory[b.id] ?? -1) - (totalByCategory[a.id] ?? -1));
   const photo = (cat: HomeData['categories'][number]) => photoMedium(pool.find((p) => p.cat === cat.en)?.photos[0]) || coverByCategory[cat.id] || photoFor([cat.en], 0);
