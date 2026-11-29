@@ -55,6 +55,9 @@ function pinElement(name: string, picked: boolean) {
   return el;
 }
 
+/** The credit OpenStreetMap's ODbL asks for: quiet plain text in the corner of the reading direction. */
+function MapCredit() { return <small className="map-credit">© OpenFreeMap · © OpenStreetMap</small>; }
+
 /**
  * The nearby map: the places of the current list (at most 50 pins), the person as a blue dot with an accuracy circle,
  * a tap on a pin picks it, and panning or zooming hands the new centre to `onMove` (the caller re-asks with near=,
@@ -86,17 +89,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       if (lang === 'ar') shapeArabic(maplibre);
       const m = new maplibre.Map({
         container: box.current, style: MAP_STYLE, center: [EGYPT.lng, EGYPT.lat], zoom: 11,
-        attributionControl: false, // our own compact instance below, in the corner that matches the reading direction
+        attributionControl: false, // the credit is our own plain text (MapCredit): MapLibre's compact ⓘ draws from maplibre-gl.css, not loaded
         dragRotate: false, pitchWithRotate: false,
       });
       map.current = m;
-      // the credit OpenStreetMap's ODbL requires, quietly (owner 2026-11-26, round 2): MapLibre's own compact ⓘ,
-      // translucent, that opens the full credit on tap — bottom-left in English, bottom-right in Arabic
-      m.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap · © OpenStreetMap' }), lang === 'ar' ? 'bottom-right' : 'bottom-left');
-      // MapLibre opens the compact credit for its first moment and only hides it on a drag; the owner asked for the ⓘ
-      // from the start (round 2), so collapse it right after it is added
-      const attr = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
-      attr?.classList.remove('maplibregl-compact-show'); attr?.removeAttribute('open');
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
       m.on('moveend', () => { const c = m.getCenter(); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
     })();
@@ -157,6 +153,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   return (
     <div className="gl-map">
       <div ref={box} className="gl-map-canvas" role="application" aria-label={lang === 'ar' ? 'خريطة الأماكن القريبة' : 'Map of nearby places'} />
+      <MapCredit />
     </div>
   );
 }
@@ -181,12 +178,6 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
         container: box.current, style: MAP_STYLE, center: [lng, lat], zoom: 15,
         attributionControl: false, interactive: false,
       });
-      // the same compact ⓘ credit as the nearby map (OpenStreetMap's ODbL), opposite corner in Arabic
-      m.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap · © OpenStreetMap' }), lang === 'ar' ? 'bottom-right' : 'bottom-left');
-      // MapLibre opens the compact credit for its first moment and only hides it on a drag; the owner asked for the ⓘ
-      // from the start (round 2), so collapse it right after it is added
-      const attr = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
-      attr?.classList.remove('maplibregl-compact-show'); attr?.removeAttribute('open');
       own = m;
       const el = document.createElement('div');
       el.className = 'map-pin big';
@@ -199,7 +190,10 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
   const label = lang === 'ar' ? 'افتح في الخرايط' : 'Open in Maps';
   return (
     <section className="place-map" aria-label={address ?? name}>
-      <div ref={box} className="gl-map-canvas" role="img" aria-label={name} />
+      <div className="place-map-view">
+        <div ref={box} className="gl-map-canvas" role="img" aria-label={name} />
+        <MapCredit />
+      </div>
       <div className="place-map-foot">
         {address ? <span className="t-small grow" dir="auto">{address}</span> : <span className="grow" />}
         <a className="btn secondary press" href={href} target="_blank" rel="noopener noreferrer" data-act="open-maps">{label}</a>
