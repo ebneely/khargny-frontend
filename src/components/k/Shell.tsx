@@ -479,9 +479,11 @@ function CitySheet({ thenArea }: { thenArea: boolean }) {
 }
 
 /**
- * The Mood dropdown (owner 2026-11-26, round 2): it IS the categories picker, renamed. Its sheet lists our default
- * category names exactly as Filters did (the intents, then "All categories"); a pick writes the same ?intent / ?cat
- * Filters writes and closes the sheet. On Home it opens Explore with that choice; on Explore it re-ranks in place.
+ * The 3rd dropdown (owner 2026-11-29, row 34): it IS the categories picker — the same one the Mood round renamed —
+ * labelled Category again while the mood copy and this component's mood names stay for later. Its sheet lists our
+ * default category names exactly as Filters did (the intents, then "All categories"); a pick writes the same
+ * ?intent / ?cat Filters writes and closes the sheet. On Home it opens Explore with that choice; on Explore it
+ * re-ranks in place.
  */
 function MoodPill({ explore }: { explore: boolean }) {
   const { c, lang, openSheet, go, dismissAll } = useK();
@@ -491,7 +493,7 @@ function MoodPill({ explore }: { explore: boolean }) {
   const intent = INTENTS.find((x) => x.key === intentKey);
   const cat = catKey ? categories.find((x) => (x.nameEn || x.nameAr) === catKey || x.slug === catKey || x.id === catKey) : null;
   const catLabel = cat ? (lang === 'ar' ? cat.nameAr : cat.nameEn || cat.nameAr) || cat.slug : catKey;
-  const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.mood;
+  const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.category;
   const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'layout-grid';
   const apply = (next: { intent: string; cat: string }) => {
     if (explore) {
@@ -505,17 +507,17 @@ function MoodPill({ explore }: { explore: boolean }) {
       go(`${langPrefix(lang)}/explorer/${qs}`);
     }
   };
-  return <button className={`loc-pill press ${intent || cat ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.mood}
-    onClick={() => openSheet(c.location.mood, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); dismissAll(() => apply(next)); }} />)}>
+  return <button className={`loc-pill press ${intent || cat ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.category}
+    onClick={() => openSheet(c.location.category, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); dismissAll(() => apply(next)); }} />)}>
     <L n={icon} /><b>{label}</b><L n="chevron-down" cls="chev" /></button>;
 }
 /** The Mood pill reads ?intent/?cat with useSearchParams, which a kept (statically rendered) page loads inside a boundary. */
 function MoodSlot({ explore }: { explore: boolean }) {
   const { c } = useK();
-  return <Suspense fallback={<button className="loc-pill press" data-act="mood" aria-haspopup="dialog"><L n="layout-grid" /><b>{c.location.mood}</b><L n="chevron-down" cls="chev" /></button>}><MoodPill explore={explore} /></Suspense>;
+  return <Suspense fallback={<button className="loc-pill press" data-act="mood" aria-haspopup="dialog"><L n="layout-grid" /><b>{c.location.category}</b><L n="chevron-down" cls="chev" /></button>}><MoodPill explore={explore} /></Suspense>;
 }
 
-/** ONE location bar, pinned under the top bar on Home, Explore and Marketplace: the three dropdowns City, Area, Mood
+/** ONE location bar, pinned under the top bar on Home, Explore and Marketplace: the three dropdowns City, Area, Category (row 34; the Mood naming stays in the copy and code for later)
  *  (owner 2026-11-26; the chip rail is gone and Filters/Reset live under the count on Explore). */
 export function LocBar({ withFilters, inMap }: { withFilters: boolean; inMap?: boolean }) {
   const { c, lang, openSheet } = useK(), loc = useKS((s) => s.loc);
