@@ -75,6 +75,7 @@ const DAY = 864e5;
 /** Stories and 5argny Social through the one blend (organic rank, paid places blended in under the caps and the relevance floor). */
 function useBlend(pool: KPlace[], city: string | null, area: string | null) {
   const { now } = useK();
+  const today = Math.floor(now.at / DAY) * DAY; // the day, not the minute: picks don't reshuffle every tick, and server and browser agree
   const out = useMemo(() => {
     const affinity: Record<string, number> = {};
     for (const p of pool) affinity[p.cat] = (affinity[p.cat] ?? 0) + (likeStore.liked(p.id) ? 3 : 0) + (saveStore.saved(p.id) ? 5 : 0);
@@ -84,12 +85,12 @@ function useBlend(pool: KPlace[], city: string | null, area: string | null) {
       photos: p.photos.length, hasHours: p.hours.length > 0, amenities: p.amen.length, badges: p.badges.length,
       // freshness is measured against the provider's clock, not the wall clock: a cached page must hydrate with the
       // time its HTML was rendered with (issue #34's deferred Date.now() here was the same hydration hazard)
-      freshness: p.updatedAt ? Math.max(0, 1 - (now.date.getTime() - Date.parse(p.updatedAt)) / (90 * DAY)) : 0 }));
+      freshness: p.updatedAt ? Math.max(0, 1 - (today - Date.parse(p.updatedAt)) / (90 * DAY)) : 0 }));
     const ctx = { affinity, city, area, seen: adSeen, shownToday: adShown };
     const pick = (list: ReturnType<typeof blend>) => list.map((x) => byId.get(x.p.id)!);
     const stories = blend('stories', bp, 8, ctx), social = blend('social', bp, 14, ctx);
     return { stories: pick(stories), social: pick(social), ads: [...stories, ...social].filter((x) => x.ad).map((x) => x.p.id) };
-  }, [pool, city, area, now]);
+  }, [pool, city, area, today]);
   useEffect(() => { out.ads.forEach((id) => { adSeen.add(id); adShown[id] = (adShown[id] ?? 0) + 1; }); }, [out]);
   return out;
 }

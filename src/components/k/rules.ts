@@ -10,14 +10,14 @@ export type Lang = 'en' | 'ar';
  * "Now" in Egypt (every place is there), or the ?time=HH:MM the prototype uses to show closed states. `date` carries Cairo's wall clock.
  * `at` is the instant to read: a cached page passes the time it was rendered with, so hydration shows exactly what the HTML shows.
  */
-export type Now = { day: number; mins: number; h: number; m: number; date: Date };
+export type Now = { day: number; mins: number; h: number; m: number; date: Date; at: number }; // at: the real instant read
 export function nowIn(time?: string | null, at: number = Date.now()): Now {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(at));
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
   let h = get('hour'), m = get('minute');
   if (time && /^\d{1,2}(:\d{2})?$/.test(time)) { const [hh, mm] = time.split(':').map(Number); h = hh; m = mm || 0; }
   const date = new Date(get('year'), get('month') - 1, get('day'), h, m);
-  return { day: date.getDay(), mins: h * 60 + m, h, m, date };
+  return { day: date.getDay(), mins: h * 60 + m, h, m, date, at };
 }
 
 export const k = short;
