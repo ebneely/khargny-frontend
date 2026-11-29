@@ -22,7 +22,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
-import { failKind, kmText, eventPrice, eventWhen } from '@5argny/core/rules';
+import { failKind, kmText, eventPrice, eventWhen, haversineKm } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { useK, useKS, spring, desk } from './KProvider';
 import { PlaceMoreBody } from './collections';
@@ -147,7 +147,8 @@ function Similar({ p }: { p: KPlace }) {
   const { data = [], isError, error, refetch, isFetching } = useSimilarPlaces(p.id);
   const { data: cities = [] } = useCities();
   const { data: categories = [] } = useCategories();
-  const list = data.filter((x) => x.id !== p.id).slice(0, 8).map((x) => toK(x as never, { cities, categories }, lang));
+  const here = usePosition(); // the similar route carries no distance: from the person's position when known (never asked here), as on the other cards
+  const list = data.filter((x) => x.id !== p.id).slice(0, 8).map((x) => toK(x as never, { cities, categories }, lang)).map((x) => here && x.distanceKm == null && x.lat != null && x.lng != null ? { ...x, distanceKm: haversineKm(here, { lat: x.lat, lng: x.lng }) } : x);
   if (isError) return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2></div><Failed compact error={error} retry={refetch} busy={isFetching} /></section>;
   if (!list.length) return null;
   return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2><Link className="btn plain press" href={`${langPrefix(lang)}/explorer/`} onClick={() => setLoc({ city: p.citySlug, area: null })}>{c.common.seeAll}</Link></div><div className="rail-row">{list.map((x, i) => <Tile key={x.id} p={x} surface="similar" position={i + 1} />)}</div></section>;
