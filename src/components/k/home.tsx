@@ -261,6 +261,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     const tr = document.querySelector('.gbar, .tabbar')?.getBoundingClientRect();
     const tab = tr && tr.height > 0 && tr.top > 0 ? tr.top : window.innerHeight;
     const r = el.getBoundingClientRect();
+    if (r.top >= chrome + 8 && r.bottom <= tab - 8) return; // already whole on screen: no movement at all
     const dy = r.top + r.height / 2 - (chrome + tab) / 2;
     if (Math.abs(dy) > 1) scrollBy({ top: dy, behavior: reduce() ? 'auto' : 'smooth' });
   };
@@ -286,15 +287,16 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       if (!next) { toast(c.home.takeMe.none); return; }
       // the pick's photo is fetched before the card turns (at most 600 ms), so the back never arrives with an empty photo
       const src = photoMedium(next.photos[0]);
-      if (src) await Promise.race([new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(null); im.src = src; }), new Promise((r) => setTimeout(r, 600))]);
+      if (src) await Promise.race([new Promise((r) => { const im = new Image(); im.src = src; im.decode().then(() => r(null), () => r(null)); }), new Promise((r) => setTimeout(r, 900))]);
       recent.current = [...recent.current, next.id].slice(-5); setDeal(next);
       const flip = card.current!.querySelector<HTMLElement>('.tm-flip')!;
       if (!flipped) {
         // the flip is a CSS transition on the class (row 49): no inline style is ever written, so there is no frame
         // between an animation's end and its final value, and a tap mid-flip simply turns it back from where it is
         setFlipped(true);
-        await new Promise((done) => { const t = setTimeout(done, 700); flip.addEventListener('transitionend', () => { clearTimeout(t); done(null); }, { once: true }); });
+        // one movement: the page centres the card while it turns (row 54), never as a second jump after it
         requestAnimationFrame(centrePick);
+        await new Promise((done) => { const t = setTimeout(done, 700); flip.addEventListener('transitionend', () => { clearTimeout(t); done(null); }, { once: true }); });
       }
     } finally {
       setRolling(false);
@@ -328,13 +330,13 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
         <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img">{cats.slice(0, 4).map((cat) => <img decoding="async" key={cat.id} src={photo(cat)} alt="" loading="lazy" />)}</span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
-      </div><div className="tm-back" aria-live="polite">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={again} onBack={unflip} choice={choice} onChange={() => choose()} /> : null}</div></div>
+      </div><div className="tm-back" aria-live="polite">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={again} onBack={unflip} choice={choice} onChange={() => choose()} fade={flipped} /> : null}</div></div>
     </section>
   );
 }
 
 // Surprise me: one random place that fits the city and area (variable reward)
-function DealCard({ p, rolling, onShuffle, onBack, choice, onChange }: { p: KPlace; rolling: boolean; onShuffle: (e: React.MouseEvent<HTMLButtonElement>) => void; onBack: () => void; choice: SurpriseChoice; onChange: () => void }) {
+function DealCard({ p, rolling, onShuffle, onBack, choice, onChange, fade }: { p: KPlace; rolling: boolean; onShuffle: (e: React.MouseEvent<HTMLButtonElement>) => void; onBack: () => void; choice: SurpriseChoice; onChange: () => void; fade: boolean }) {
   const { c, lang, now } = useK();
   const where = useChoiceLabel(choice);
   const st = openStateOf(p, now, lang);
@@ -343,9 +345,9 @@ function DealCard({ p, rolling, onShuffle, onBack, choice, onChange }: { p: KPla
   useShowing(ref, 'takeme', p.id, 1);
   // the next pick cross-fades in: opacity + an 8 px rise, 220 ms ease-out, no bounce (a still frame under reduced motion)
   useEffect(() => {
-    const el = ref.current; if (!el || reduce()) return;
+    const el = ref.current; if (!el || reduce() || !fade) return; // the first turn shows it whole: a fade there left the back empty mid-turn (row 54)
     animate(el, { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0)'] }, { duration: 0.22, ease: [0.23, 1, 0.32, 1] });
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, at mount
   // the photo and the name open the place like every other card; the buttons keep their own actions
   return <div className="tm-deal" ref={ref}><Link className="tm-deal-photo press" href={href} tabIndex={-1} aria-hidden="true"><img decoding="async" src={photoMedium(p.photos[0])} alt="" /></Link><span className="tm-fade" />
     <div className="tm-deal-top"><span className="tm-kicker"><L n="dices" />{c.home.takeMe.yourPick}</span><button type="button" className="tm-where press" data-act="surprise-change" onClick={onChange}><L n="sliders-horizontal" /><span>{where}</span></button><button className="icon-btn press tm-x" data-act="unflip" aria-label={c.common.back} onClick={onBack}><L n="x" /></button></div>
