@@ -634,13 +634,18 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
    the line fills the space the text leaves, its dashes flow toward the button and an arrowhead points at it. It can
    never overshoot, vanish or cross text, and it mirrors in Arabic by itself. */
 .tm-head{position:relative;container-type:inline-size;white-space:nowrap}
-.tm-head > div:first-child{flex:1;min-width:0}
-.tm-line{flex:1 1 auto;min-width:24px;height:2px;align-self:center;position:relative;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent) 0 6px,transparent 6px 11px);background-size:11px 2px;animation:tm-flow 1.6s linear infinite}
+.tm-head > div:first-child{flex:none}
+.tm-line{flex:1 1 auto;min-width:24px;height:2px;align-self:flex-end;margin-bottom:12px;position:relative;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent) 0 6px,transparent 6px 11px);background-size:11px 2px;animation:tm-flow 1.6s linear infinite}
 .tm-line::after{content:"";position:absolute;inset-inline-end:-1px;top:50%;width:6px;height:6px;border-top:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-inline-end:2px solid color-mix(in srgb,var(--accent) 55%,transparent);transform:translateY(-50%) rotate(45deg)}
 [dir=rtl] .tm-line::after{transform:translateY(-50%) rotate(-135deg)}
 @keyframes tm-flow{to{background-position:11px 0}}
 [dir=rtl] .tm-line{animation-direction:reverse}
-@container (max-width:300px){.tm-line{display:none}}
+/* 302 is measured, not round: below it an English head has less than the line's 24 px minimum once the question row
+   (146 px) and the button (112 px) take theirs — a 360 px viewport. Arabic's head is far narrower (107 + 78), so its
+   line stays to its own measure: 230 px. */
+@container (max-width:302px){.tm-line{display:none}}
+@container (max-width:302px){[dir=rtl] .tm-line{display:block}}
+@container (max-width:230px){[dir=rtl] .tm-line{display:none}}
 /* live pill signal (progressive): a ring leaves the dot and travels to the pill's edge, where the pill cuts it off.
    It never fades and never comes back; the next ring starts from the dot. */
 .tm-count{overflow:hidden}
