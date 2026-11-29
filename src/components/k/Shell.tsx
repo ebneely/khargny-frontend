@@ -65,10 +65,16 @@ function BrandMark({ href, label }: { href: string; label: string }) {
     run.current?.stop();
     const m = live && live.transform !== 'none' ? new DOMMatrixReadOnly(live.transform) : null;
     const at = { x: m?.e ?? 0, y: m?.f ?? 0, s: m ? Math.hypot(m.a, m.b) : 1, o: live ? Number(live.opacity) : 1 };
-    const a = animate(el, { x: [at.x, 7, -3, 0], y: [at.y, -7, 3, 0], scale: [at.s, 1.15, 0.7, 1], opacity: [at.o, 0, 0, 1] },
-      { duration: 0.45, ease: [0.3, 0.7, 0.2, 1], times: [0, 0.45, 0.5, 1] });
-    run.current = a;
-    a.finished.then(() => { if (run.current === a) run.current = null; }, () => {}); // a stop rejects: the newer flight owns it
+    // row 72: the app's flight exactly (Chrome.tsx Logo): 200 ms up and right (10, -10), growing to 1.4 and fading out, then
+    // back from small and low-left (-6, 6, scale .5) on one critically damped 450 ms spring
+    let stopped = false, cur: { stop: () => void } = animate(el, { x: [at.x, 10], y: [at.y, -10], scale: [at.s, 1.4], opacity: [at.o, 0] }, { duration: 0.2, ease: [0.4, 0, 0.2, 1] });
+    const me = { stop: () => { stopped = true; cur.stop(); } };
+    run.current = me;
+    void (cur as unknown as { finished: Promise<void> }).finished.then(() => {
+      if (stopped) return;
+      cur = animate(el, { x: [-6, 0], y: [6, 0], scale: [0.5, 1], opacity: [0, 1] }, spring(0, 0.45));
+      return (cur as unknown as { finished: Promise<void> }).finished;
+    }).then(() => { if (run.current === me) run.current = null; }, () => {}); // a stop rejects: the newer flight owns it
   };
   return <Link className="wordmark brand-mark press" href={href} aria-label={label}
     onPointerDown={(e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') fly(); }}
