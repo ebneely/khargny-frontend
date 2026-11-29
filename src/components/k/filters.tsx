@@ -6,7 +6,7 @@ import { langPrefix } from '@5argny/core/rules/locale';
 import { useQuery } from '@tanstack/react-query';
 import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
-import { amenityIcons, amenityIconFallback, mustHaveAmenities } from '@5argny/core/icons';
+import { amenityIcons, amenityIconFallback } from '@5argny/core/icons';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 import { useCities } from '@/lib/api/hooks/use-cities';
@@ -135,18 +135,19 @@ function FiltersBody({ f, onChange }: { f: F; onChange: (f: F) => void }) {
   const { c, lang } = useK();
   const bands = usePriceBands();
   const { data: amenities = [] } = useAmenities();
-  const must = mustHaveAmenities.map((n) => amenities.find((a) => a.nameEn === n)).filter(Boolean) as typeof amenities;
+  const counts = useAmenityCounts();
+  // every amenity the dashboard has that the places of the chosen city or area have, most first (owner, row 57);
+  // while the counts load or if they fail, every amenity, so nothing the person could pick is hidden
+  const must = counts ? amenities.filter((a) => (counts[a.id] ?? 0) > 0).sort((x, y) => (counts[y.id] ?? 0) - (counts[x.id] ?? 0)) : amenities;
   const toggle = (v: string) => { const s = new Set(f.filters); if (s.has(v)) s.delete(v); else s.add(v); onChange({ ...f, filters: s }); };
   const chip = (key: string, on: boolean, label: string, icon: string | null, n: number | null | undefined, onClick: () => void) =>
     <button key={key} className="chip press" aria-pressed={on} onClick={onClick}>{icon ? <L n={icon} /> : null}{label}{n != null ? <em><i className={`live ${n ? '' : 'off'}`} />{n}</em> : null}</button>;
   return <>
-    <h3 className="group-title"><L n="clock" /> {c.filters.when}</h3>
-    <div style={{ marginBottom: 16 }}><Seg opts={WHENS.map((w) => [w, c.explore.when[w || 'any']] as [When, string])} val={f.when} onPick={(w) => onChange({ ...f, when: w })} /></div>
     {/* the category is the Mood pill's own dropdown now (owner 2026-11-26, round 2): Filters holds no Category section */}
     {bands.length ? <><h3 className="group-title"><L n="banknote" /> {c.filters.price}</h3>
       <div className="amen" style={{ marginBottom: 16 }}>{bands.map((b) => chip('b' + b.level, f.filters.has('band:' + b.level), b.label, null, null, () => toggle('band:' + b.level)))}</div></> : null}
     {must.length ? <><h3 className="group-title"><L n="list-checks" /> {c.filters.mustHave}</h3>
-      <div className="amen" style={{ marginBottom: 16 }}>{must.map((a) => chip(a.id, f.filters.has(a.id), (lang === 'ar' ? a.name : a.nameEn) || a.name, amenityIcons[a.nameEn || ''] || amenityIconFallback, null, () => toggle(a.id)))}</div></> : null}
+      <div className="amen" style={{ marginBottom: 16 }}>{must.map((a) => chip(a.id, f.filters.has(a.id), (lang === 'ar' ? a.name : a.nameEn) || a.name, amenityIcons[a.nameEn || ''] || amenityIconFallback, counts?.[a.id] ?? null, () => toggle(a.id)))}</div></> : null}
     {/* Open first lives inside Filters (owner 2026-11-26, round 3): ONE switch; the row's Popular or Nearest order stays on the Explore row */}
     <div className="row" style={{ marginBottom: 8 }}>
       <span className="grow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><L n="arrow-down-wide-narrow" />{c.filters.sort}</span>
@@ -179,6 +180,16 @@ export function useAreaCounts(cityId: string | null | undefined) {
     queryKey: ['places', 'counts', 'byArea', cityId ?? ''], enabled: !!cityId, staleTime: 5 * 60_000,
     queryFn: () => apiRequest<{ byArea: { area: string; places: number }[] }>('GET', '/v1/places/counts', { params: { city: cityId!, by: 'area' } }).then((r) => Object.fromEntries(r.byArea.map((x) => [x.area, x.places])) as Record<string, number>).catch(() => null),
   }).data;
+}
+
+/** Places per amenity in the chosen city or area (GET /v1/places/counts?by=amenity); null while loading or on failure. */
+export function useAmenityCounts(): Record<string, number> | null {
+  const { citySlug, area } = useLocIds();
+  return useQuery({
+    queryKey: ['places', 'counts', 'byAmenity', citySlug ?? '', area ?? ''], staleTime: 5 * 60_000, retry: false,
+    queryFn: () => apiRequest<{ byAmenity?: { amenityId: string; places: number }[] }>('GET', '/v1/places/counts', { params: { city: citySlug ?? undefined, area: area ?? undefined, by: 'amenity' } })
+      .then((r) => (r.byAmenity ? Object.fromEntries(r.byAmenity.map((x) => [x.amenityId, x.places])) : null)),
+  }).data ?? null;
 }
 
 /** How many places the location bar alone holds: the cities already carry their counts, an area is one shared request. */
