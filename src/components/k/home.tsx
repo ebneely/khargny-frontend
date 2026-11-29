@@ -1,7 +1,7 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is (photos come from the storage CDN in their sizes) */
 // Home from proto/app.js Home(): Stories, TakeMe, Near you, Earned, Collections by 5argny, 5argny Social, and the right rail.
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { blend, pickNear, kmText, type BlendPlace } from '@5argny/core/rules';
@@ -240,6 +240,39 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   });
   const open = leadNow ? categories.filter((x) => (lead.cats as readonly string[]).includes(x.nameEn || '')).reduce((a, x) => a + (leadNow.byCategory[x.slug] ?? 0), 0) : null;
 
+  // the old animated route is back (owner, row 53): a curve from "Can't pick?" to Surprise me that draws in, rests and
+  // runs on. Kept consistent with its two old bugs: row 2 (it ran outside the card) - both ends are clamped inside the
+  // head and it is redrawn on every layout change; row 23 (no line on iPhone) - no calc() in stroke-dasharray, which
+  // Safari dropped: the path carries pathLength="100" and the dash animation uses plain numbers.
+  useLayoutEffect(() => {
+    const draw = () => {
+      if (card.current?.classList.contains('flipped')) return;
+      const head = card.current?.querySelector<HTMLElement>('.tm-head'); if (!head) return;
+      const svg = head.querySelector<SVGSVGElement>('.tm-route'), from = head.querySelector<HTMLElement>('.tm-nudge'), to = head.querySelector<HTMLElement>('.tm-dice'); if (!svg || !from || !to) return;
+      // layout boxes relative to the head (offsets ignore transforms, so a turning card can never skew them; iOS)
+      const box = (el: HTMLElement) => { let x = 0, y = 0, n: HTMLElement | null = el; while (n && n !== head) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return { left: x, top: y, right: x + el.offsetWidth, height: el.offsetHeight }; };
+      const a = box(from), b = box(to), rtl = lang === 'ar', headW = head.offsetWidth, pad = 4;
+      if (!headW || !b.height) return; // not laid out yet: the observer draws it once it is
+      const clamp = (v: number) => Math.max(pad, Math.min(headW - pad, v));
+      let sx = clamp(rtl ? a.left - 8 : a.right + 8), ex = clamp(rtl ? b.right + 6 : b.left - 6);
+      const sy = a.top + a.height / 2, by = b.top + b.height / 2;
+      const room = rtl ? sx - ex : ex - sx;
+      svg.classList.toggle('off', room < 24); // too little room on a narrow phone: no line rather than a broken one
+      if (room < 24) return;
+      if (!rtl) sx = Math.min(sx, ex - 14); else sx = Math.max(sx, ex + 14); // RTL runs right to left: the start stays right of the end (the old code flipped it, row 2's inverted run)
+      const w = ex - sx;
+      const d = `M${sx},${sy} C${sx + w * 0.38},${sy + 7} ${ex - w * 0.38},${by - 7} ${ex},${by}`;
+      svg.querySelectorAll('path').forEach((pa) => pa.setAttribute('d', d));
+      const ci = svg.querySelector('circle'); if (ci) { ci.setAttribute('cx', String(ex)); ci.setAttribute('cy', String(by)); }
+    };
+    draw(); addEventListener('resize', draw); visualViewport?.addEventListener('resize', draw); void document.fonts?.ready.then(draw);
+    const head = card.current?.querySelector<HTMLElement>('.tm-head');
+    const ro = head ? new ResizeObserver(() => draw()) : null;
+    if (head && ro) { ro.observe(head); head.querySelectorAll<HTMLElement>('.tm-nudge,.tm-dice').forEach((el) => ro.observe(el)); }
+    // the card turns back to the front: draw again (it was skipped while turned)
+    const mo = card.current ? new MutationObserver(() => draw()) : null; if (card.current && mo) mo.observe(card.current, { attributes: true, attributeFilter: ['class'] });
+    return () => { removeEventListener('resize', draw); visualViewport?.removeEventListener('resize', draw); ro?.disconnect(); mo?.disconnect(); };
+  }, [lang]);
   // the lead photos cross-fade every 4.5 s
   useEffect(() => {
     const id = setInterval(() => { if (reduce() || document.hidden) return; const box = card.current?.querySelector('.tm-photos'); if (!box || box.children.length < 2) return;
@@ -330,7 +363,8 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     <section className={`tm tm3 ${flipped ? 'flipped' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
       <div className="tm-flip"><div className="tm-front">
         <div className="tm-head"><div><b className="tm-q">{lang === 'ar' ? 'خرجني فين؟' : c.home.takeMe.question}</b><span className="tm-time" aria-label={`${c.home.takeMe.timeNow} ${t12(now, lang)}`} suppressHydrationWarning><L n="clock" />{t12(now, lang)}<span className="tm-nudge">{c.home.takeMe.cantPick}</span></span></div>
-          <span className="tm-line" aria-hidden="true" />
+          <span className="tm-gap" aria-hidden="true" />
+          <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" pathLength={100} /><path className="tm-route-line" pathLength={100} /><circle className="tm-route-end" r="3" /></svg>
           <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={choose}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
         <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{(leadPhotos.length ? leadPhotos : [photoFor(lead.cats)]).map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
