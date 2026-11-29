@@ -59,7 +59,7 @@ export const ar: Copy = {
     allDay: 'مفتوح 24 ساعة، كل يوم', allDayShort: 'مفتوح 24 ساعة', unknown: 'المواعيد مش موجودة', tellUs: 'تعرف المواعيد؟ قولنا',
   },
   place: {
-    loveHint: 'دوس مرتين عشان تحبه', shareHint: 'دوس مرتين وسيب صباعك عشان تشارك', hours: 'مواعيد العمل', closedDay: 'مقفول', amenities: 'المتاح هنا', amenitiesOf: 'المتاح في {name}',
+    away: 'بعيد', perPerson: 'للفرد', loveHint: 'دوس مرتين عشان تحبه', shareHint: 'دوس مرتين وسيب صباعك عشان تشارك', hours: 'مواعيد العمل', closedDay: 'مقفول', amenities: 'المتاح هنا', amenitiesOf: 'المتاح في {name}',
     contact: 'أكتر عن المكان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ العنوان',
     similar: 'أماكن شبهه', events: 'الفعاليات', free: 'مجانًا', book: 'احجز', callToBook: 'اتصل للحجز', allEvents: 'كل الفعاليات ({n})',
     services: 'خدمات {name}', call: 'اتصال', callNow: 'اتصل دلوقتي', calling: 'بنتصل…',

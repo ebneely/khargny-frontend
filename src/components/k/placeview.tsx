@@ -24,7 +24,7 @@ import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
 import { failKind, kmText, eventPrice, eventWhen } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
-import { useK, useKS, spring, desk } from './KProvider';
+import { useK, useKS, spring, desk, reduce } from './KProvider';
 import { PlaceMoreBody } from './collections';
 import { useOpenCorrection } from './settings';
 import { usePosition } from './near';
@@ -185,6 +185,22 @@ function Events({ p }: { p: KPlace }) {
   </Group></div>;
 }
 
+/** At a glance, under the photo (row 46): today's hours, the road km, the price per person. Each cell is there only
+ *  when it has a value; today's hours scroll to the full week. */
+function Glance({ p, band, onHours }: { p: KPlace; band: string | null; onHours: () => void }) {
+  const { c, lang, now } = useK();
+  const pos = usePosition();
+  const road = useRoadKm(pos ? p.id : null, pos);
+  const h = p.hours.find((x) => x.d === now.day);
+  const today = h ? (h.x || !h.o || !h.c ? c.place.closedDay : `${t12(h.o, lang)} – ${t12(h.c, lang)}`) : null;
+  const cells = [
+    today ? <button key="h" type="button" className="gl-cell press" data-act="glance-hours" onClick={onHours}><L n="clock" /><b dir="auto">{today}</b><span>{c.days.today}</span></button> : null,
+    road ? <div key="k" className="gl-cell"><L n="route" /><b>{fill(c.units.km, { km: kmText(road.km) })}</b><span>{c.place.away}</span></div> : null,
+    band ? <div key="b" className="gl-cell"><L n="wallet" /><b dir="auto">{band}</b><span>{c.place.perPerson}</span></div> : null,
+  ].filter(Boolean);
+  return cells.length ? <div className="place-glance">{cells}</div> : null;
+}
+
 /** Road distance once the engine answers and the person shared a position; nothing before that. */
 function RoadLine({ p }: { p: KPlace }) {
   const { c } = useK();
@@ -200,7 +216,7 @@ export function usePlaceParts(p: KPlace) {
   const { c, lang, now, openSheet, toast, closeTop } = useK();
   const today = now.day;
   const band = p.band ? priceBandLabel(p.band, lang) : null;
-  const hours = p.hours.length ? <Group title={c.place.hours}>{[...p.hours].sort((a, b) => ((a.d - today + 7) % 7) - ((b.d - today + 7) % 7)).map((h) => <div key={h.d} className={`row ${h.d === today ? 'today' : ''}`}><span className="grow">{c.days.long[h.d]}{h.d === today ? <> <span className="tag accent">{c.days.today}</span></> : null}</span><span>{h.x || !h.o || !h.c ? c.place.closedDay : `${t12(h.o, lang)} – ${t12(h.c, lang)}`}</span></div>)}</Group> : null;
+  const hours = p.hours.length ? <div id={`pl-hours-${p.id}`} className="pl-anchor"><Group title={c.place.hours}>{[...p.hours].sort((a, b) => ((a.d - today + 7) % 7) - ((b.d - today + 7) % 7)).map((h) => <div key={h.d} className={`row ${h.d === today ? 'today' : ''}`}><span className="grow">{c.days.long[h.d]}{h.d === today ? <> <span className="tag accent">{c.days.today}</span></> : null}</span><span>{h.x || !h.o || !h.c ? c.place.closedDay : `${t12(h.o, lang)} – ${t12(h.c, lang)}`}</span></div>)}</Group></div> : null;
   const amen = p.amen.length ? <Group title={lang === 'ar' ? c.place.amenities : fill(c.place.amenitiesOf, { name: p.name })}><Amenities p={p} /></Group> : null;
   const more = [
     p.ig && <button key="ig" className="row press" data-act="open-link" style={{ width: '100%', textAlign: 'start' }} onClick={() => window.open(p.ig!.startsWith('http') ? p.ig! : `https://instagram.com/${p.ig!.replace(/^@/, '')}`, '_blank', 'noopener')}><Ic n="insta" /><span className="grow">{c.place.instagram}</span></button>,
@@ -212,11 +228,12 @@ export function usePlaceParts(p: KPlace) {
   const call = () => openSheet(c.place.call, <><p style={{ font: '900 26px/1.2 var(--display)', textAlign: 'center', padding: '6px 0 4px' }} dir="ltr">{p.phone}</p><p className="t-small" style={{ textAlign: 'center', marginBottom: 12 }}>{p.name}</p></>,
     <a className="btn primary wide press" href={`tel:${(p.phone || '').replace(/\s+/g, '')}`} onClick={() => setTimeout(closeTop, 300)}><Ic n="phone" />{c.place.callNow}</a>);
   const body = <>
-    <div className="place-media"><Carousel photos={p.photos} name={p.name} area={p.area} city={p.city} /></div>
-    <div className="place-head"><span className="gesture-hint" aria-hidden="true">
+    <div className="place-hero"><div className="place-media"><Carousel photos={p.photos} name={p.name} area={p.area} city={p.city} /></div><span className="gesture-hint" aria-hidden="true">
       <span><svg className="gh-love" viewBox="0 0 20 20"><circle className="tap t1" cx="10" cy="10" r="3" /><circle className="tap t2" cx="10" cy="10" r="3" /><path className="hrt" d="M10 16.4s-5.6-3.4-7.1-6.7C1.8 7.2 3.4 4.6 6.1 4.6c1.7 0 2.9 1 3.9 2.4 1-1.4 2.2-2.4 3.9-2.4 2.7 0 4.3 2.6 3.2 5.1-1.5 3.3-7.1 6.7-7.1 6.7z" /></svg>{c.place.loveHint}</span>
-      <span><svg className="gh-share" viewBox="0 0 20 20"><circle className="tap t1" cx="10" cy="10" r="3" /><circle className="tap t2" cx="10" cy="10" r="3" /><circle className="track" cx="10" cy="10" r="7.5" /><circle className="fill" cx="10" cy="10" r="7.5" pathLength={1} /><path className="arr" d="M10 13V5.5M7 8.2 10 5.2l3 3M5.5 11.5v3h9v-3" /></svg>{c.place.shareHint}</span></span><h1 className="t-display">{p.name}</h1>
-      <p style={{ marginTop: 6 }}><Meta p={p} extra={<>{band ? <span className="meta-area"><L n="wallet" />{band}</span> : null}<RoadLine p={p} /></>} /></p><OpenPiece p={p} /></div>
+      <span><svg className="gh-share" viewBox="0 0 20 20"><circle className="tap t1" cx="10" cy="10" r="3" /><circle className="tap t2" cx="10" cy="10" r="3" /><circle className="track" cx="10" cy="10" r="7.5" /><circle className="fill" cx="10" cy="10" r="7.5" pathLength={1} /><path className="arr" d="M10 13V5.5M7 8.2 10 5.2l3 3M5.5 11.5v3h9v-3" /></svg>{c.place.shareHint}</span></span>
+      <div className="place-title"><h1 className="t-display">{p.name}</h1><Meta p={p} /></div></div>
+    <div className="place-head"><OpenPiece p={p} /></div>
+    <Glance p={p} band={band} onHours={() => document.getElementById(`pl-hours-${p.id}`)?.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' })} />
     <div className="place-tools"><Actions p={p} end={<IconBtn icon="more" label={c.common.more} cls="filled" act="place-more" id={p.id} onClick={placeMore} />} /></div>
     {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
