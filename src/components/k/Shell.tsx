@@ -499,14 +499,14 @@ function MoodSlot({ explore }: { explore: boolean }) {
 const RESET_KEYS = ['intent', 'cat', 'when', 'f', 'open', 'badge', 'q'];
 function ResetPill({ cls }: { cls: string }) {
   const { c, setLoc, go, toast } = useK(), loc = useKS((s) => s.loc), sp = useSearchParams();
-  const on = !!(loc.city || loc.area || RESET_KEYS.some((k) => sp.get(k)) || sp.get('sort') === 'near');
+  const on = !!(loc.city || loc.area || RESET_KEYS.some((k) => sp.get(k))); // row 66: Popular / Nearest are not filters: they never show Reset
   const ref = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => { if (on && ref.current && !reduce()) animate(ref.current, { opacity: [0, 1], transform: ['scale(.6)', 'scale(1)'] }, spring(0.25, 0.32)); }, [on]);
   if (!on) return null;
   const reset = (e: MouseEvent<HTMLButtonElement>) => {
     const ic = e.currentTarget.querySelector('.lucide'); if (ic && !reduce()) animate(ic, { transform: ['rotate(0deg)', 'rotate(-360deg)'] }, spring(0, 0.5));
     haptic();
-    setTimeout(() => { setLoc({ city: null, area: null }); const keep = new URLSearchParams(location.search); [...RESET_KEYS, 'sort'].forEach((k) => keep.delete(k)); go(`${location.pathname}${keep.toString() ? '?' + keep : ''}`); toast(c.location.cleared); }, reduce() ? 0 : 220);
+    setTimeout(() => { setLoc({ city: null, area: null }); const keep = new URLSearchParams(location.search); RESET_KEYS.forEach((k) => keep.delete(k)); go(`${location.pathname}${keep.toString() ? '?' + keep : ''}`); toast(c.location.cleared); }, reduce() ? 0 : 220);
   };
   return <button ref={ref} className={`${cls} reset-btn press`} data-act="reset-all" aria-label={c.location.reset} onClick={reset}><L n="rotate-ccw" /><span className="reset-txt">{c.location.resetBtn}</span></button>;
 }

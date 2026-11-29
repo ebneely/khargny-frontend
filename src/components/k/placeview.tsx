@@ -24,7 +24,7 @@ import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
 import { failKind, kmText, eventPrice, eventWhen, haversineKm } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
-import { useK, useKS, spring, desk, reduce } from './KProvider';
+import { useK, useKS, spring, desk, reduce, haptic } from './KProvider';
 import { PlaceMoreBody } from './collections';
 import { useOpenCorrection } from './settings';
 import { usePosition } from './near';
@@ -143,7 +143,7 @@ function Amenities({ p, all }: { p: KPlace; all?: boolean }) {
 }
 
 function Similar({ p }: { p: KPlace }) {
-  const { c, lang, setLoc } = useK();
+  const { c, lang, setLoc, go, dismissAll } = useK(); // row 68: See all closes the sheet first, then lands on Explore with the place's city and category
   const { data = [], isError, error, refetch, isFetching } = useSimilarPlaces(p.id);
   const { data: cities = [] } = useCities();
   const { data: categories = [] } = useCategories();
@@ -151,7 +151,7 @@ function Similar({ p }: { p: KPlace }) {
   const list = data.filter((x) => x.id !== p.id).slice(0, 8).map((x) => toK(x as never, { cities, categories }, lang)).map((x) => here && x.distanceKm == null && x.lat != null && x.lng != null ? { ...x, distanceKm: haversineKm(here, { lat: x.lat, lng: x.lng }) } : x);
   if (isError) return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2></div><Failed compact error={error} retry={refetch} busy={isFetching} /></section>;
   if (!list.length) return null;
-  return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2><Link className="btn plain press" href={`${langPrefix(lang)}/explorer/`} onClick={() => setLoc({ city: p.citySlug, area: null })}>{c.common.seeAll}</Link></div><div className="rail-row">{list.map((x, i) => <Tile key={x.id} p={x} surface="similar" position={i + 1} />)}</div></section>;
+  return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2><button className="btn plain press" data-act="similar-all" onClick={() => { haptic(); const cat = categories.find((x) => String(x.id) === p.catId); dismissAll(() => { setLoc({ city: p.citySlug, area: null }); go(`${langPrefix(lang)}/explorer/${cat ? `?cat=${encodeURIComponent(cat.nameEn || cat.nameAr || '')}` : ''}`); }); }}>{c.common.seeAll}</button></div><div className="rail-row">{list.map((x, i) => <Tile key={x.id} p={x} surface="similar" position={i + 1} />)}</div></section>;
 }
 
 /** One upcoming event: its cover holds a fixed 56 px square (nothing moves when it loads), its name, the when-line in

@@ -3,7 +3,7 @@
 // The Marketplace from proto/app.js Market(), ListingContent(), HostContent(), Reviews(), RightRail('market'):
 // free listings from the tourism routes (level=free), the host's public profile, reviews from people who went.
 // Bits are icon + text, never "·". Booking and messaging the host come with spec 003, so neither is drawn here.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -71,14 +71,17 @@ const MarketSkeleton = () => <>{[0, 1, 2].map((i) => <div key={i} className="car
 export function MarketView() {
   const { c, lang, go } = useK();
   const sp = useSearchParams();
-  const only = sp.get('v') === '1', q = sp.get('q') || '', m = readMF(sp);
+  const q = sp.get('q') || '', m = readMF(sp);
+  // row 70: the switch flips at once (local state), the address follows quietly; a push re-rendered late and the pill slid to the old side
+  const [only, setOnly] = useState(sp.get('v') === '1');
+  useEffect(() => { setOnly(sp.get('v') === '1'); }, [sp]);
   const { data: trips = [], isLoading, isError, error, refetch } = useTrips(tripParams(m, q));
   const { data: every = [] } = useTrips({ level: 'free' }); // the rail ranks every trip, whatever the list is showing
   const length = useLength();
   // Length is judged here: the server has no duration (a day trip starts and ends on the same Cairo day)
   const list = trips.filter((t) => (!only || t.agency.verified) && (!m.len || isDayTrip(t) === (m.len === 'day')));
   const set = anyMF(m) || !!q || only;
-  const setV = (v: string) => { const p = new URLSearchParams(sp.toString()); if (v === '1') p.set('v', '1'); else p.delete('v'); go(`${langPrefix(lang)}/marketplace/${p.toString() ? '?' + p : ''}`); };
+  const setV = (v: string) => { setOnly(v === '1'); const p = new URLSearchParams(location.search); if (v === '1') p.set('v', '1'); else p.delete('v'); history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`); };
   return <Shell cur="market" right={<MarketTrending list={every} />}>
     <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><h1 className="t-display grow">{c.market.title}</h1></div>
     <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['0', c.market.all], ['1', c.market.verifiedOnly]]} val={only ? '1' : '0'} onPick={setV} /></div>

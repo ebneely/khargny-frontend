@@ -61,19 +61,21 @@ export const GlassTabBar = memo(function GlassTabBar({ items, current, label, di
 function Bar({ items, current, label, dir }: { items: Item[]; current: string; label: string; dir: 'ltr' | 'rtl' }) {
   const bar = useRef<HTMLElement>(null), pill = useRef<HTMLSpanElement>(null);
   const slots = useRef<{ x: number; w: number }[]>([]);
-  const anim = useRef<Animation | null>(null), at = useRef(0);
+  const anim = useRef<Animation | null>(null), at = useRef(0), atW = useRef(0);
   const [lens, setLens] = useState<{ href: string; w: number; h: number } | null>(null);
   const index = Math.max(0, items.findIndex((i) => i.key === current));
 
-  const place = useCallback((x: number) => { at.current = x; const p = pill.current; if (p) p.style.transform = `translate3d(${x}px,0,0)`; }, []);
+  const place = useCallback((x: number, w = atW.current) => { at.current = x; atW.current = w; const p = pill.current; if (p) { p.style.transform = `translate3d(${x}px,0,0)`; p.style.width = `${w}px`; } }, []);
   // move the pill to a tab; from where it is now, so a second tap mid-flight re-targets without a jump
   const glide = useCallback((to: number) => {
     const p = pill.current, slot = slots.current[to]; if (!p || !slot) return;
     // where the pill really is: mid-flight that is the running animation's value, read once at the moment of interruption
-    const from = anim.current?.playState === 'running' ? new DOMMatrix(getComputedStyle(p).transform).m41 : at.current;
-    anim.current?.cancel(); anim.current = null; place(slot.x);
-    if (reduceMotion() || Math.abs(from - slot.x) < 1) return;
-    anim.current = p.animate(SPRING.pts.map((k) => ({ transform: `translate3d(${(from + (slot.x - from) * k).toFixed(2)}px,0,0)` })), { duration: SPRING.ms });
+    const cs = anim.current?.playState === 'running' ? getComputedStyle(p) : null;
+    const from = cs ? new DOMMatrix(cs.transform).m41 : at.current, fromW = cs ? parseFloat(cs.width) : atW.current;
+    anim.current?.cancel(); anim.current = null; place(slot.x, slot.w);
+    if (reduceMotion() || (Math.abs(from - slot.x) < 1 && Math.abs(fromW - slot.w) < 1)) return;
+    // row 71: the width rides the same spring as the position, so the pill grows to "Marketplace" and shrinks to "Home" in one movement
+    anim.current = p.animate(SPRING.pts.map((k) => ({ transform: `translate3d(${(from + (slot.x - from) * k).toFixed(2)}px,0,0)`, width: `${(fromW + (slot.w - fromW) * k).toFixed(2)}px` })), { duration: SPRING.ms });
   }, [place]);
 
   // measure the tabs once, and again only when the bar's size changes
@@ -81,8 +83,10 @@ function Bar({ items, current, label, dir }: { items: Item[]; current: string; l
     const el = bar.current; if (!el) return;
     const measure = () => {
       const tabs = [...el.querySelectorAll<HTMLElement>('.gbar-item')];
-      const next: { x: number; w: number }[] = []; tabs.forEach((t) => { next[Number(t.dataset.i)] = { x: t.offsetLeft, w: t.offsetWidth }; }); slots.current = next; // by item, whatever the visual order
-      const s = slots.current[index]; if (s && pill.current) { pill.current.style.width = `${s.w}px`; place(s.x); }
+      // the pill fits its label with 14 px each side (never narrower than the tab), centred on the tab and kept inside the bar
+      const barW = el.clientWidth, pad = 4;
+      const next: { x: number; w: number }[] = []; tabs.forEach((t) => { const label = t.querySelector('span')?.scrollWidth ?? 0; const w = Math.min(barW - pad * 2, Math.max(t.offsetWidth, label + 28)); const x = Math.max(pad, Math.min(barW - pad - w, t.offsetLeft + t.offsetWidth / 2 - w / 2)); next[Number(t.dataset.i)] = { x, w }; }); slots.current = next; // by item, whatever the visual order
+      const s = slots.current[index]; if (s && pill.current) place(s.x, s.w);
       if (bendsBackdrop() && el.offsetWidth) { const w = el.offsetWidth, h = el.offsetHeight; setLens((was) => (was && was.w === w && was.h === h ? was : { href: lensMap(w, h), w, h })); }
     };
     measure();
