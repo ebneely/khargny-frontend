@@ -102,6 +102,14 @@ export const ar: Copy = {
     about: 'عنه', tripsBy: 'رحلات {name}', since: 'على {brand} من {year}', idLicence: 'الهوية والرخصة متأكدين', reviewsOfHost: 'آراء في صاحب الرحلة', reviewsOfTrip: 'آراء في الرحلة دي',
     noReviews: 'لسه مفيش آراء. اللي راحوا بس يقدروا يقيموا، بعد الرحلة.', reviewsFrom: '{n} رأي من ناس راحت', reviewFrom: 'رأي واحد من ناس راحت', reviewsN: '{n} رأي', outOf5: '{n} من 5',
     oneTrip: 'رحلة واحدة', hostLineOne: '{kind}، رحلة واحدة على {brand}', nights: '{n} ليالي', oneNight: 'ليلة واحدة', empty: 'لسه مفيش تجارب معروضة', emptyBody: 'الرحلات والتجارب اللي الناس بتعرضها ببلاش بتظهر هنا.',
+    noTrips: 'لسه مفيش رحلات هنا', noTripsBody: 'أصحاب الرحلات بيضيفوها من بوابتهم.', noMatch: 'مفيش رحلات بالاختيارات دي', noMatchBody: 'جرب فلاتر أقل، أو امسحها كلها.', clearAll: 'امسح الفلاتر',
+    search: { placeholder: 'ابحث عن رحلة', upcoming: 'رحلات جاية', seeAll: 'كل الرحلات عن “{q}”', nothing: 'لسه مفيش رحلات عن “{q}”' },
+    bar: {
+      aria: 'دور على رحلة', where: 'فين', anywhere: 'أي مكان', whereSheet: 'رايح فين؟', category: 'التصنيف', allCats: 'الكل', filters: 'فلاتر', reset: 'امسح', show: 'اعرض {n} رحلة', showOne: 'اعرض رحلة واحدة', showTrips: 'اعرض الرحلات',
+      price: 'السعر للفرد (جنيه)', under: 'أقل من {n}', range: '{a}–{b}', over: '{n}+', when: 'إمتى', weekend: 'الويك إند ده', week: 'الـ 7 أيام الجاية', month: 'الشهر ده',
+      length: 'المدة', dayTrip: 'رحلة يوم', multiDay: 'أكتر من يوم', seats: 'الأماكن الفاضية', seatsOn: 'الرحلات اللي فيها مكان فاضي بس', type: 'نوع العرض', trip: 'رحلة', event: 'فعالية',
+      cats: { day_trip: 'رحلات يوم واحد', desert_safari: 'صحراء وسفاري', sea_diving: 'بحر وغطس', nile: 'النيل', history: 'جولات تاريخية', camping: 'تخييم', adventure: 'مغامرة', food: 'أكل' },
+    },
   },
   saved: {
     places: 'أماكن', collections: 'قوايم', emptyTitle: 'لسه ما حفظتش حاجة', emptyBody: 'دوس على علامة الحفظ في أي مكان وهتلاقيه مستنيك هنا.',

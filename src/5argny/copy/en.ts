@@ -101,6 +101,14 @@ export const en = {
     about: 'About', tripsBy: 'Trips by {name}', since: 'On {brand} since {year}', idLicence: 'ID and licence verified', reviewsOfHost: 'Reviews of the host', reviewsOfTrip: 'Reviews of this trip',
     noReviews: 'No reviews yet. Only people who went can review, after the trip.', reviewsFrom: '{n} reviews from people who went', reviewFrom: '1 review from people who went', reviewsN: '{n} reviews', outOf5: '{n} out of 5',
     oneTrip: '1 trip', hostLineOne: '{kind}, 1 trip on {brand}', nights: '{n} nights', oneNight: '1 night', empty: 'No experiences listed yet', emptyBody: 'Trips and experiences people list for free show up here.',
+    noTrips: 'No trips here yet', noTripsBody: 'Trip owners add them from their portal.', noMatch: 'No trips match these choices', noMatchBody: 'Try fewer filters, or clear them all.', clearAll: 'Clear filters',
+    search: { placeholder: 'Search trips', upcoming: 'Upcoming trips', seeAll: 'See all trips for “{q}”', nothing: 'No trips for “{q}” yet' },
+    bar: {
+      aria: 'Find a trip', where: 'Where', anywhere: 'Anywhere', whereSheet: 'Where to?', category: 'Category', allCats: 'All', filters: 'Filters', reset: 'Reset', show: 'Show {n} trips', showOne: 'Show 1 trip', showTrips: 'Show trips',
+      price: 'Price per person (EGP)', under: 'Under {n}', range: '{a}–{b}', over: '{n}+', when: 'When', weekend: 'This weekend', week: 'Next 7 days', month: 'This month',
+      length: 'Length', dayTrip: 'Day trip', multiDay: 'Multi-day', seats: 'Seats left', seatsOn: 'Only trips with a free seat', type: 'Type', trip: 'Trip', event: 'Event',
+      cats: { day_trip: 'Day trips', desert_safari: 'Desert & safari', sea_diving: 'Sea & diving', nile: 'Nile', history: 'History tours', camping: 'Camping', adventure: 'Adventure', food: 'Food' },
+    },
   },
   saved: {
     places: 'Places', collections: 'Collections', emptyTitle: 'Nothing saved yet', emptyBody: 'Tap the bookmark on any place and it waits for you here.',

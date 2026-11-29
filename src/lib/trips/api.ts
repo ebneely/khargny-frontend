@@ -42,6 +42,9 @@ export type Trip = {
   earlyBird: number | null;
   description?: string;
   includes?: string | null;
+  /** day_trip, desert_safari, sea_diving, nile, history, camping, adventure or food (older servers send none). */
+  category?: string | null;
+  destinationCityId?: string | null;
 };
 export type Rating = { id: string; stars: number; comment: string | null; name: string; createdAt: string };
 export type Lister = {
@@ -203,16 +206,29 @@ export function useMe(refetchInterval?: number) {
   return { token, ...query };
 }
 
-export const useTrips = (params: { kind?: string; level?: string; q?: string }) =>
+/** The question the list and its facets share (all optional; a server that does not know a param ignores it). */
+export type TripQuery = Record<string, string | undefined>;
+const tripQs = (params: TripQuery) => new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+export const useTrips = (params: TripQuery) =>
   useQuery({
     queryKey: ['trips', 'list', params],
-    queryFn: () =>
-      tripsRequest<Trip[]>(
-        'GET',
-        `/trips?${new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][])}`,
-      ),
+    queryFn: () => tripsRequest<Trip[]>('GET', `/trips?${tripQs(params)}`),
     placeholderData: (previous) => previous,
   });
+export type TripFacets = {
+  categories: { key: string; trips: number }[];
+  cities: { cityId: string; slug: string; name: string; nameEn: string | null; trips: number }[];
+  price: { min: number; max: number } | null;
+  total: number;
+};
+/** Counts for the pickers; each dimension ignores its own filter. null while loading, and when the server has no facets yet (404). */
+export const useTripFacets = (params: TripQuery) =>
+  useQuery({
+    queryKey: ['trips', 'facets', params],
+    queryFn: () => tripsRequest<TripFacets>('GET', `/trips/facets?${tripQs(params)}`).catch(() => null),
+    placeholderData: (previous) => previous,
+    staleTime: 30_000,
+  }).data ?? null;
 export const useTrip = (id: string) =>
   useQuery({
     queryKey: ['trips', 'one', id],

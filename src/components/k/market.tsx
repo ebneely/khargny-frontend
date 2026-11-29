@@ -13,14 +13,14 @@ import { apiRequest } from '@/lib/api/client';
 import { useTrips, useTrip, useRatings, useLister, tripsRequest, coverSrc, type Trip, type Rating } from '@/lib/trips/api';
 import { L, Ic } from './icons';
 import { Btn, IconBtn, Group, Tag, Bit, Seg } from './bits';
-import { dur, type Lang } from './rules';
+import { dur } from './rules';
 import { useShare } from './place';
 import { Shell } from './Shell';
+import { Failed, StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
+import { anyMF, isDayTrip, loc, readMF, tripDate, tripParams, tripTitle } from './market-filters';
 
-const loc = (lang: Lang) => (lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB');
-export const tripTitle = (t: Pick<Trip, 'title' | 'titleEn'>, lang: Lang) => (lang === 'en' && t.titleEn) || t.title;
-export const tripDate = (t: Pick<Trip, 'startsAt'>, lang: Lang) => new Date(t.startsAt).toLocaleDateString(loc(lang), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[,،]/, '');
+export { tripTitle, tripDate }; // they live with the Marketplace's other pure helpers (market-filters.ts), which the top search reads too
 function useLength() {
   const { c, lang } = useK();
   return (t: Pick<Trip, 'startsAt' | 'endsAt'>) => { const mins = Math.max(0, (Date.parse(t.endsAt) - Date.parse(t.startsAt)) / 60000); const nights = Math.round(mins / 1440);
@@ -66,20 +66,27 @@ export function MarketCard() {
     <Link className="btn plain press" href={`${langPrefix(lang)}/marketplace/`}>{c.trending.seeAllExperiences} <L n="arrow-right" /></Link></section>;
 }
 
+const MarketSkeleton = () => <>{[0, 1, 2].map((i) => <div key={i} className="card post" aria-hidden="true"><div className="media" style={{ aspectRatio: '16/11' }}><Sk w="100%" h="100%" r={0} /></div><div style={{ padding: '12px 14px 14px' }}><b className="t-head" style={{ display: 'block' }}><span className="sk">Trip name goes here</span></b><p className="bits" style={{ marginTop: 4 }}><span className="sk">Fri 4 Dec and a little more</span></p></div></div>)}</>;
+
 export function MarketView() {
   const { c, lang, go } = useK();
-  const only = useSearchParams().get('v') === '1';
-  const { data: trips = [], isLoading } = useTrips({ level: 'free' });
+  const sp = useSearchParams();
+  const only = sp.get('v') === '1', q = sp.get('q') || '', m = readMF(sp);
+  const { data: trips = [], isLoading, isError, error, refetch } = useTrips(tripParams(m, q));
+  const { data: every = [] } = useTrips({ level: 'free' }); // the rail ranks every trip, whatever the list is showing
   const length = useLength();
-  const list = trips.filter((t) => !only || t.agency.verified);
-  return <Shell cur="market" right={<MarketTrending list={trips} />}>
+  // Length is judged here: the server has no duration (a day trip starts and ends on the same Cairo day)
+  const list = trips.filter((t) => (!only || t.agency.verified) && (!m.len || isDayTrip(t) === (m.len === 'day')));
+  const set = anyMF(m) || !!q || only;
+  const setV = (v: string) => { const p = new URLSearchParams(sp.toString()); if (v === '1') p.set('v', '1'); else p.delete('v'); go(`${langPrefix(lang)}/marketplace/${p.toString() ? '?' + p : ''}`); };
+  return <Shell cur="market" right={<MarketTrending list={every} />}>
     <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><h1 className="t-display grow">{c.market.title}</h1></div>
-    <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['0', c.market.all], ['1', c.market.verifiedOnly]]} val={only ? '1' : '0'} onPick={(v) => go(`${langPrefix(lang)}/marketplace/${v === '1' ? '?v=1' : ''}`)} /></div>
-    {isLoading ? null : list.length ? list.map((t) => { const kind = kindOf(t.agency.kind); return <Link key={t.id} className="card post press" data-item href={`${langPrefix(lang)}/marketplace/${t.id}/`} style={{ display: 'block' }}>
+    <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['0', c.market.all], ['1', c.market.verifiedOnly]]} val={only ? '1' : '0'} onPick={setV} /></div>
+    {isLoading ? <MarketSkeleton /> : isError && !trips.length ? <Failed error={error} retry={refetch} /> : list.length ? list.map((t) => { const kind = kindOf(t.agency.kind); return <Link key={t.id} className="card post press" data-item href={`${langPrefix(lang)}/marketplace/${t.id}/`} style={{ display: 'block' }}>
       <div className="media" style={{ aspectRatio: '16/11' }}><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
       <div style={{ padding: '12px 14px 14px' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><Verified on={t.agency.verified} /><span className="t-small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><L n={kindIcon[kind]} />{c.market.hostKinds[kind]}</span><HostTrips id={t.agency.id} /><span className="grow" /></div>
         <b className="t-head" style={{ display: 'block' }}>{tripTitle(t, lang)}</b><p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} /></div></Link>; })
-      : <div className="group empty"><L n="store" /><p className="t-head">{c.market.empty}</p><p className="t-small">{c.market.emptyBody}</p></div>}
+      : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}
   </Shell>;
 }
 

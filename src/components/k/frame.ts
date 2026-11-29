@@ -19,7 +19,10 @@ export function frameOf(path: string): Frame {
   return { wide: false, noLoc: false, withFilters: false };
 }
 
-export const hasLocBar = (tab: Tab, noLoc: boolean) => !noLoc && ['home', 'explore', 'market'].includes(tab);
+export const hasLocBar = (tab: Tab, noLoc: boolean) => !noLoc && ['home', 'explore'].includes(tab);
+
+/** The Marketplace bar (Where, Category, Filters) sits in the same place as the location bar, on the Marketplace list only. */
+export const hasMarketBar = (tab: Tab, path: string) => tab === 'market' && /^(\/(en|ar))?\/marketplace\/?$/.test(path);
 
 /** Which tab the tab bar marks as current, from the address (the layout reads it from the router, not from a header). */
 export function tabOf(path: string): Tab {

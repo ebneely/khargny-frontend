@@ -25,7 +25,8 @@ import { Meta, Stats, ShowingScope, useShowing, catIcon } from './place';
 import { trackSearchResults, trackSearchTap } from '@/lib/analytics/track';
 import { Failed, Sk } from './states';
 import { FootLinks } from './footlinks';
-import { hasLocBar, type Frame } from './frame';
+import { hasLocBar, hasMarketBar, type Frame } from './frame';
+import { MarketBar, TripResults, onMarket, marketUrl } from './market-bar';
 import { usePosition } from './near';
 import { useK, useKS, haptic, reduce, spring, type Tab } from './KProvider';
 import { useAreaCounts, CategoryPicker } from './filters';
@@ -103,7 +104,7 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
   const [frame, setFrame] = useState(initial);
   const tab = useKS((s) => s.tab);
   const set = useCallback((f: Frame) => setFrame((was) => (was.wide === f.wide && was.noLoc === f.noLoc && was.withFilters === f.withFilters ? was : f)), []);
-  const showLoc = hasLocBar(tab, frame.noLoc);
+  const showLoc = hasLocBar(tab, frame.noLoc), showMarket = hasMarketBar(tab, usePathname());
   // one CSS variable for the sticky header's full height: every sticky column (sidebar, right rail, place card) sits below it in either scroll direction
   useLayoutEffect(() => {
     const top = document.querySelector('.chrome-top'); if (!top) return;
@@ -115,11 +116,11 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
     {/* FIXED, like the tab bar (owner 2026-11-29, row 52): outside #app, because #app carries will-change: transform on touch
         phones (and recedes under a sheet), which would make it the containing block of a fixed child. Nothing here reacts to
         scroll: no collapse, no sticky. The page below starts under it through .chrome-space (its measured height). */}
-    <div className="chrome-top"><TopBar />{showLoc ? <div className="locbar-wrap"><div className="locbar-in"><LocBar withFilters={frame.withFilters} /></div></div> : null}</div>
+    <div className="chrome-top"><TopBar />{showLoc ? <div className="locbar-wrap"><div className="locbar-in"><LocBar withFilters={frame.withFilters} /></div></div> : showMarket ? <div className="locbar-wrap"><div className="locbar-in"><MarketBar /></div></div> : null}</div>
     <div id="app" className="shell">
-      <div className={`chrome-space ${showLoc ? 'loc' : ''}`} aria-hidden="true" />
+      <div className={`chrome-space ${showLoc || showMarket ? 'loc' : ''}`} aria-hidden="true" />
       {/* desktop: a page without the location bar keeps its height, so the sidebar and the page start at the same place on every page */}
-      {showLoc ? null : <div className="locbar-space" aria-hidden="true" />}
+      {showLoc || showMarket ? null : <div className="locbar-space" aria-hidden="true" />}
       <div className={`layout ${frame.wide ? 'wide' : ''}`}>
         <Sidebar cur={tab} />
         {children}
@@ -220,6 +221,7 @@ let barQ = '';
 // the page the search was opened from: the × on the search field returns there (no origin, e.g. a direct link: Home)
 let searchOrigin: string | null = null;
 const onExplore = () => /^(\/ar)?\/explorer\/?$/.test(location.pathname);
+const onQPage = () => onExplore() || onMarket(); // Explore and the Marketplace list keep the search word in the address (?q=)
 
 /**
  * The address's ?q=, read on the client. Home and Explore are cached pages (ISR): their render must not depend on the
@@ -235,11 +237,13 @@ function UrlQuerySync({ onQuery }: { onQuery: (urlQ: string | null) => void }) {
 function TopBar() {
   const { c, lang, go } = useK();
   const [urlQ, setUrlQ] = useState<string | null>(null);
+  const market = useKS((s) => s.tab) === 'market'; // the Marketplace tab searches trips
+  const typing = useRef(false), live = useRef<ReturnType<typeof setTimeout>>(undefined); // typing: the address is catching up with the field, never the other way
   const [q, setQ] = useState(() => barQ);
   // an Explore deep link (or a new ?q= on it) puts its word in the bar; the server render starts empty, so no mismatch
   const applyUrlQuery = useCallback((next: string | null) => {
     setUrlQ(next);
-    if (onExplore()) { barQ = (next ?? '').trim(); setQ(barQ); } else { setQ(barQ); searchOrigin = null; }
+    if (onQPage()) { if (!typing.current) { barQ = (next ?? '').trim(); setQ(barQ); } } else { setQ(barQ); searchOrigin = null; }
   }, []);
   const commit = (v: string) => { barQ = v.trim(); setQ(barQ); };
   const [searching, setSearching] = useState(false);
@@ -250,35 +254,37 @@ function TopBar() {
   // the hint rolls through real examples, like a voice inviting a tap
   useEffect(() => {
     const id = setInterval(() => {
-      const h = hintEl.current; if (reduce() || document.hidden || !h || q) return;
+      const h = hintEl.current; if (reduce() || document.hidden || !h || q || market) return;
       animate(h, { opacity: [1, 0], transform: ['translateY(0)', 'translateY(-60%)'] }, { duration: 0.22 }).finished.then(() => { setHint((n) => n + 1); animate(h, { opacity: [0, 1], transform: ['translateY(60%)', 'translateY(0)'] }, spring(0, 0.4)); });
     }, 3200);
     return () => clearInterval(id);
-  }, [q]);
-  const enter = () => { if (searching) return; from.current = { path: location.pathname + location.search, y: scrollY }; if (!(onExplore() && urlQ)) searchOrigin = from.current.path; setSearching(true); document.querySelector('.chrome-top')?.classList.remove('compact'); };
-  const exit = () => { setSearching(false); input.current?.blur(); };
-  const cancel = () => { const back = from.current; if (!(onExplore() && urlQ)) searchOrigin = null; exit(); setQ(barQ); if (back) requestAnimationFrame(() => scrollTo({ top: back.y, behavior: 'instant' })); };
+  }, [q, market]);
+  const enter = () => { if (searching) return; from.current = { path: location.pathname + location.search, y: scrollY }; if (!(onQPage() && urlQ)) searchOrigin = from.current.path; setSearching(true); document.querySelector('.chrome-top')?.classList.remove('compact'); };
+  const exit = () => { typing.current = false; setSearching(false); input.current?.blur(); };
+  const cancel = () => { const back = from.current; if (!(onQPage() && urlQ)) searchOrigin = null; exit(); setQ(barQ); if (back) requestAnimationFrame(() => scrollTo({ top: back.y, behavior: 'instant' })); };
   // the × clears the word and takes the person back to the page they started the search from (Home when there is none)
   const clear = () => {
     barQ = ''; setQ(''); haptic();
+    // the Marketplace: the word goes, the person stays on the list (its other choices stay too)
+    if (market) { exit(); if (onMarket() && urlQ) go(marketUrl(lang, '')); return; }
     const target = searchOrigin;
     if (searching && (!target || target === location.pathname + location.search)) { cancel(); return; }
-    if (searching || (onExplore() && urlQ != null)) { searchOrigin = null; exit(); go(target ?? `${langPrefix(lang)}/`); }
+    if (searching || (onQPage() && urlQ != null)) { searchOrigin = null; exit(); go(target ?? `${langPrefix(lang)}/`); }
   };
   useEffect(() => { document.querySelector('.chrome-top')?.classList.toggle('searching', searching); }, [searching]);
   useEffect(() => { if (!searching) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cancel(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); });
-  const hints = c.search.hints;
+  const hints = c.search.hints, ph = market ? c.market.search.placeholder : c.search.placeholder;
   return <>
     <header className="topbar"><BrandMark href={`${langPrefix(lang)}/`} label={c.nav.homeAria} />
       <Suspense fallback={null}><UrlQuerySync onQuery={applyUrlQuery} /></Suspense>
-      <label className={`search gsearch ${q ? 'has-text' : ''}`}><Ic n="search" /><span className="gs-hint" aria-hidden="true"><span ref={hintEl}>{hints[hint % hints.length]}</span></span>
-        <input ref={input} type="search" placeholder={c.search.placeholder} data-act="gsearch" value={q} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search"
-          onFocus={enter} onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { putRecent(q); commit(q); exit(); go(`${langPrefix(lang)}/explorer/${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`); } }} />
+      <label className={`search gsearch ${q ? 'has-text' : ''}`}><Ic n="search" /><span className="gs-hint" aria-hidden="true"><span ref={hintEl}>{market ? ph : hints[hint % hints.length]}</span></span>
+        <input ref={input} type="search" placeholder={ph} data-act="gsearch" value={q} aria-label={ph} autoComplete="off" enterKeyHint="search"
+          onFocus={enter} onChange={(e) => { const v = e.target.value; setQ(v); if (market && onMarket()) { typing.current = true; clearTimeout(live.current); live.current = setTimeout(() => history.replaceState(null, '', marketUrl(lang, v.trim())), 300); } }} // the list under the suggestions filters as you type
+          onKeyDown={(e) => { if (e.key === 'Enter' && market) { clearTimeout(live.current); commit(q); exit(); go(marketUrl(lang, q.trim())); } else if (e.key === 'Enter') { putRecent(q); commit(q); exit(); go(`${langPrefix(lang)}/explorer/${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`); } }} />
         <button type="button" className="gs-clear press" data-act="gs-clear" aria-label={c.search.clear} onClick={(e) => { e.preventDefault(); clear(); }}><L n="x" /></button></label>
       <button className="gs-cancel press" data-act="gs-cancel" onClick={cancel}>{c.search.cancel}</button>
     </header>
-    {searching ? <SearchPanel q={q} onCancel={cancel} onGo={(term) => { if (term) { putRecent(term); commit(term); } exit(); }} /> : null}
+    {searching ? <SearchPanel q={q} onCancel={cancel} onGo={(term) => { if (term) { if (!market) putRecent(term); commit(term); } exit(); }} /> : null}
   </>;
 }
 
@@ -291,6 +297,7 @@ export const putOpened = (p: KPlace) => { try { localStorage.setItem(OPENED_KEY,
 function SearchPanel({ q, onCancel, onGo }: { q: string; onCancel: () => void; onGo: (term: string) => void }) {
   const { c, lang, now, go } = useK();
   const panel = useRef<HTMLDivElement>(null);
+  const market = useKS((s) => s.tab) === 'market';
   // mounted only after the search field is focused, so the browser is there
   const [top] = useState(() => document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0);
   const [recent, setRecent] = useState(() => getL<string>(RECENT_KEY));
@@ -313,7 +320,7 @@ function SearchPanel({ q, onCancel, onGo }: { q: string; onCancel: () => void; o
   }, []);
   const m = moment(now);
   const chips: [string, string, string][] = [[c.moments[m.title], `${langPrefix(lang)}/explorer/?intent=${m.x.key}&when=now`, m.x.icon], [c.search.zero.openLate, `${langPrefix(lang)}/explorer/?when=tonight`, 'moon'], [c.search.zero.workFrom, `${langPrefix(lang)}/explorer/?intent=coffee`, 'laptop']];
-  const body = q.trim() ? <Results q={q} onGo={onGo} /> : <>
+  const body = market ? <TripResults q={q} onGo={onGo} /> : q.trim() ? <Results q={q} onGo={onGo} /> : <>
     <div className="sg-sec"><L n="sparkles" /> {c.search.zero.rightNow}</div>
     <div className="sg-chips">{chips.map(([l, h, i]) => <Link key={l} className="chip press" href={h} data-act="sg-go" onClick={() => onGo(l)}><L n={i} />{l}</Link>)}<button className="chip press" data-act="shuffle-search" onClick={() => { onGo(''); go(`${langPrefix(lang)}/`); setTimeout(() => document.querySelector<HTMLElement>('[data-act="shuffle"]')?.click(), 450); }}><L n="dices" />{c.search.zero.surprise}</button></div>
     {recent.length ? <><div className="sg-sec"><L n="history" /> {c.search.zero.recent}</div>{recent.map((r) => <div key={r} className="sg-row"><Link className="grow press" href={`${langPrefix(lang)}/explorer/?q=${encodeURIComponent(r)}`} data-act="sg-go" onClick={() => onGo(r)} style={{ display: 'flex', alignItems: 'center', gap: 10 }}><L n="clock" /><b>{r}</b></Link><button className="icon-btn press" aria-label={c.search.remove} data-act="sg-forget" onClick={(e) => { const row = e.currentTarget.closest('.sg-row') as HTMLElement; localStorage.setItem(RECENT_KEY, JSON.stringify(getL<string>(RECENT_KEY).filter((x) => x !== r))); animate(row, { opacity: [1, 0], transform: ['translateX(0px)', 'translateX(-12px)'] }, spring(0, 0.25)).finished.then(() => setRecent((l) => l.filter((x) => x !== r))); }}><L n="x" /></button></div>)}</> : null}
