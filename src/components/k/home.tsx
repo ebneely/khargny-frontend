@@ -24,9 +24,10 @@ import { Shell, usePlaceName, useLocKeys } from './Shell';
 import { useK, useKS, haptic, reduce, spring } from './KProvider';
 import { ColCard, useGroupViews } from './collections';
 import { MarketCard } from './market';
-import { usePosition, askPosition, useNearPlaces, useNearQuery, readPosition, nearParam, surpriseQuery, NearAsk, KmAway, ApproxNote } from './near';
+import { usePosition, useNearPlaces, useNearQuery, nearParam, NearAsk, KmAway, ApproxNote } from './near';
 import { useCatTotals, useEarned } from './filters';
 import { Failed, Sk, StateBlock, useReveal } from './states';
+import { SurpriseSheet, readChoice, saveChoice, noChoice, useChoiceLabel, type SurpriseChoice } from './surprise';
 
 export type HomeCollection = { id: string; slug: string; title: string; places: KPlace[] };
 export type HomeData = { pool: KPlace[]; trending: KPlace[]; collections: HomeCollection[]; categories: { id: string; en: string; label: string }[]; openByCategory: Record<string, number> | null };
@@ -209,7 +210,7 @@ function TeamCollections({ list }: { list: HomeCollection[] }) {
 
 /* ---------- "Take me out" card: answer first, photo tiles, Surprise me ---------- */
 function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeData; pool: KPlace[]; totalByCategory: Record<string, number | null>; coverByCategory: Record<string, string | null> }) {
-  const { c, lang, now, openSheet, setLoc } = useK();
+  const { c, lang, now, openSheet, setLoc, closeTop, toast } = useK();
   const m = moment(now), lead = m.x, rest = INTENTS.filter((x) => x.key !== lead.key).slice(0, 5);
   const inCats = (x: Intent) => pool.filter((p) => (x.cats as readonly string[]).includes(p.cat));
   const photoFor = (cats: readonly string[], n = 0) => { const list = pool.filter((p) => cats.includes(p.cat)); const pl = list[n % Math.max(1, list.length)] || pool[n % Math.max(1, pool.length)]; return photoMedium(pl?.photos[0]) || undefined; };
@@ -225,6 +226,9 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   const pos = usePosition();
   const [rolling, setRolling] = useState(false);
   const recent = useRef<string[]>([]);
+  // what Surprise me loops on (row 36): read after the first paint so the server HTML and the first render agree
+  const [choice, setChoice] = useState<SurpriseChoice>(noChoice);
+  useEffect(() => { setChoice(readChoice()); }, []);
   // the lead names the person's real city: the nearest place's city (Near you's position, never asked for here), else Cairo;
   // its number is that city's open-now count (GET /v1/places/counts?when=now), the same places Explore lists for it
   const leadCity = cities.find((x) => x.id === nearList?.[0]?.cityId) ?? cities.find((x) => x.slug === 'cairo') ?? null;
@@ -261,21 +265,25 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     if (Math.abs(dy) > 1) scrollBy({ top: dy, behavior: reduce() ? 'auto' : 'smooth' });
   };
 
-  const shuffle = async (e: React.MouseEvent<HTMLButtonElement>) => {
+  // one roll on the choice: open now first, then any time; city and area as chosen, else near the person, else Egypt
+  const roll = async (ch: SurpriseChoice, dice?: Element | null) => {
     if (rolling) return;
-    const dice = e.currentTarget.querySelector('.lucide'); if (dice) animate(dice, { transform: ['rotate(0deg)', 'rotate(360deg)'] }, spring(0.2, 0.6));
+    if (dice) animate(dice, { transform: ['rotate(0deg)', 'rotate(360deg)'] }, spring(0.2, 0.6));
     haptic();
     setRolling(true);
     try {
-      // near the person: a random place open now among the nearest (10 km, widening to 25 and 50), never one of the last
-      // 5 picks. EVERY tap asks the server again: the cached answer is invalidated and the query forced stale.
-      let near: unknown[] | undefined;
-      await qc.invalidateQueries({ queryKey: ['places', 'surprise'] });
-      if (pos) near = await qc.fetchQuery({ ...surpriseQuery(nearParam(pos)), staleTime: 0 }).catch(() => undefined);
-      else if (await askPosition()) near = await qc.fetchQuery({ ...surpriseQuery(nearParam(readPosition())), staleTime: 0 }).catch(() => undefined);
-      const list = near?.length ? near.map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length) : nearList ?? [];
-      const next = list.length ? pickNear(list, recent.current, Math.random) : pool[Math.floor(Math.random() * pool.length)] ?? null;
-      if (!next) return;
+      const intent = INTENTS.find((x) => x.key === ch.intent);
+      const cats = intent ? categories.filter((x) => (intent.cats as readonly string[]).includes(x.nameEn || '')) : [];
+      const city = cities.find((x) => x.slug === ch.city);
+      const where = city ? { cityId: city.id, region: ch.area ?? undefined } : pos ? { near: nearParam(pos)!, sort: 'distance', radiusKm: 50 } : {};
+      // every tap asks the server again (no cache), one ask per category of the mood
+      const ask = async (when?: string) => (await Promise.all((cats.length ? cats.map((x) => x.id) : [undefined]).map((categoryId) =>
+        apiRequest<unknown>('GET', '/v1/places', { params: { ...where, categoryId, when, limit: 30 } }).then((r) => normalizePlaceList(r).items).catch(() => [] as unknown[])))).flat();
+      let items = await ask('now');
+      if (!items.length) items = await ask();
+      const list = items.map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length);
+      const next = list.length ? pickNear(list, recent.current, Math.random) : null;
+      if (!next) { toast(c.home.takeMe.none); return; }
       // the pick's photo is fetched before the card turns (at most 600 ms), so the back never arrives with an empty photo
       const src = photoMedium(next.photos[0]);
       if (src) await Promise.race([new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(null); im.src = src; }), new Promise((r) => setTimeout(r, 600))]);
@@ -292,6 +300,13 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       setRolling(false);
     }
   };
+  const total2 = (key: string) => { const x = INTENTS.find((i) => i.key === key); return x ? total(x) : null; };
+  // Surprise me opens the choice first (owner, row 36); the pick card's "again" loops on it without asking
+  const choose = (e?: React.MouseEvent<HTMLButtonElement>) => {
+    const dice = e?.currentTarget.querySelector('.lucide') ?? null;
+    openSheet(c.home.takeMe.surprise, <SurpriseSheet initial={choice} totals={total2} onGo={(ch) => { closeTop(); setChoice(ch); saveChoice(ch); void roll(ch, dice); }} />);
+  };
+  const again = (e: React.MouseEvent<HTMLButtonElement>) => void roll(choice, e.currentTarget.querySelector('.lucide'));
   const unflip = () => setFlipped(false); // the CSS transition turns it back (row 49)
   // most places first (proto), each with a photo of its own: the pool's, else the one its count request brought
   const cats = [...data.categories].sort((a, b) => (totalByCategory[b.id] ?? -1) - (totalByCategory[a.id] ?? -1));
@@ -308,19 +323,20 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       <div className="tm-flip"><div className="tm-front">
         <div className="tm-head"><div><b className="tm-q">{lang === 'ar' ? 'خرجني فين؟' : c.home.takeMe.question}</b><span className="tm-time" aria-label={`${c.home.takeMe.timeNow} ${t12(now, lang)}`} suppressHydrationWarning><L n="clock" />{t12(now, lang)}<span className="tm-nudge">{c.home.takeMe.cantPick}</span></span></div>
           <span className="tm-line" aria-hidden="true" />
-          <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={shuffle}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
+          <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={choose}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
         <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{(leadPhotos.length ? leadPhotos : [photoFor(lead.cats)]).map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
         <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img">{cats.slice(0, 4).map((cat) => <img decoding="async" key={cat.id} src={photo(cat)} alt="" loading="lazy" />)}</span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
-      </div><div className="tm-back" aria-live="polite">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={shuffle} onBack={unflip} /> : null}</div></div>
+      </div><div className="tm-back" aria-live="polite">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={again} onBack={unflip} choice={choice} onChange={() => choose()} /> : null}</div></div>
     </section>
   );
 }
 
 // Surprise me: one random place that fits the city and area (variable reward)
-function DealCard({ p, rolling, onShuffle, onBack }: { p: KPlace; rolling: boolean; onShuffle: (e: React.MouseEvent<HTMLButtonElement>) => void; onBack: () => void }) {
+function DealCard({ p, rolling, onShuffle, onBack, choice, onChange }: { p: KPlace; rolling: boolean; onShuffle: (e: React.MouseEvent<HTMLButtonElement>) => void; onBack: () => void; choice: SurpriseChoice; onChange: () => void }) {
   const { c, lang, now } = useK();
+  const where = useChoiceLabel(choice);
   const st = openStateOf(p, now, lang);
   const href = placeHref(p, lang);
   const ref = useRef<HTMLDivElement>(null);
@@ -332,7 +348,7 @@ function DealCard({ p, rolling, onShuffle, onBack }: { p: KPlace; rolling: boole
   }, []);
   // the photo and the name open the place like every other card; the buttons keep their own actions
   return <div className="tm-deal" ref={ref}><Link className="tm-deal-photo press" href={href} tabIndex={-1} aria-hidden="true"><img decoding="async" src={photoMedium(p.photos[0])} alt="" /></Link><span className="tm-fade" />
-    <div className="tm-deal-top"><span className="tm-kicker"><L n="dices" />{c.home.takeMe.yourPick}</span><button className="icon-btn press tm-x" data-act="unflip" aria-label={c.common.back} onClick={onBack}><L n="x" /></button></div>
+    <div className="tm-deal-top"><span className="tm-kicker"><L n="dices" />{c.home.takeMe.yourPick}</span><button type="button" className="tm-where press" data-act="surprise-change" onClick={onChange}><L n="sliders-horizontal" /><span>{where}</span></button><button className="icon-btn press tm-x" data-act="unflip" aria-label={c.common.back} onClick={onBack}><L n="x" /></button></div>
     <div className="tm-deal-text"><Link className="tm-deal-name press" href={href}><b dir="auto">{p.name}</b></Link><Meta p={p} extra={<><KmAway p={p} cls="meta-area" />{st ? <StatePill st={st} /> : null}</>} />
       <div className="tm-deal-actions"><Go5 p={p} /><button className="btn secondary press" data-act="shuffle" disabled={rolling} aria-busy={rolling} onClick={onShuffle}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.shuffleAgain}</button></div></div></div>;
 }

@@ -35,7 +35,7 @@ export const ar: Copy = {
     takeMe: {
       aria: 'خرجني', question: 'خرجني فين؟', timeNow: 'الساعة دلوقتي', cantPick: 'محتار؟', surprise: 'فاجئني', surpriseLoading: 'بنجهز…', rightNow: 'دلوقتي',
       leadOpen: '{n} مفتوح دلوقتي في {place}', leadPlaces: '{n} مكان في {place}', all: 'الكل', kinds: '{n} نوع', yourPick: 'اختيارك', shuffleAgain: 'فاجئني تاني',
-      everythingSheet: 'كل حاجة تتعمل',
+      none: 'مفيش حاجة مناسبة دلوقتي. جرّب منطقة أو مزاج تاني.', everythingSheet: 'كل حاجة تتعمل',
     },
     nearYou: 'قريب منك', nearestFirst: 'الأقرب الأول', nearestFirstIn: 'الأقرب الأول في {place}', nearAsk: 'استخدم مكاني', nearAskBody: 'شوف أقرب الأماكن ليك، وكل مكان على بعد قد إيه.',
     earned: 'اتكسب على {brand}', earnedAll: 'الـ {n} كلهم', teamCollections: 'قوايم من {brand}', social: 'سوشيال {brand}',
