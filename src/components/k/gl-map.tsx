@@ -175,7 +175,7 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
       maplibre.setWorkerUrl(WORKER_URL);
       if (lang === 'ar') shapeArabic(maplibre);
       const m = new maplibre.Map({
-        container: box.current, style: MAP_STYLE, center: [lng, lat], zoom: 15,
+        container: box.current, style: MAP_STYLE, center: [lng, lat], zoom: 14,
         attributionControl: false, interactive: false,
       });
       own = m;
