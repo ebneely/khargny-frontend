@@ -8,20 +8,21 @@ import dynamic from 'next/dynamic';
 import { animate } from 'motion';
 import { amenityIcons, amenityIconFallback } from '@5argny/core/icons';
 import { fill } from '@5argny/core/copy';
-import { usePlace, useSimilarPlaces } from '@/lib/api/hooks/use-places';
+import { usePlace, useSimilarPlaces, usePlaceEvents } from '@/lib/api/hooks/use-places';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { priceBandLabel } from '@/lib/price-bands';
 import { L, Ic } from './icons';
-import { Btn, IconBtn, Group } from './bits';
+import { Btn, IconBtn, Group, Tag } from './bits';
 import { t12, k, hypePath } from './rules';
 import { toK, placeHref, type KPlace, type KStats } from './data';
+import type { PlaceEvent } from '@/lib/api/types';
 import { Carousel, Meta, OpenPiece, Actions, Go5, Tile, placeStatsQuery, badgeIcon, useBadgeLabel, useShare, bumpView, useMyViews } from './place';
 import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
-import { failKind, kmText } from '@5argny/core/rules';
+import { failKind, kmText, eventPrice, eventWhen } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { useK, useKS, spring, desk } from './KProvider';
 import { PlaceMoreBody } from './collections';
@@ -152,6 +153,38 @@ function Similar({ p }: { p: KPlace }) {
   return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2><Link className="btn plain press" href={`${langPrefix(lang)}/explorer/`} onClick={() => setLoc({ city: p.citySlug, area: null })}>{c.common.seeAll}</Link></div><div className="rail-row">{list.map((x, i) => <Tile key={x.id} p={x} surface="similar" position={i + 1} />)}</div></section>;
 }
 
+/** One upcoming event: its cover holds a fixed 56 px square (nothing moves when it loads), its name, the when-line in
+ *  Cairo time, the price chip and one booking action — Book in a new tab, Call to book, or none. */
+function EventRow({ e }: { e: PlaceEvent }) {
+  const { c, lang, now } = useK();
+  const title = (lang === 'en' && e.titleEn) || e.titleAr;
+  const price = e.price == null ? c.place.free : fill(c.units.egp, { n: eventPrice(e.price) });
+  return (
+    <div className="row event-row">
+      {/* eslint-disable-next-line @next/next/no-img-element -- covers come from the storage CDN at their own size */}
+      {e.imageUrl ? <img decoding="async" loading="lazy" src={e.imageUrl} alt="" width={56} height={56} /> : <span className="event-img"><L n="calendar" /></span>}
+      <span className="grow"><b className="event-title" dir="auto">{title}</b><span className="event-when">{eventWhen(e.startsAt, lang, now.at)}</span>
+        {e.description ? <span className="event-desc" dir="auto">{e.description}</span> : null}</span>
+      <span className="event-side"><Tag label={price} />{e.bookingUrl ? <Btn label={c.place.book} act="event-book" onClick={() => window.open(e.bookingUrl!, '_blank', 'noopener')} /> : e.bookingPhone ? <a className="btn secondary press" data-act="event-call" href={`tel:${(e.bookingPhone || '').replace(/\s+/g, '')}`}><Ic n="phone" />{c.place.callToBook}</a> : null}</span>
+    </div>
+  );
+}
+
+/** A place's upcoming events: at most three rows, then See all N events in the place's own sheet. A missing extra
+ *  stays invisible — nothing while it loads or fails, no empty state, no heading — so a place without events (every
+ *  place today) looks exactly as it did, and the section only appears once the client data does. */
+function Events({ p }: { p: KPlace }) {
+  const { c, openSheet } = useK();
+  const q = usePlaceEvents(p.id);
+  const reveal = useReveal(q.isPending);
+  const list = q.data ?? [];
+  if (!list.length) return null;
+  return <div className={reveal}><Group title={c.place.events}>
+    {list.slice(0, 3).map((e) => <EventRow key={e.id} e={e} />)}
+    {list.length > 3 ? <div style={{ marginTop: 10 }}><Btn label={fill(c.place.allEvents, { n: list.length })} act="events-all" onClick={() => openSheet(c.place.events, <>{list.map((e) => <EventRow key={e.id} e={e} />)}</>)} /></div> : null}
+  </Group></div>;
+}
+
 /** Road distance once the engine answers and the person shared a position; nothing before that. */
 function RoadLine({ p }: { p: KPlace }) {
   const { c } = useK();
@@ -187,6 +220,7 @@ export function usePlaceParts(p: KPlace) {
     <div className="place-tools"><Actions p={p} end={<IconBtn icon="more" label={c.common.more} cls="filled" act="place-more" id={p.id} onClick={placeMore} />} /></div>
     {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
+    <Events p={p} />
     {/* TODO: "<Place> services" (menu items with "from N EGP") once the backend serves p.services; the prototype's offers are samples */}
     {hours}{amen}{more.length ? <Group title={c.place.contact}>{more}</Group> : null}<Similar p={p} />
     {p.promoted ? <p className="t-micro page-pad" style={{ margin: '4px 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}><L n="info" />{c.place.promoted}</p> : null}
