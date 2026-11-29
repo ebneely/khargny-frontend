@@ -1,8 +1,8 @@
 'use client';
-// The full-page map sheet the floating Map pill opens (owner 2026-11-26, round 2). At its top: the search field and the
-// page's own location pills (City · Area · Mood, the same LocBar the top bar shows), so the sheet's choices ARE the
-// page's choices — the loc store and the address — and closing it leaves the list with the same selection. Below them the
-// map fills the rest. Every change re-asks the pins with the same params the Explore list uses (useListQuery + q), pages
+// The full-page map sheet the floating Map pill opens (owner 2026-11-26, round 2). The map fills the whole sheet; the search
+// field and the page's own location pills (City · Area · Mood, the same LocBar the top bar shows) float over it on a
+// translucent material (row 45), so the sheet's choices ARE the page's choices — the loc store and the address — and
+// closing it leaves the list with the same selection. Every change re-asks the pins with the same params the Explore list uses (useListQuery + q), pages
 // of 50 up to 200 pins, and fits the map to them; with nothing chosen it keeps today's behaviour: the nearest 50 to the
 // map's centre, re-asked on pan. maplibre-gl rides in this module's chunk only (see gl-map.tsx), fetched on first open.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -163,10 +163,12 @@ export function MapSheet() {
   const chosen = !!(loc.city || loc.area || f.intent || f.cat || word);
   return (
     <div className="map-sheet">
-      <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)}
-        placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search" /></label>
-      <LocBar withFilters={tab === 'explore'} inMap />
       {chosen ? <MapChosen f={f} q={word} /> : <MapNear />}
+      <div className="map-top">
+        <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)}
+          placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search" /></label>
+        <LocBar withFilters={tab === 'explore'} inMap />
+      </div>
     </div>
   );
 }

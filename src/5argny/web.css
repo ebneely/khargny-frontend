@@ -1532,17 +1532,33 @@ html.off-layer #app{will-change:auto!important}
 }
 
 /* The sheet it opens: full-page (its own spring, no bounce, grows out of the pill — Sheet.tsx sets the transform-origin),
-   drag the head or the grabber to close, a fade under reduced motion. The search and the page's own City · Area · Mood
-   pills sit at the top; the map fills the rest, edge to edge. */
-.sheet.map{height:100vh;height:100dvh;max-height:none;border-radius:0;padding-top:env(safe-area-inset-top,0px)}
-.sheet.map .sheet-body{padding:0;display:flex;flex-direction:column;overflow:hidden}
-.map-sheet{display:flex;flex-direction:column;height:100%;min-height:0}
-.map-sheet-load{flex:1;display:grid;place-items:center;color:var(--ink2)}
-.map-sheet-q{margin:4px 16px 8px}
-.map-sheet .locbar{margin:0 16px 10px}
-.map-sheet-map{position:relative;flex:1;min-height:0}
+   drag the head or the grabber to close, a fade under reduced motion. Immersive (row 45): the map fills the whole sheet,
+   edge to edge, and everything else floats over it on one translucent material (blur + a bright 1px top edge) under a soft
+   scroll-edge fade; the title is read aloud by the dialog's label, only the close button stays on screen. */
+.sheet.map{height:100vh;height:100dvh;max-height:none;border-radius:0;padding-top:0}
+.sheet.map .sheet-body{position:absolute;inset:0 0 var(--sheet-under,0px);padding:0;overflow:hidden}
+.sheet.map .grabber{position:absolute;z-index:5;top:env(safe-area-inset-top,0px);inset-inline:0}
+.sheet.map .grabber i{background:rgba(255,255,255,.9);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.25)}
+.sheet.map .sheet-head{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline-end:12px;padding:0}
+.sheet.map .sheet-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar{background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.7)}
+[data-theme=dark] .sheet.map .sheet-head .icon-btn,[data-theme=dark] .map-sheet-q,[data-theme=dark] .map-sheet .locbar{box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.14)}
+.sheet.map .sheet-head .icon-btn{width:44px;height:44px}
+.map-sheet{position:relative;height:100%;overflow:hidden}
+.map-sheet-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2)}
+/* the scroll-edge fade: the material thins out into the map, no hard border */
+.map-sheet::before{content:"";position:absolute;z-index:3;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 132px);background:linear-gradient(var(--bar),transparent);pointer-events:none}
+.map-top{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline:12px 68px;display:grid;gap:8px;max-width:520px}
+.map-sheet-q{height:44px;margin:0;padding:0 14px;border-radius:16px;color:var(--ink2)}
+.map-sheet-q input{font-weight:600}
+.map-sheet-q input::placeholder{font-weight:600}
+.map-sheet .locbar{margin:0;padding:6px;gap:6px;border-radius:18px}
+.map-sheet .loc-pill{background:rgba(255,255,255,.5);box-shadow:none}
+[data-theme=dark] .map-sheet .loc-pill{background:rgba(255,255,255,.08)}
+.map-sheet .loc-pill.on{background:var(--accent-soft)}
+@media (prefers-reduced-transparency: reduce){ .sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} .map-sheet::before{display:none} .map-sheet .loc-pill{background:var(--fill)} }
+.map-sheet-map{position:absolute;inset:0}
 .map-sheet-map>.gl-map{position:absolute;inset:0;border-radius:0}
-/* the pin card clears MapLibre's compact credit row in the corner */
-.map-sheet .map-card{bottom:44px}
+.map-sheet .map-note,.map-sheet .map-fail{top:calc(env(safe-area-inset-top,0px) + 142px)}
 html.sheet-abs .sheet.map{height:calc(100dvh + var(--sheet-under));max-height:none}
 @media (min-width:1024px){ .sheet.map{width:auto;max-height:none;height:100dvh} }
