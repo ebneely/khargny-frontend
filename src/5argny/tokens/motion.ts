@@ -11,9 +11,8 @@ export const keyframes = {
   openPillRings: k('liveWave', 4, 0, [0.2, 0.6, 0.35, 1], { repeat: true, stagger: 2 }), // two rings out, half a cycle apart, inset -1 -> -72, border 2 -> .5
   closedPillRings: k('liveWaveIn', 4, 0, [0.65, 0, 0.8, 0.4], { repeat: true, stagger: 2 }), // the same rings travelling in
   takeMeNudgeArrow: k('tmNudge', 2.6, 0, [0.3, 0.7, 0.4, 1], { repeat: true }),
-  takeMeRouteLine: k('routeUber', 2.8, 0.3, [0.65, 0, 0.35, 1], { repeat: true }), // draws in, then its tail follows
-  takeMeRouteEndDot: k('routeEnd', 0.35, 1, [0.3, 1.5, 0.5, 1]),
-  takeMeDiceRoll: k('diceRoll', 2.8, 0.3, [0.3, 0.7, 0.3, 1], { repeat: true }), // rolls when the route arrives
+  takeMeLineFlow: k('tm-flow', 1.6, 0, 'linear', { repeat: true }), // the dashes run toward Surprise me (row 23)
+  takeMeDiceRoll: k('diceRoll', 2.8, 0.3, [0.3, 0.7, 0.3, 1], { repeat: true }), // rolls when the dashes arrive
   timelinePastPart: k('doneIn', 0.7, 0.1, [0.2, 0.9, 0.25, 1]),
   timelineRun: k('leftRun', 2.8, 0.8, [0.65, 0, 0.35, 1], { repeat: true }),
   timelineNowDot: k('nowIn', 0.45, 0.55, [0.3, 1.4, 0.5, 1]),
