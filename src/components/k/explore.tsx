@@ -21,7 +21,7 @@ import { INTENTS, openState } from './rules';
 import { toK, type KPlace } from './data';
 import { Tile, TileSkel, BadgeTags } from './place';
 import { trackSearchResults } from '@/lib/analytics/track';
-import { Shell, usePlaceName } from './Shell';
+import { ResetSlot, Shell, usePlaceName } from './Shell';
 import { readF, nF, useOpenFilters, useCatIds, useLocIds, useCounts, usePriceBands, useListQuery, useEarned, totalKey, type Sort, type When } from './filters';
 import { useAmenities } from '@/lib/api/hooks/use-taxonomy';
 import { useK, useKS, reduce, haptic } from './KProvider';
@@ -154,7 +154,6 @@ export function ExploreView() {
   const openFilters = useOpenFilters();
   const nf = nF(f);
   // Reset clears the filters, the order and the word; the city and area stay in the bar
-  const reset = () => { haptic(); const n = new URLSearchParams(sp.toString()); ['intent', 'cat', 'when', 'f', 'sort', 'open', 'q', 'badge'].forEach((key) => n.delete(key)); history.replaceState(null, '', `${location.pathname}${n.toString() ? '?' + n : ''}`); };
   const busy = res0.loading;
   const filtered = !!(loc.city || f.intent || f.cat || f.when || q || badge || f.filters.size);
   // the next page starts loading a screen before the end of the grid
@@ -178,7 +177,7 @@ export function ExploreView() {
         <span className="ctl-set">
           <Seg opts={[['popular', c.explore.sort.popular], ['near', c.explore.sort.near]] as [Sort, string][]} val={sort} onPick={setSort} />
           <button className={`btn secondary press ${nf ? 'on' : ''}`} data-act="filters" aria-haspopup="dialog" onClick={openFilters}><L n="sliders-horizontal" />{c.location.filters}{nf ? <em className="n-badge">{nf}</em> : null}</button>
-          {nf || q ? <button className="btn secondary reset-btn press" data-act="reset-filters" aria-label={c.location.reset} onClick={reset}><L n="rotate-ccw" /><span className="reset-txt">{c.location.resetBtn}</span></button> : null}
+          <ResetSlot cls="btn secondary" />
         </span></div>
       {sort === 'near' && pos ? <ApproxNote className="page-pad" /> : null}
       {/* the map is the floating Map pill's full-page sheet now (owner 2026-11-26, round 2): the List . Map toggle is gone */}

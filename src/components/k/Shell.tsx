@@ -496,8 +496,8 @@ function MoodSlot({ explore }: { explore: boolean }) {
 
 /** Reset (owner 2026-11-29, row 51; it lived here until eff77c8): shown with a quick spring while a city, an area, a category
  *  or any filter is set, gone when nothing is; one tap clears them all. Under reduced motion it appears without the spring. */
-const RESET_KEYS = ['intent', 'cat', 'when', 'f', 'open', 'badge'];
-function ResetPill() {
+const RESET_KEYS = ['intent', 'cat', 'when', 'f', 'open', 'badge', 'q'];
+function ResetPill({ cls }: { cls: string }) {
   const { c, setLoc, go, toast } = useK(), loc = useKS((s) => s.loc), sp = useSearchParams();
   const on = !!(loc.city || loc.area || RESET_KEYS.some((k) => sp.get(k)) || sp.get('sort') === 'near');
   const ref = useRef<HTMLButtonElement>(null);
@@ -508,10 +508,11 @@ function ResetPill() {
     haptic();
     setTimeout(() => { setLoc({ city: null, area: null }); const keep = new URLSearchParams(location.search); [...RESET_KEYS, 'sort'].forEach((k) => keep.delete(k)); go(`${location.pathname}${keep.toString() ? '?' + keep : ''}`); toast(c.location.cleared); }, reduce() ? 0 : 220);
   };
-  return <button ref={ref} className="loc-pill reset-btn press" data-act="reset-all" aria-label={c.location.reset} onClick={reset}><L n="rotate-ccw" /><span className="reset-txt">{c.location.resetBtn}</span></button>;
+  return <button ref={ref} className={`${cls} reset-btn press`} data-act="reset-all" aria-label={c.location.reset} onClick={reset}><L n="rotate-ccw" /><span className="reset-txt">{c.location.resetBtn}</span></button>;
 }
 /** The Reset pill reads the address with useSearchParams, which a kept (statically rendered) page loads inside a boundary. */
-const ResetSlot = () => <Suspense fallback={null}><ResetPill /></Suspense>;
+// row 58 (owner): it sits beside the Filters button on Explore, not in the City / Area / Category bar
+export const ResetSlot = ({ cls }: { cls: string }) => <Suspense fallback={null}><ResetPill cls={cls} /></Suspense>;
 
 /** ONE location bar, pinned under the top bar on Home, Explore and Marketplace: the three dropdowns City, Area, Category (row 34; the Mood naming stays in the copy and code for later)
  *  (owner 2026-11-26; the chip rail is gone and Filters/Reset live under the count on Explore). */
@@ -528,7 +529,6 @@ export function LocBar({ withFilters, inMap }: { withFilters: boolean; inMap?: b
       <button className={`loc-pill press ${loc.city ? 'on' : ''}`} data-act="city" aria-haspopup="dialog" onClick={() => openCity(false)}>{loc.city ? <Gov name={loc.city} fallback={<L n="map-pin" />} /> : <L n="map" />}<b>{cityName || c.location.allEgypt}</b><L n="chevron-down" cls="chev" /></button>
       <button className={`loc-pill press ${loc.area ? 'on' : ''}`} data-act="area" aria-haspopup="dialog" onClick={() => (city ? openArea(city) : openCity(true))}><L n="map-pin" /><b>{loc.area || (loc.city ? c.location.allAreas : c.location.area)}</b><L n="chevron-down" cls="chev" /></button>
       <MoodSlot explore={withFilters} />
-      <ResetSlot />
     </div>
   );
 }
