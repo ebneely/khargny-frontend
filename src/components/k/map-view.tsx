@@ -1,11 +1,12 @@
 'use client';
 // The full-page map sheet the floating Map pill opens (owner 2026-11-26, round 2). The map fills the whole sheet; the search
-// field and the page's own location pills (City · Area · Mood, the same LocBar the top bar shows) float over it on a
-// translucent material (row 45), so the sheet's choices ARE the page's choices — the loc store and the address — and
-// closing it leaves the list with the same selection. Every change re-asks the pins with the same params the Explore list uses (useListQuery + q), pages
+// field floats over it at the top, and the page's own location pills (City · Area · Mood, the same LocBar the top bar shows)
+// float at the bottom in thumb reach, always on screen and rising with a spring when a pin card opens (rows 45 and 37),
+// all on one translucent material. The sheet's choices ARE the page's choices — the loc store and the address — and
+// closing it leaves the list with the same selection. Round buttons at the reading-direction end locate, zoom and re-aim north. Every change re-asks the pins with the same params the Explore list uses (useListQuery + q), pages
 // of 50 up to 200 pins, and fits the map to them; with nothing chosen it keeps today's behaviour: the nearest 50 to the
 // map's centre, re-asked on pan. maplibre-gl rides in this module's chunk only (see gl-map.tsx), fetched on first open.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
@@ -18,8 +19,8 @@ import { L } from './icons';
 import { LocBar } from './Shell';
 import { readF, useListQuery, useCatIds, useLocIds, type F } from './filters';
 import { useK, useKS, haptic } from './KProvider';
-import { usePosition, posAccuracy, askPosition, nearParam, KmAway, ApproxNote } from './near';
-import { NearbyMap, type MapPin } from './gl-map';
+import { usePosition, posAccuracy, askPosition, askFail, readPosition, nearParam, KmAway, ApproxNote } from './near';
+import { NearbyMap, type MapApi, type MapPin } from './gl-map';
 import { haversineKm } from '@5argny/core/rules';
 
 /** The nearest 50 places to a point (the same /v1/places?near=&sort=distance call the lists use). */
@@ -28,22 +29,72 @@ async function fetchNear(near: string): Promise<unknown[]> {
   return normalizePlaceList(raw).items;
 }
 
-/** One shared pin surface: the map, and the small card a pin opens (the distance from the person only, as today). */
-function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry }: {
+/** The card leaves along the path it came in by: it stays drawn this long after its pin is let go (web.css .map-card.out). */
+const CARD_OUT_MS = 300;
+
+/** One shared pin surface: the map, the small card a pin opens (the distance from the person only, as today), the choice
+ *  bar floating at the bottom (it rises with a spring while a card is open) and the map's own buttons. */
+function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar }: {
   pins: MapPin[]; places: KPlace[]; here: { lat: number; lng: number } | null; accuracy: number | null;
-  refit: boolean; onMove: (centre: { lat: number; lng: number }) => void; error: unknown; retry: () => void;
+  refit: boolean; onMove: (centre: { lat: number; lng: number }) => void; error: unknown; retry: () => void; bar: ReactNode;
 }) {
   const { c, lang } = useK();
   const [picked, setPicked] = useState<string | null>(null);
-  const card = places.find((p) => p.id === picked);
+  const [shown, setShown] = useState<string | null>(null); // the card being drawn: it outlives `picked` while it slides away
+  const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pick = (id: string | null) => {
+    if (leave.current) clearTimeout(leave.current);
+    setPicked(id);
+    if (id) setShown(id); else leave.current = setTimeout(() => setShown(null), CARD_OUT_MS);
+  };
+  useEffect(() => () => { if (leave.current) clearTimeout(leave.current); }, []);
+  const card = places.find((p) => p.id === shown);
+
+  const api = useRef<MapApi | null>(null);
+  const compass = useRef<HTMLButtonElement>(null);
+  const [rotated, setRotated] = useState(false);
+  // the angle goes straight to the compass element (no render per frame of a turn); only on/off is state
+  const onBearing = useCallback((deg: number) => {
+    compass.current?.style.setProperty('--rot', `${-deg}deg`);
+    setRotated(Math.abs(deg) > 1);
+  }, []);
+  const [locating, setLocating] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (noteTimer.current) clearTimeout(noteTimer.current); }, []);
+  const locate = async () => {
+    if (locating) return;
+    haptic(); setLocating(true); setNote(null);
+    const ok = await askPosition();
+    setLocating(false);
+    const at = ok ? readPosition() : null;
+    if (at) return api.current?.flyTo(at);
+    const why = askFail();
+    if (!why) return;
+    setNote(c.states.near[why]);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setNote(null), 5000);
+  };
+  const m = c.explore.mapCtl;
   return (
-    <div className="map-sheet-map">
+    <div className={`map-sheet-map${picked ? ' has-card' : ''}`}>
       <NearbyMap pins={pins} here={here} accuracy={accuracy} picked={picked} lang={lang} onMove={onMove} refit={refit}
-        onPick={(id) => { haptic(); setPicked(id); }} />
+        api={api} onBearing={onBearing} onPick={(id) => { haptic(); pick(id); }} />
       {error ? <div className="map-fail" role="alert"><L n="map-pin-off" /><span className="grow">{c.common.failed}</span><button className="btn secondary press" onClick={retry}>{c.states.retry}</button></div> : null}
-      <ApproxNote className="map-note" />
+      <div className="map-notes">
+        <ApproxNote className="map-note" />
+        {note ? <p className="t-small map-note" role="status"><L n="map-pin-off" />{note}</p> : null}
+      </div>
+      <div className="map-ctl">
+        <button ref={compass} className={`map-compass press${rotated ? ' show' : ''}`} aria-label={m.north} tabIndex={rotated ? 0 : -1} aria-hidden={!rotated} onClick={() => api.current?.resetNorth()}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l3.6 8.5H8.4z" fill="var(--accent)" /><path d="M12 20.5L8.4 12h7.2z" fill="currentColor" opacity=".35" /></svg>
+        </button>
+        <button className="map-locate press" aria-label={m.locate} aria-busy={locating} data-act="map-locate" onClick={() => void locate()}><L n="navigation" /></button>
+        <button className="press" aria-label={m.zoomIn} data-act="map-zoom-in" onClick={() => api.current?.zoomBy(1)}><L n="plus" /></button>
+        <button className="press" aria-label={m.zoomOut} data-act="map-zoom-out" onClick={() => api.current?.zoomBy(-1)}><L n="minus" /></button>
+      </div>
       {card ? (
-        <div className="map-card card">
+        <div className={`map-card card${picked ? '' : ' out'}`}>
           <Link className="map-card-main press" href={placeHref(card, lang)}>
             {card.photos[0] ? <img decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
             <span className="grow"><b dir="auto">{card.name}</b><span className="t-small">{card.area || card.city}</span>
@@ -51,15 +102,16 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry }: 
               {here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
             <L n="chevron-right" />
           </Link>
-          <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => setPicked(null)}><L n="x" /></button>
+          <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => pick(null)}><L n="x" /></button>
         </div>
       ) : null}
+      <div className="map-bottom">{bar}</div>
     </div>
   );
 }
 
 /** Nothing chosen: today's behaviour, unchanged — the nearest 50 to the map's centre, re-asked (debounced 400 ms) on pan. */
-function MapNear() {
+function MapNear({ bar }: { bar: ReactNode }) {
   const { lang } = useK();
   const pos = usePosition();
   const [centre, setCentre] = useState<{ lat: number; lng: number } | null>(null);
@@ -87,11 +139,11 @@ function MapNear() {
   }, []);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return <MapArea pins={pins} places={places} here={pos ? { lat: pos.lat, lng: pos.lng } : null} accuracy={posAccuracy(pos)}
-    refit={false} onMove={onMove} error={q.isError ? q.error : null} retry={() => void q.refetch()} />;
+    refit={false} onMove={onMove} error={q.isError ? q.error : null} retry={() => void q.refetch()} bar={bar} />;
 }
 
 /** Something chosen (city, area, mood or a search): the same places the Explore list shows, up to 200 pins, framed to fit. */
-function MapChosen({ f, q: word }: { f: F; q: string }) {
+function MapChosen({ f, q: word, bar }: { f: F; q: string; bar: ReactNode }) {
   const { lang } = useK();
   const pos = usePosition();
   const Lq = useListQuery(f);
@@ -133,7 +185,7 @@ function MapChosen({ f, q: word }: { f: F; q: string }) {
   const places = useMemo(() => (list.data ?? []).map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length), [list.data, cities, categories, lang]);
   const pins: MapPin[] = useMemo(() => places.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, lat: p.lat!, lng: p.lng!, name: p.name })), [places]);
   return <MapArea pins={pins} places={places} here={pos ? { lat: pos.lat, lng: pos.lng } : null} accuracy={posAccuracy(pos)}
-    refit onMove={() => { /* a chosen list is never re-asked by a pan (row 20) */ }} error={list.isError ? list.error : null} retry={() => void list.refetch()} />;
+    refit onMove={() => { /* a chosen list is never re-asked by a pan (row 20) */ }} error={list.isError ? list.error : null} retry={() => void list.refetch()} bar={bar} />;
 }
 
 /**
@@ -160,15 +212,13 @@ export function MapSheet() {
     if (w) n.set('q', w); else n.delete('q');
     history.replaceState(null, '', `${location.pathname}${n.toString() ? '?' + n : ''}`);
   }, [tab]);
+  const bar = <LocBar withFilters={tab === 'explore'} inMap />;
   const chosen = !!(loc.city || loc.area || f.intent || f.cat || word);
   return (
     <div className="map-sheet">
-      {chosen ? <MapChosen f={f} q={word} /> : <MapNear />}
-      <div className="map-top">
-        <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search" /></label>
-        <LocBar withFilters={tab === 'explore'} inMap />
-      </div>
+      {chosen ? <MapChosen f={f} q={word} bar={bar} /> : <MapNear bar={bar} />}
+      <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)}
+        placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search" /></label>
     </div>
   );
 }

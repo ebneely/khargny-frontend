@@ -1483,13 +1483,19 @@ html.off-layer #app{will-change:auto!important}
 .gl-map-canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .map-pin{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;transform:translateY(-2px)}
 .map-pin i{display:block;width:14px;height:14px;border-radius:999px;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.map-pin.on i,.map-pin.big i{width:20px;height:20px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.map-pin.big i{width:20px;height:20px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* the picked pin scales up (transform only), the others step back */
+.map-pin.on i{transform:scale(1.45);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.map-pin.on{z-index:1}
+/* on the dot, not the marker: MapLibre writes its own inline opacity on the marker element */
+.map-pin i{transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .25s ease-out}
+.gl-map.has-pick .map-pin:not(.on) i{opacity:.55}
 .map-me{width:18px;height:18px;display:grid;place-items:center}
 .map-me i{display:block;width:14px;height:14px;border-radius:999px;background:#2f7cf6;border:2px solid #fff;box-shadow:0 0 0 1px rgba(47,124,246,.4),0 1px 4px rgba(0,0,0,.3)}
 /* The credit OpenStreetMap's ODbL asks for (row 47): plain 10px text at 55% on a soft translucent pill, in the corner of the
    reading direction. MapLibre's own compact ⓘ draws from maplibre-gl.css, which is not loaded, so it was a broken dot. */
 .map-credit{position:absolute;inset-inline-start:8px;bottom:8px;z-index:2;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.6);color:rgba(0,0,0,.55);font:600 10px/1.5 var(--text);white-space:nowrap;pointer-events:none}
-.map-note{position:absolute;top:10px;inset-inline-start:10px;margin:0;padding:5px 10px;border-radius:999px;background:var(--bar);box-shadow:var(--sh1)}
+.map-note{margin:0;padding:5px 10px;border-radius:999px;background:var(--bar);box-shadow:var(--sh1)}
 .map-fail{position:absolute;top:10px;inset-inline:10px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:var(--card);box-shadow:var(--sh1);z-index:3}
 .map-card{position:absolute;inset-inline:10px;bottom:12px;display:flex;align-items:center;gap:8px;padding:8px;z-index:3;box-shadow:var(--sh2)}
 .map-card-main{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-decoration:none;color:inherit}
@@ -1541,24 +1547,54 @@ html.off-layer #app{will-change:auto!important}
 .sheet.map .grabber i{background:rgba(255,255,255,.9);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.25)}
 .sheet.map .sheet-head{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline-end:12px;padding:0}
 .sheet.map .sheet-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar{background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.7)}
-[data-theme=dark] .sheet.map .sheet-head .icon-btn,[data-theme=dark] .map-sheet-q,[data-theme=dark] .map-sheet .locbar{box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.14)}
+.sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar,.map-sheet .map-card{background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.7)}
+[data-theme=dark] .sheet.map .sheet-head .icon-btn,[data-theme=dark] .map-sheet-q,[data-theme=dark] .map-sheet .locbar,[data-theme=dark] .map-sheet .map-card{box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.14)}
 .sheet.map .sheet-head .icon-btn{width:44px;height:44px}
 .map-sheet{position:relative;height:100%;overflow:hidden}
 .map-sheet-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2)}
 /* the scroll-edge fade: the material thins out into the map, no hard border */
-.map-sheet::before{content:"";position:absolute;z-index:3;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 132px);background:linear-gradient(var(--bar),transparent);pointer-events:none}
-.map-top{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline:12px 68px;display:grid;gap:8px;max-width:520px}
-.map-sheet-q{height:44px;margin:0;padding:0 14px;border-radius:16px;color:var(--ink2)}
+.map-sheet::before{content:"";position:absolute;z-index:3;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 100px);background:linear-gradient(var(--bar),transparent);pointer-events:none}
+.map-sheet-q{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline:12px 68px;max-width:520px;height:44px;margin:0;padding:0 14px;border-radius:16px;color:var(--ink2)}
 .map-sheet-q input{font-weight:600}
 .map-sheet-q input::placeholder{font-weight:600}
 .map-sheet .locbar{margin:0;padding:6px;gap:6px;border-radius:18px}
 .map-sheet .loc-pill{background:rgba(255,255,255,.5);box-shadow:none}
 [data-theme=dark] .map-sheet .loc-pill{background:rgba(255,255,255,.08)}
 .map-sheet .loc-pill.on{background:var(--accent-soft)}
-@media (prefers-reduced-transparency: reduce){ .sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} .map-sheet::before{display:none} .map-sheet .loc-pill{background:var(--fill)} }
+@media (prefers-reduced-transparency: reduce){ .sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar,.map-sheet .map-card{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} .map-sheet::before{display:none} .map-sheet .loc-pill{background:var(--fill)} }
 .map-sheet-map{position:absolute;inset:0}
 .map-sheet-map>.gl-map{position:absolute;inset:0;border-radius:0}
-.map-sheet .map-note,.map-sheet .map-fail{top:calc(env(safe-area-inset-top,0px) + 142px)}
+.map-sheet .map-fail{top:calc(env(safe-area-inset-top,0px) + 76px);inset-inline:12px}
+
+/* Row 37: the choice bar floats at the bottom of the map, in thumb reach and above the safe area, always on screen; a pin card
+   takes the bottom edge and the bar rises by its height with a spring (transform only, the same curve the card enters on). The
+   credit rides with it. --lift is the card (72px) plus a 12px gap. Drag the map and none of this moves: it is all outside the canvas. */
+.map-sheet-map{--lift:84px;--edge:max(12px,env(safe-area-inset-bottom));--spring:cubic-bezier(.2,.9,.3,1)}
+.map-bottom{position:absolute;z-index:4;inset-inline:12px;bottom:var(--edge);display:flex;justify-content:center;transition:transform .45s var(--spring);will-change:transform}
+.map-bottom .locbar{flex:1;max-width:520px}
+.map-sheet .map-credit{bottom:calc(var(--edge) + 58px);transition:transform .45s var(--spring);will-change:transform}
+.map-sheet-map.has-card .map-bottom,.map-sheet-map.has-card .map-credit{transform:translateY(calc(-1 * var(--lift)))}
+.map-card{inset-inline:12px;bottom:var(--edge);min-height:72px;max-width:520px;margin-inline:auto;animation:map-card-in .45s var(--spring) both}
+/* it leaves along the path it came in by: the same frames, the curve mirrored */
+.map-card.out{animation:map-card-out .3s cubic-bezier(.7,0,.8,.1) both;pointer-events:none}
+@keyframes map-card-in{from{transform:translateY(calc(100% + 28px));opacity:0}to{transform:none;opacity:1}}
+@keyframes map-card-out{from{transform:none;opacity:1}to{transform:translateY(calc(100% + 28px));opacity:0}}
+.map-notes{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 76px);inset-inline:12px;display:grid;justify-items:start;gap:6px;pointer-events:none}
+/* the buttons: 44px round, the same material, at the reading-direction end and centred vertically; the compass hangs above the
+   stack so it appearing never moves the others */
+.map-ctl{position:absolute;z-index:4;inset-inline-end:12px;top:50%;display:grid;gap:10px;transform:translateY(-50%)}
+.map-ctl button{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;padding:0;border-radius:999px;color:var(--ink);background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer;touch-action:manipulation;transition:transform .12s ease-out,opacity .25s ease-out}
+[data-theme=dark] .map-ctl button{box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.14)}
+.map-ctl button.press.down{transform:scale(.88)}
+.map-ctl .lucide{width:20px;height:20px}
+.map-locate .lucide{color:var(--accent)}
+.map-locate[aria-busy=true] .lucide{animation:map-busy 1s ease-in-out infinite}
+@keyframes map-busy{50%{opacity:.35}}
+.map-ctl .map-compass{position:absolute;bottom:calc(100% + 10px);inset-inline-start:0;opacity:0;transform:scale(.7);pointer-events:none;transition:transform .35s var(--spring),opacity .2s ease-out}
+.map-ctl .map-compass.show{opacity:1;transform:none;pointer-events:auto}
+.map-ctl .map-compass.show.press.down{transform:scale(.88)}
+.map-compass svg{width:24px;height:24px;transform:rotate(var(--rot,0deg))}
+@media (prefers-reduced-motion: reduce){ .map-bottom,.map-credit,.map-ctl button,.map-ctl .map-compass{transition:none!important} .map-card{animation:none} .map-card.out{animation:none;opacity:0} .map-locate[aria-busy=true] .lucide{animation:none} .map-pin i{transition:none} }
+@media (prefers-reduced-transparency: reduce){ .map-ctl button{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} }
 html.sheet-abs .sheet.map{height:calc(100dvh + var(--sheet-under));max-height:none}
 @media (min-width:1024px){ .sheet.map{width:auto;max-height:none;height:100dvh} }
