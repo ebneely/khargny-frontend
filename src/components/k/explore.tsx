@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
+import { placesText } from '@5argny/core/plural';
 import { matchesWhen, haversineKm } from '@5argny/core/rules';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
@@ -170,7 +171,7 @@ export function ExploreView() {
     <Shell cur="explore" wide withFilters>
       {/* the count rides on the heading line as a lighter suffix (owner 2026-11-26, round 2): "Everything in Cairo · 44 places"; the
           loading count keeps its skeleton, the separate count row is gone */}
-      <h1 className="t-display page-pad" style={{ margin: '2px 0 10px' }}>{head} <span style={{ color: 'var(--ink3)', fontWeight: 800 }}>{c.explore.in} <PlaceWord word={where} key={loc.city + '|' + loc.area} /></span>{total == null ? (res0.error ? null : <> · <span className="sk" aria-hidden="true"><b>000</b> {fill(c.explore.results, { n: '' }).trim()}</span></>) : <> · <span className="t-small" style={{ color: 'var(--ink3)', fontWeight: 650, whiteSpace: 'nowrap' }}>{fill(c.explore.results, { n: total })}{whenText ? ` ${whenText.toLowerCase()}` : ''}</span></>}</h1>
+      <h1 className="t-display page-pad" style={{ margin: '2px 0 10px' }}>{head} <span style={{ color: 'var(--ink3)', fontWeight: 800 }}>{c.explore.in} <PlaceWord word={where} key={loc.city + '|' + loc.area} /></span>{total == null ? (res0.error ? null : <> · <span className="sk" aria-hidden="true"><b>000</b> {fill(c.explore.results, { n: '' }).trim()}</span></>) : <> · <span className="t-small" style={{ color: 'var(--ink3)', fontWeight: 650, whiteSpace: 'nowrap' }}>{placesText(lang, total)}{whenText ? ` ${whenText.toLowerCase()}` : ''}</span></>}</h1>
       {/* the controls stay on ONE line at every width (owner 2026-11-26, round 2): the row never wraps, and Reset keeps
           only its icon under 420 px (its aria-label keeps the words) */}
       <div className="ctl-row page-pad nowrap" style={{ justifyContent: 'center' }}>
