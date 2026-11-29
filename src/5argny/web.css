@@ -1652,3 +1652,10 @@ button.gl-cell{border:0;cursor:pointer}
 .chrome-top{position:fixed;top:0;left:0;right:0}
 .chrome-space{height:var(--chrome-h,calc(46px + env(safe-area-inset-top,0px)))}
 .chrome-space.loc{height:var(--chrome-h,calc(86px + env(safe-area-inset-top,0px)))}
+
+/* the map credit behind its own info button (row 55): a 22 px glass circle; the credit opens beside it on tap */
+.map-credit{display:inline-flex;align-items:center;gap:6px;flex-direction:row-reverse;padding:0;background:none;pointer-events:auto}
+.map-info{width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:rgba(36,28,22,.62);box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer}
+.map-info .lucide{width:15px;height:15px;stroke-width:2.2}
+.map-credit-text{padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.85);color:rgba(0,0,0,.6);font:600 10px/1.5 var(--text);white-space:nowrap}
+[data-theme=dark] .map-info{background:rgba(30,24,20,.7);color:rgba(255,255,255,.75)}

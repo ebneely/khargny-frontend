@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
+import { L } from './icons';
 
 /** OpenFreeMap's Liberty style: vector tiles, sprites and fonts, all from one keyless origin. */
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -64,7 +65,17 @@ function pinElement(name: string, picked: boolean) {
 }
 
 /** The credit OpenStreetMap's ODbL asks for: quiet plain text in the corner of the reading direction. */
-function MapCredit() { return <small className="map-credit"><bdi dir="ltr">© OpenFreeMap · © OpenStreetMap</bdi></small>; }
+// row 55 (owner): no credit text on the map. OpenStreetMap's licence still needs one, so it sits behind our own small
+// info button (allowed on small screens by the OSM attribution guidelines) and shows on tap
+function MapCredit() {
+  const [open, setOpen] = useState(false);
+  return <span className="map-credit">
+    {open ? <small className="map-credit-text"><bdi dir="ltr">© OpenFreeMap · © OpenStreetMap</bdi></small> : null}
+    <button type="button" className="map-info press" aria-label="Map data: OpenFreeMap, OpenStreetMap" aria-expanded={open} data-act="map-credit" onClick={() => setOpen((o) => !o)}>
+      <L n="info" />
+    </button>
+  </span>;
+}
 
 /**
  * The nearby map: the places of the current list (at most 50 pins), the person as a blue dot with an accuracy circle,
