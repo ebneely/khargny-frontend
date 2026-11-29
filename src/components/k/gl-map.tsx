@@ -5,6 +5,7 @@
 //
 // Nothing bounces or wobbles (apple-design): pins are drawn once, no entrance animation.
 import { useEffect, useRef, useState } from 'react';
+import type { MutableRefObject } from 'react';
 import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
 
 /** OpenFreeMap's Liberty style: vector tiles, sprites and fonts, all from one keyless origin. */
@@ -23,6 +24,13 @@ const EGYPT = { lat: 30.0444, lng: 31.2357 };
 
 export type MapPin = { id: string; lat: number; lng: number; name: string };
 export type LatLng = { lat: number; lng: number };
+/** What the map sheet's floating buttons ask of the map. */
+export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void };
+
+/** A critically damped spring as the camera's easing: it settles with no overshoot (nothing bounces). */
+const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) / 0.9988);
+/** Every camera move is a short spring; under reduced motion it is a cut. */
+const motion = (duration: number) => ({ duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration, easing: spring });
 
 /** A circle of `metres` around a point, as a GeoJSON polygon (it keeps its size on the ground at every zoom). */
 function circle({ lat, lng }: LatLng, metres: number) {
@@ -55,14 +63,19 @@ function pinElement(name: string, picked: boolean) {
   return el;
 }
 
+/** The credit OpenStreetMap's ODbL asks for: quiet plain text in the corner of the reading direction. */
+function MapCredit() { return <small className="map-credit"><bdi dir="ltr">© OpenFreeMap · © OpenStreetMap</bdi></small>; }
+
 /**
  * The nearby map: the places of the current list (at most 50 pins), the person as a blue dot with an accuracy circle,
  * a tap on a pin picks it, and panning or zooming hands the new centre to `onMove` (the caller re-asks with near=,
  * debounced 400 ms).
  */
-export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, refit }: {
+export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, refit, api, onBearing }: {
   pins: MapPin[]; here: LatLng | null; accuracy: number | null; picked: string | null;
   onPick: (id: string) => void; onMove: (centre: LatLng) => void; lang: 'en' | 'ar';
+  /** filled once the map exists: the sheet's zoom, locate and compass buttons drive the camera through it */
+  api?: MutableRefObject<MapApi | null>; onBearing?: (degrees: number) => void;
   /** chosen pins (a search or a dropdown): frame every answer, so a new ask always fits the map to what it found */
   refit?: boolean;
 }) {
@@ -74,6 +87,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   onMoveRef.current = onMove;
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
+  const onBearingRef = useRef(onBearing);
+  onBearingRef.current = onBearing;
   const fits = useRef(false);
 
   // Create the map once it is in the document; every later change is applied by the effects below.
@@ -86,22 +103,21 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       if (lang === 'ar') shapeArabic(maplibre);
       const m = new maplibre.Map({
         container: box.current, style: MAP_STYLE, center: [EGYPT.lng, EGYPT.lat], zoom: 11,
-        attributionControl: false, // our own compact instance below, in the corner that matches the reading direction
+        attributionControl: false, // the credit is our own plain text (MapCredit): MapLibre's compact ⓘ draws from maplibre-gl.css, not loaded
         dragRotate: false, pitchWithRotate: false,
       });
       map.current = m;
-      // the credit OpenStreetMap's ODbL requires, quietly (owner 2026-11-26, round 2): MapLibre's own compact ⓘ,
-      // translucent, that opens the full credit on tap — bottom-left in English, bottom-right in Arabic
-      m.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap · © OpenStreetMap' }), lang === 'ar' ? 'bottom-right' : 'bottom-left');
-      // MapLibre opens the compact credit for its first moment and only hides it on a drag; the owner asked for the ⓘ
-      // from the start (round 2), so collapse it right after it is added
-      const attr = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
-      attr?.classList.remove('maplibregl-compact-show'); attr?.removeAttribute('open');
+      if (api) api.current = {
+        zoomBy: (by) => m.easeTo({ zoom: m.getZoom() + by, ...motion(380) }),
+        flyTo: (to) => m.easeTo({ center: [to.lng, to.lat], zoom: Math.max(m.getZoom(), 15), ...motion(720) }),
+        resetNorth: () => m.easeTo({ bearing: 0, ...motion(420) }),
+      };
+      m.on('rotate', () => onBearingRef.current?.(m.getBearing()));
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
       m.on('moveend', () => { const c = m.getCenter(); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
     })();
     return () => { alive = false; markers.current.clear(); dot.current = null; map.current?.remove(); map.current = null; };
-  }, [lang]);
+  }, [lang, api]);
 
   // Pins: add, move and drop markers by id (no re-animation for the ones already on screen).
   useEffect(() => {
@@ -113,8 +129,8 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       for (const p of pins) {
         seen.add(p.id);
         const have = markers.current.get(p.id);
-        if (have) { have.setLngLat([p.lng, p.lat]); have.getElement().classList.toggle('on', p.id === picked); continue; }
-        const el = pinElement(p.name, p.id === picked);
+        if (have) { have.setLngLat([p.lng, p.lat]); continue; }
+        const el = pinElement(p.name, p.id === pickedRef.current);
         el.addEventListener('click', (e) => { e.stopPropagation(); onPickRef.current(p.id); });
         markers.current.set(p.id, new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(m));
       }
@@ -128,7 +144,14 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         m.fitBounds(b, { padding: 48, maxZoom: 14, duration: 0 });
       }
     })();
-  }, [pins, picked, refit]);
+  }, [pins, refit]);
+
+  // Picking a pin scales it up and eases the map to it with a short spring; the framing above does not re-run for it.
+  useEffect(() => {
+    for (const [id, marker] of markers.current) marker.getElement().classList.toggle('on', id === picked);
+    const at = picked ? markers.current.get(picked)?.getLngLat() : null;
+    if (at) map.current?.easeTo({ center: at, ...motion(520) });
+  }, [picked]);
 
   // The person: a blue dot and the accuracy circle the browser reported (at least 100 m, the rounding of the position).
   useEffect(() => {
@@ -141,7 +164,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         el.className = 'map-me';
         el.innerHTML = '<i></i>';
         dot.current = new maplibre.Marker({ element: el }).setLngLat([here.lng, here.lat]).addTo(m);
-        m.jumpTo({ center: [here.lng, here.lat] });
+        if (!m.isMoving()) m.jumpTo({ center: [here.lng, here.lat] }); // never cut across a locate-me flight already under way
       } else dot.current.setLngLat([here.lng, here.lat]);
       const data = circle(here, Math.max(accuracy ?? 100, 100));
       const src = m.getSource('me') as { setData?: (d: unknown) => void } | undefined;
@@ -155,8 +178,9 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   }, [here, accuracy]);
 
   return (
-    <div className="gl-map">
+    <div className={`gl-map${picked ? ' has-pick' : ''}`}>
       <div ref={box} className="gl-map-canvas" role="application" aria-label={lang === 'ar' ? 'خريطة الأماكن القريبة' : 'Map of nearby places'} />
+      <MapCredit />
     </div>
   );
 }
@@ -178,15 +202,9 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
       maplibre.setWorkerUrl(WORKER_URL);
       if (lang === 'ar') shapeArabic(maplibre);
       const m = new maplibre.Map({
-        container: box.current, style: MAP_STYLE, center: [lng, lat], zoom: 15,
+        container: box.current, style: MAP_STYLE, center: [lng, lat], zoom: 14,
         attributionControl: false, interactive: false,
       });
-      // the same compact ⓘ credit as the nearby map (OpenStreetMap's ODbL), opposite corner in Arabic
-      m.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap · © OpenStreetMap' }), lang === 'ar' ? 'bottom-right' : 'bottom-left');
-      // MapLibre opens the compact credit for its first moment and only hides it on a drag; the owner asked for the ⓘ
-      // from the start (round 2), so collapse it right after it is added
-      const attr = m.getContainer().querySelector('.maplibregl-ctrl-attrib');
-      attr?.classList.remove('maplibregl-compact-show'); attr?.removeAttribute('open');
       own = m;
       const el = document.createElement('div');
       el.className = 'map-pin big';
@@ -199,7 +217,10 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
   const label = lang === 'ar' ? 'افتح في الخرايط' : 'Open in Maps';
   return (
     <section className="place-map" aria-label={address ?? name}>
-      <div ref={box} className="gl-map-canvas" role="img" aria-label={name} />
+      <div className="place-map-view">
+        <div ref={box} className="gl-map-canvas" role="img" aria-label={name} />
+        <MapCredit />
+      </div>
       <div className="place-map-foot">
         {address ? <span className="t-small grow" dir="auto">{address}</span> : <span className="grow" />}
         <a className="btn secondary press" href={href} target="_blank" rel="noopener noreferrer" data-act="open-maps">{label}</a>
