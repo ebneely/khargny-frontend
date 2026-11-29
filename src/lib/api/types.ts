@@ -173,6 +173,21 @@ export interface PlaceDetail extends Place {
   tags?: PlaceTag[];
 }
 
+// GET /v1/places/:idOrSlug/events — this place's upcoming published events, soonest first, at most 20; a hidden
+// place answers []. `price` is a decimal string in EGP ("150.00"), null = free.
+export interface PlaceEvent {
+  id: string;
+  titleAr: string;
+  titleEn: string | null;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  imageUrl: string | null;
+  price: string | null;
+  bookingUrl: string | null;
+  bookingPhone: string | null;
+}
+
 export interface MenuImage {
   url: string | null;
   thumb: string | null;

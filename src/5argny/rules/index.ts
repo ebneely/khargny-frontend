@@ -11,3 +11,4 @@ export * from './road.ts';
 export * from './loading.ts';
 export * from './locale.ts';
 export * from './showing.ts';
+export * from './events.ts';

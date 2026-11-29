@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceFlags } from '@/lib/api/normalize-place';
-import type { Place, PlaceDetail, PlaceFilters } from '@/lib/api/types';
+import type { Place, PlaceDetail, PlaceEvent, PlaceFilters } from '@/lib/api/types';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 export { normalizePlaceList } from '@/lib/api/normalize-place-list';
 
@@ -10,6 +10,7 @@ export const placesKeys = {
   list: (filters?: PlaceFilters) => ['places', 'list', filters ?? {}] as const,
   detail: (slug: string) => ['places', 'detail', slug] as const,
   similar: (id: string) => ['places', 'similar', id] as const,
+  events: (id: string) => ['places', 'events', id] as const,
 };
 
 /** GET /v1/places. `enabled` gates the query — pass false while a required filter
@@ -52,5 +53,16 @@ export function useSimilarPlaces(id: string | null | undefined) {
     queryFn: async (): Promise<Place[]> => normalizePlaceList(await apiRequest<unknown>('GET', `/v1/places/${id}/similar`)).items,
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** GET /v1/places/:id/events — this place's upcoming events, soonest first. Client-only, never a server prefetch:
+ * the section appears after hydration, so the ISR HTML (and the #418 hydration fix) stays exactly as it was. */
+export function usePlaceEvents(id: string | null | undefined) {
+  return useQuery({
+    queryKey: placesKeys.events(id ?? ''),
+    queryFn: async () => apiRequest<PlaceEvent[]>('GET', `/v1/places/${id}/events`),
+    enabled: Boolean(id),
+    staleTime: 60 * 1000,
   });
 }
