@@ -13,7 +13,7 @@ import type { Category, CityWithAreas, Place, PlaceDetail, PlaceFilters, SearchP
 import type { HomeSection } from '@/lib/api/hooks/use-home';
 import type { Locale } from '@/i18n/dictionaries';
 import { browseQueries, readBrowseAddress } from '@/lib/browse-address';
-import { catTotals } from '@/components/k/data';
+import { catTotals, COVER_PHOTOS } from '@/components/k/data';
 import { hasLocalSearchFilters, loadSearchPage } from '@/lib/place-search';
 import { isValidSummary, type LandingFacts, type LandingQuery, type LandingSummary, type LandingType } from '@/lib/landing';
 
@@ -115,7 +115,7 @@ export const getTopPlaces = cache(async () => normalizeTopPlaces(await read('/v1
 // Home (spec 002): the pool the blended rows read from, ordered (and promoted) by the server.
 export const getHomePool = cache(async () => placeList(await read('/v1/places?limit=40')));
 /** How many places each category has Egypt-wide, with one photo each (components/k/data catTotals); hydrated by the (k) layout. */
-export const getCategoryTotals = cache(async () => catTotals(await Promise.all((await getCategories()).map(async (c) => [c.slug, await optional(read(`/v1/places?categoryId=${c.id}&limit=1`), null)] as [string, unknown]))));
+export const getCategoryTotals = cache(async () => catTotals(await Promise.all((await getCategories()).map(async (c) => [c.slug, await optional(read(`/v1/places?categoryId=${c.id}&limit=${COVER_PHOTOS}`), null)] as [string, unknown]))));
 /** GET /v1/places/counts (contracts/api.md): open places per category for a time window. */
 export const getPlaceCounts = cache(async (when: 'now' | 'tonight' | 'weekend') => await read(`/v1/places/counts?when=${when}`) as { byCategory: Record<string, number>; total: number });
 /**

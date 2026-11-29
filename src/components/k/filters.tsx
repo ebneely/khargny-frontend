@@ -1,7 +1,7 @@
 'use client';
 // Explore's filter state and the Filters sheet (proto app.js readF/FiltersBody/FiltersFoot/refreshFilters).
 // The state lives in the URL (?intent ?cat ?when ?f=amenityId,band:N ?q ?sort ?badge) so the query is kept on reload and Back.
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { useQuery } from '@tanstack/react-query';
 import { animate } from 'motion';
@@ -15,11 +15,12 @@ import { useAmenities } from '@/lib/api/hooks/use-taxonomy';
 import { regionLabel } from '@/lib/egypt-regions';
 import { L, Ic } from './icons';
 import { catIcon } from './place';
+import { CycleImg } from './cycle';
 import { searchNormalize } from '@5argny/core/rules';
 import { Btn, Seg } from './bits';
 import { INTENTS } from './rules';
 import { useK, useKS, haptic, spring } from './KProvider';
-import { catTotals, catTotalsKey } from './data';
+import { catTotals, catTotalsKey, COVER_PHOTOS } from './data';
 
 export type When = '' | 'now' | 'tonight' | 'weekend';
 /** The list order. Popular and Nearest are on the Explore row; Open first lives inside Filters (owner 2026-11-26). */
@@ -65,7 +66,7 @@ export function useCatTotals(enabled = true) {
   const { data: categories = [] } = useCategories();
   return useQuery({
     queryKey: catTotalsKey(cityId, area), enabled: enabled && categories.length > 0, staleTime: 5 * 60_000,
-    queryFn: async () => catTotals(await Promise.all(categories.map(async (c) => [c.slug, await apiRequest<unknown>('GET', '/v1/places', { params: { categoryId: c.id, cityId: cityId ?? undefined, region: area ?? undefined, limit: 1 } }).catch(() => null)] as [string, unknown]))),
+    queryFn: async () => catTotals(await Promise.all(categories.map(async (c) => [c.slug, await apiRequest<unknown>('GET', '/v1/places', { params: { categoryId: c.id, cityId: cityId ?? undefined, region: area ?? undefined, limit: COVER_PHOTOS } }).catch(() => null)] as [string, unknown]))),
   }).data;
 }
 
@@ -95,40 +96,41 @@ export function usePriceBands() {
   return data.map((b) => ({ level: b.level, label: lang === 'ar' ? b.labelEn.replace('EGP', 'جنيه') : b.labelEn }));
 }
 
-/** Every category, stacked over Filters: counts for the chosen When (grey dot at 0), a search box when the list is long. */
-function AllCats({ when, cur, onPick }: { when: When; cur: string; onPick: (cat: string) => void }) {
+/** Every category: counts for the chosen When (grey dot at 0), a search box when the list is long, a photo of a real place each that changes now and then. `lead` (the intents) sits above the rows while nothing is searched. */
+function AllCats({ when, cur, onPick, lead }: { when: When; cur: string; onPick: (cat: string) => void; lead?: ReactNode }) {
   const { c, lang } = useK();
   const { data: categories = [] } = useCategories();
   const count = useCounts(when);
+  const covers = useCatTotals()?.covers;
   const [q, setQ] = useState('');
   const n = searchNormalize(q);
   const rows = categories.map((x) => ({ x, key: x.nameEn || x.nameAr, label: (lang === 'ar' ? x.nameAr : x.nameEn || x.nameAr) || x.slug, n: count([x.nameEn || '']) }))
     .filter((r) => !n || searchNormalize(`${r.x.nameEn ?? ''} ${r.x.nameAr ?? ''}`).includes(n));
   return <>
     {categories.length > 8 ? <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--card)', paddingBottom: 8 }}><label className="search"><Ic n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={c.filters.findCat} aria-label={c.filters.findCat} autoComplete="off" enterKeyHint="search" /></label></div> : null}
-    {rows.map((r) => <button key={r.x.id} className="option press" role="radio" aria-checked={cur === r.key} data-act="f-cat" onClick={() => onPick(r.key)}><L n={catIcon(r.x.nameEn || '')} /><span className="grow">{r.label}</span>{r.n != null ? <em className="sg-n"><i className={`live ${r.n ? '' : 'off'}`} />{r.n}</em> : null}<Ic n="check" cls="check" /></button>)}
+    {n ? null : lead}
+    {rows.map((r) => <button key={r.x.id} className="option press" role="radio" aria-checked={cur === r.key} data-act="f-cat" onClick={() => onPick(r.key)}>{covers?.[r.x.slug]?.length ? <span className="opt-photo"><CycleImg urls={covers[r.x.slug]} w={80} h={80} /></span> : <L n={catIcon(r.x.nameEn || '')} />}<span className="grow">{r.label}</span>{r.n != null ? <em className="sg-n"><i className={`live ${r.n ? '' : 'off'}`} />{r.n}</em> : null}<Ic n="check" cls="check" /></button>)}
     {rows.length ? null : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.filters.noCat, { q: q.trim() })}</p></div>}
   </>;
 }
 
 /**
- * The category picker the Mood pill opens (owner 2026-11-26, round 2): our own default category names exactly as they
- * are — an intent or a single category — with "All categories" opening the full list stacked over this sheet. It only
- * reports the choice; the caller applies it to the address (the same ?intent / ?cat Filters writes).
+ * The category picker the Category pill opens: ONE sheet, as tall as a sheet goes (web.css .cat-pick), with every intent
+ * first and then every category in the list below, no second step (owner 2026-11-29, round 5, row 43). It only reports
+ * the choice; the caller applies it to the address (the same ?intent / ?cat Filters writes).
  */
 export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: string; onPick: (next: { intent: string; cat: string }) => void }) {
-  const { c, lang, openSheet } = useK();
+  const { c, lang } = useK();
   const { data: categories = [] } = useCategories();
   const count = useCounts('');
   const picked = cat ? categories.find((x) => (x.nameEn || x.nameAr) === cat || x.slug === cat || x.id === cat) : null;
   const chip = (key: string, on: boolean, label: string, icon: string | null, n: number | null | undefined, onClick: () => void) =>
     <button key={key} className="chip press" aria-pressed={on} data-act="pick-mood" onClick={onClick}>{icon ? <L n={icon} /> : null}{label}{n != null ? <em><i className={`live ${n ? '' : 'off'}`} />{n}</em> : null}</button>;
-  return <div className="amen">
+  const intents = <div className="amen" style={{ marginBottom: 8 }}>
     {INTENTS.map((x) => chip(x.key, intent === x.key, c.intents[x.key], x.icon, count(x.cats), () => onPick({ intent: intent === x.key ? '' : x.key, cat: '' })))}
     {picked ? chip('cat', true, (lang === 'ar' ? picked.nameAr : picked.nameEn || picked.nameAr) || picked.slug, catIcon(picked.nameEn || ''), count([picked.nameEn || '']), () => onPick({ intent: '', cat: '' })) : null}
-    {/* a pick from the stacked full list goes straight back to the caller: it closes every sheet and applies the choice */}
-    <button className="chip press" data-act="all-cats" onClick={() => openSheet(c.filters.allCats, <AllCats when="" cur={cat} onPick={(next) => onPick({ intent: '', cat: next })} />)}><L n="layout-grid" />{c.filters.seeAllCats}<L n="chevron-right" /></button>
   </div>;
+  return <div className="cat-pick"><AllCats when="" cur={cat} lead={intents} onPick={(next) => onPick({ intent: '', cat: next })} /></div>;
 }
 
 function FiltersBody({ f, onChange }: { f: F; onChange: (f: F) => void }) {

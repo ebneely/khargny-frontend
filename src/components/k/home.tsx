@@ -28,6 +28,7 @@ import { usePosition, useNearPlaces, useNearQuery, nearParam, NearAsk, KmAway, A
 import { useCatTotals, useEarned } from './filters';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { SurpriseSheet, readChoice, saveChoice, noChoice, useChoiceLabel, type SurpriseChoice } from './surprise';
+import { CycleImg } from './cycle';
 
 export type HomeCollection = { id: string; slug: string; title: string; places: KPlace[] };
 export type HomeData = { pool: KPlace[]; trending: KPlace[]; collections: HomeCollection[]; categories: { id: string; en: string; label: string }[]; openByCategory: Record<string, number> | null };
@@ -313,12 +314,17 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // most places first (proto), each with a photo of its own: the pool's, else the one its count request brought
   const cats = [...data.categories].sort((a, b) => (totalByCategory[b.id] ?? -1) - (totalByCategory[a.id] ?? -1));
   const photo = (cat: HomeData['categories'][number]) => photoMedium(pool.find((p) => p.cat === cat.en)?.photos[0]) || coverByCategory[cat.id] || photoFor([cat.en], 0);
+  // every real photo the page already has for some categories: the pool's places, then the few each category's totals brought (no new request)
+  const covers = useCatTotals()?.covers;
+  const photosOf = (names: readonly string[], first?: string) => [...new Set([first, ...pool.filter((p) => names.includes(p.cat)).map((p) => photoMedium(p.photos[0])), ...categories.filter((x) => names.includes(x.nameEn || '')).flatMap((x) => covers?.[x.slug] ?? [])].filter((u): u is string => !!u))].slice(0, 8);
+  // All cycles photos from every category: the first two of each, taken round by round so the kinds alternate
+  const allPhotos = [0, 1].flatMap((r) => cats.map((cat) => photosOf([cat.en], photo(cat))[r])).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
   const allCats = () => {
-    openSheet(c.home.takeMe.everythingSheet, <div className="tm-sheet">{cats.map((cat) => <Link key={cat.id} className="tm-tile press" href={`${langPrefix(lang)}/explorer/?cat=${encodeURIComponent(cat.en)}`}><img decoding="async" src={photo(cat)} alt="" loading="lazy" /><span className="tm-fade" /><span className="tm-label"><L n={catIcon(cat.en)} /><b>{cat.label}</b></span>{totalByCategory[cat.id] != null ? <span className="tm-count"><i className="live" />{totalByCategory[cat.id]}</span> : null}</Link>)}</div>);
+    openSheet(c.home.takeMe.everythingSheet, <div className="tm-sheet">{cats.map((cat) => <Link key={cat.id} className="tm-tile press" href={`${langPrefix(lang)}/explorer/?cat=${encodeURIComponent(cat.en)}`}><CycleImg urls={photosOf([cat.en], photo(cat))} /><span className="tm-fade" /><span className="tm-label"><L n={catIcon(cat.en)} /><b>{cat.label}</b></span>{totalByCategory[cat.id] != null ? <span className="tm-count"><i className="live" />{totalByCategory[cat.id]}</span> : null}</Link>)}</div>);
     requestAnimationFrame(() => document.querySelectorAll('.sheet .tm-sheet .tm-tile').forEach((tl, n) => animate(tl, { opacity: [0, 1], transform: ['translateY(14px) scale(.96)', 'translateY(0) scale(1)'] }, { ...spring(0, 0.45), delay: 0.04 + n * 0.03 })));
   };
   // nothing with 0 places is shown (owner 2026-11-26, row 24): a tile stays only while its count loads, or when it has a place
-  const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><img decoding="async" src={photoFor(x.cats, n)} alt="" loading="lazy" /></span>
+  const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><CycleImg urls={photosOf(x.cats, photoFor(x.cats, n))} /></span>
     <span className="tm-pick-name"><L n={x.icon} /><b>{c.intents[x.key]}</b></span>{t != null ? <span className="tm-pick-n">{placesText(lang, t)}</span> : null}</Link>; };
   return (
     <section className={`tm tm3 ${flipped ? 'flipped' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
@@ -329,7 +335,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
         <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{(leadPhotos.length ? leadPhotos : [photoFor(lead.cats)]).map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
-        <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img">{cats.slice(0, 4).map((cat) => <img decoding="async" key={cat.id} src={photo(cat)} alt="" loading="lazy" />)}</span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
+        <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allPhotos} /></span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
       </div><div className="tm-back" aria-live="polite">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={again} onBack={unflip} choice={choice} onChange={() => choose()} fade={flipped} /> : null}</div></div>
     </section>
   );

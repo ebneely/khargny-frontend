@@ -74,17 +74,19 @@ export function toK(raw: Raw, catalog: KCatalog, lang: Lang): KPlace {
  * (/v1/places/counts needs a When), so it is one GET /v1/places?categoryId=&limit=1 per category; Egypt-wide it is
  * fetched once on the server and handed to the page (layout hydration), so the browser asks only once a city is chosen.
  */
-export type CatTotals = { n: Record<string, number | null>; cover: Record<string, string> };
+export type CatTotals = { n: Record<string, number | null>; cover: Record<string, string>; covers?: Record<string, string[]> };
+/** How many places per category the totals request brings back, for the photos that cycle (one request per category, as before). */
+export const COVER_PHOTOS = 4;
 export const catTotalsKey = (cityId: string | null | undefined, area: string | null | undefined) => ['places', 'totals', cityId ?? '', area ?? ''] as const;
 /** rows: [category slug, the list answer, or null when it failed (its count stays hidden, never a false 0)] */
 export function catTotals(rows: [string, unknown][]): CatTotals {
-  const out: CatTotals = { n: {}, cover: {} };
+  const out: CatTotals = { n: {}, cover: {}, covers: {} };
   for (const [slug, raw] of rows) {
     const list = raw == null ? null : normalizePlaceList(raw);
     out.n[slug] = list?.total ?? null;
-    const first = list?.items[0];
-    const photo = first ? toK(first as never, { cities: [], categories: [] }, 'en').photos[0]?.m : '';
-    if (photo) out.cover[slug] = photo;
+    const photos = (list?.items ?? []).map((it) => toK(it as never, { cities: [], categories: [] }, 'en').photos[0]?.m).filter((u): u is string => !!u);
+    if (photos[0]) out.cover[slug] = photos[0];
+    if (photos.length) out.covers![slug] = photos;
   }
   return out;
 }

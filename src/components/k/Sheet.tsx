@@ -131,7 +131,7 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
       requestAnimationFrame(() => depth(1, true));
     }
     // after it arrives: inert re-styles the whole page and focus forces a layout pass; the scrim already takes every tap
-    const f = setTimeout(() => { const app = document.getElementById('app'); if (app && sh.isConnected) app.inert = true; sh.focus({ preventScroll: true }); }, SHEET().ms);
+    const f = setTimeout(() => { if (sh.isConnected) document.querySelectorAll<HTMLElement>('#app, .chrome-top').forEach((x) => { x.inert = true; }); sh.focus({ preventScroll: true }); }, SHEET().ms);
     return () => clearTimeout(f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -157,7 +157,7 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
       const sc = document.querySelector<HTMLElement>('.scrim');
       // the page takes input again when the scrim is gone (it blocks taps until then), not in the middle of the exit motion
       if (sc) { sc.style.transition = 'opacity .3s'; sc.style.opacity = '0'; }
-      setTimeout(() => { sc?.remove(); if (app && !document.documentElement.classList.contains('sheet-open')) app.inert = false; }, 320);
+      setTimeout(() => { sc?.remove(); if (!document.documentElement.classList.contains('sheet-open')) document.querySelectorAll<HTMLElement>('#app, .chrome-top').forEach((x) => { x.inert = false; }); }, 320);
       if (app && app.dataset.origin && !reduce()) recede(app, 0, 1, 0.4, () => settle(app));
       else if (app) settle(app);
     }
