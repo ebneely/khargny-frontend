@@ -60,14 +60,14 @@ export const amenityIcons: Record<string, string> = {
   'Debit Cards': 'credit-card', 'Contactless Delivery': 'hand', 'Outdoor Seating': 'sun', 'Indoor Seating': 'armchair', 'Rooftop Seating': 'building',
   'Wheelchair Accessible Seating': 'accessibility', 'Drive-Through': 'car', 'Table Service': 'utensils', Catering: 'chef-hat', Delivery: 'bike',
   'Vegan Options': 'sprout', 'Vegetarian Options': 'salad', 'Mobile Payments': 'smartphone-nfc', Restrooms: 'toilet', 'Wheelchair Accessible Restroom': 'accessibility',
-  Halal: 'check-circle', Takeaway: 'shopping-bag', 'Live Performances': 'mic', 'Private Dining Room': 'door-closed', 'Kids Menu': 'baby', 'High Chairs': 'baby',
+  Halal: 'check-circle', 'Halal food': 'check-circle', // row 104: the amenity is named Halal food (the food, not the place) Takeaway: 'shopping-bag', 'Live Performances': 'mic', 'Private Dining Room': 'door-closed', 'Kids Menu': 'baby', 'High Chairs': 'baby',
   'Wheelchair Accessible Entrance': 'accessibility', Fireplace: 'flame', 'Alcohol Served': 'wine', 'Kid Friendly': 'baby', 'Family Friendly': 'users',
   Playground: 'toy-brick', 'Live Music': 'music', 'Free Parking': 'circle-parking', 'Paid Parking': 'circle-parking', 'Wheelchair Accessible Parking': 'accessibility',
   'Cash Only': 'banknote', 'Wi-Fi': 'wifi', 'Pet Friendly': 'dog', 'Accepts Reservations': 'calendar-check',
 };
 export const amenityIconFallback = 'check';
 // the amenities offered under Filters > Must have, in order
-export const mustHaveAmenities = ['Free Parking', 'Outdoor Seating', 'Wi-Fi', 'Kid Friendly', 'Credit Cards', 'Accepts Reservations', 'Wheelchair Accessible Entrance', 'Live Music', 'Halal', 'Rooftop Seating'] as const;
+export const mustHaveAmenities = ['Free Parking', 'Outdoor Seating', 'Wi-Fi', 'Kid Friendly', 'Credit Cards', 'Accepts Reservations', 'Wheelchair Accessible Entrance', 'Live Music', 'Halal food', 'Halal', 'Rooftop Seating'] as const;
 
 export const badgeIcons = { most_viewed: 'trophy', most_saved: 'saved', most_5argnyd: 'go', pricing: 'receipt', price_match: 'badge-check', visited: 'footprints' } as const;
 export const badgeIconFallback = 'award';
