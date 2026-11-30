@@ -20,15 +20,20 @@ const SHEET = () => springCurve(0.1, 0.42);
 // and written out in the target's own form. (Handing the library only the target made it read the start as a matrix the
 // FIRST time and mix it with a translate+scale list: the page collapsed to a thumbnail for a few frames on the first open
 // of every visit, and ran right from the second on, when the library remembered its own last value.)
-let appAnim: Animation | null = null;
+let appAnim: Animation | null = null, topAnim: Animation | null = null;
+// row 82: the fixed top bar lives outside #app (row 52), so it takes the page's very move; its origin is the screen's
+// middle, the same point the page scales about, so the two stay one surface
+const topBar = () => document.querySelector<HTMLElement>('.chrome-top');
 function recede(app: HTMLElement, y: number, s: number, duration: number, done?: () => void) {
   const m = new DOMMatrix(getComputedStyle(app).transform), y0 = m.m42, s0 = m.m11;
-  appAnim?.cancel(); app.style.transform = `translateY(${y}px) scale(${s})`;
+  appAnim?.cancel(); topAnim?.cancel(); app.style.transform = `translateY(${y}px) scale(${s})`;
   const c = springCurve(0, duration);
-  const a = (appAnim = app.animate(c.pts.map((p) => ({ transform: `translateY(${(y0 + (y - y0) * p).toFixed(3)}px) scale(${(s0 + (s - s0) * p).toFixed(5)})` })), { duration: c.ms }));
+  const frames = c.pts.map((p) => ({ transform: `translateY(${(y0 + (y - y0) * p).toFixed(3)}px) scale(${(s0 + (s - s0) * p).toFixed(5)})` }));
+  const a = (appAnim = app.animate(frames, { duration: c.ms }));
+  const top = topBar(); if (top) { top.style.transformOrigin = `50% ${innerHeight / 2}px`; top.style.transform = app.style.transform; topAnim = top.animate(frames, { duration: c.ms }); }
   if (done) a.finished.then(() => { if (appAnim === a) done(); }, () => {});
 }
-const settle = (app: HTMLElement) => { appAnim?.cancel(); appAnim = null; app.style.transform = ''; delete app.dataset.origin; };
+const settle = (app: HTMLElement) => { appAnim?.cancel(); appAnim = null; topAnim?.cancel(); topAnim = null; app.style.transform = ''; const top = topBar(); if (top) top.style.transform = ''; delete app.dataset.origin; };
 
 // progress 0..1 of the bottom-most sheet drives the page recede + scrim
 function depth(prog: number, animated: boolean) {
@@ -39,7 +44,7 @@ function depth(prog: number, animated: boolean) {
     const y = prog * 6, sc1 = 1 - prog * 0.045;
     if (animated) recede(app, y, sc1, 0.42);
     else if (prog === 0) settle(app);
-    else { appAnim?.cancel(); appAnim = null; app.style.transform = `translateY(${y.toFixed(2)}px) scale(${sc1.toFixed(4)})`; }
+    else { appAnim?.cancel(); appAnim = null; topAnim?.cancel(); topAnim = null; app.style.transform = `translateY(${y.toFixed(2)}px) scale(${sc1.toFixed(4)})`; const top = topBar(); if (top) { top.style.transformOrigin = `50% ${innerHeight / 2}px`; top.style.transform = app.style.transform; } }
   }
   // the scrim's blur is constant (3px, web.css); only its opacity follows the sheet, so the screen is never re-blurred at a new radius each frame
   if (sc) sc.style.opacity = String(prog);

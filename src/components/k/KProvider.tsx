@@ -170,7 +170,8 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
       if (homeOnPop.current) { homeOnPop.current = false; closeLanded(); then?.(); return; }
       const path = location.pathname;
       if (isSheetPath(path) && cur.keys.includes(path)) { const at = cur.keys.indexOf(path); setContent({ ...cur, keys: cur.keys.slice(0, at + 1), dir: -1 }); return; }
-      setContent(null); contentRef.current = null; closeAll(); then?.();
+      // row 63: only the place sheet goes; a map (or any sheet) it was opened over stays open under it
+      setContent(null); contentRef.current = null; setSheets((s) => s.map((x) => (x.closing || x.kind !== 'content' ? x : { ...x, closing: 0.0001 }))); then?.();
     };
     document.addEventListener('click', onClick, true);
     addEventListener('popstate', onPop);
