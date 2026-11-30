@@ -1607,6 +1607,9 @@ html.off-layer #app{will-change:auto!important}
 .map-page .map-sheet-q{inset-inline:12px;max-width:none}
 .map-page .map-sheet-map{--edge:var(--tab-clear,calc(max(12px,env(safe-area-inset-bottom)) + 78px))} /* row 149: --tab-clear is measured from the real tab bar */
 body:has(.map-page){overflow:hidden}
+/* row 130: on phones the map runs to the screen's bottom edge, under Safari's toolbar (100lvh), for immersion; the bottom pieces
+   stay clear because --tab-clear is measured from this box's bottom to the real tab bar's top (map-page.tsx), never a guessed bar height */
+@media (max-width:1023px){ .map-page{bottom:auto;height:100lvh} }
 
 /* row 126: the page-change animation leaves a transform on main.page, which would make the fixed map page fixed to main (scrolled up out of view) */
 body:has(.map-page) main.page{transform:none!important;animation:none!important}
