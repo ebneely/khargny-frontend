@@ -1756,3 +1756,15 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 /* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */
 .map-sheet .map-credit{inset-inline-start:auto;inset-inline-end:8px}
 @media (min-width:1024px){ .map-sheet .map-credit{bottom:10px} .map-sheet-map.has-card .map-credit{transform:none} }
+
+/* place card v2 (owner 2026-11-30, row 102): a lifted card with a hairline edge, height by content, one achievement row only when the place has one */
+.tile{position:relative;align-self:start;box-shadow:0 1px 2px rgba(36,28,22,.08),0 6px 16px rgba(36,28,22,.09)}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);pointer-events:none;z-index:2}
+[data-theme=dark] .tile{background:color-mix(in srgb,#fff 5%,var(--card));box-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.45)}
+[data-theme=dark] .tile::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.tile .tile-body,.tile.with-extra .tile-body{height:auto}
+.rail-row{align-items:flex-start}
+.tile-win{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;height:24px;margin-top:8px;padding:0 9px;border-radius:999px;background:var(--good-soft);color:var(--good);font-size:11.5px;font-weight:700;line-height:1}
+.tile-win svg{flex:none;width:13px;height:13px}
+.tile-win span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:150px){ .tile-win{font-size:10.5px;padding:0 7px;gap:4px} }

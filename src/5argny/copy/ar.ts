@@ -69,7 +69,7 @@ export const ar: Copy = {
     swap: { what: 'إيه في {area}؟', where: '{cat} فين؟' },
   },
   badges: {
-    mostViewed: 'رقم {rank} في المشاهدات في {city}', mostSaved: 'رقم {rank} في الحفظ في {city}', most5argnyd: 'رقم {rank} في خرجني! في {city}', theCity: 'المدينة', pricing: 'الأسعار موجودة', priceMatch: 'إحنا راجعنا الأسعار', visited: 'فريقنا زاره',
+    mostViewed: 'رقم {rank} في المشاهدات في {city}', mostSaved: 'رقم {rank} في الحفظ في {city}', most5argnyd: 'رقم {rank} في خرجني! في {city}', short: { most_viewed: '#{rank} مشاهدات', most_saved: '#{rank} حفظ', most_5argnyd: 'تريند' }, theCity: 'المدينة', pricing: 'الأسعار موجودة', priceMatch: 'إحنا راجعنا الأسعار', visited: 'فريقنا زاره',
     meaning: {
       most_viewed: 'أكتر مكان الناس فتحته في مدينته في آخر 30 يوم.',
       most_saved: 'أكتر مكان الناس حفظته في مدينته في آخر 30 يوم.',

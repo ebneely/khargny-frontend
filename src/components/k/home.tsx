@@ -19,7 +19,7 @@ import { L, Ic } from './icons';
 import { Brand, Btn, Tag, Bit } from './bits';
 import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from './rules';
 import { placeHref, photoMedium, toK, type KPlace } from './data';
-import { Post, PostSkel, Tile, TileSkel, Go5, StatePill, Meta, BadgeTags, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
+import { Post, PostSkel, Tile, TileSkel, Go5, StatePill, Meta, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
 import { Shell, usePlaceName, useLocKeys } from './Shell';
 import { useK, useKS, haptic, reduce, spring } from './KProvider';
 import { ColCard, useGroupViews } from './collections';
@@ -199,7 +199,7 @@ function Earned() {
   const list = (raw ?? []).map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length && p.badges.length).sort((a, b) => b.badges.length - a.badges.length);
   if (!list.length) return null;
   return <section className="rail earned"><div className="rail-head"><h2 className="t-head"><L n="award" /> {withBrand(c.home.earned)}</h2><Link className="btn plain press" href={`${langPrefix(lang)}/explorer/?badge=1`}>{fill(c.home.earnedAll, { n: list.length })}</Link></div>
-    <div className="rail-row">{list.map((p) => <Tile key={p.id} p={p} extra={<span className="earned-tags"><BadgeTags p={p} /></span>} />)}</div></section>;
+    <div className="rail-row">{list.map((p) => <Tile key={p.id} p={p} />)}</div></section>;
 }
 
 function TeamCollections({ list }: { list: HomeCollection[] }) {

@@ -75,6 +75,19 @@ export function useBadgeLabel() {
     : ({ pricing: c.badges.pricing, price_match: c.badges.priceMatch, visited: c.badges.visited } as Record<string, string>)[b.key] || b.key;
 }
 
+/** The one achievement a card shows (owner 2026-11-30): a ranked badge as an icon and a short name ("#1 views", "Trending"), else the best other badge by its own words. */
+const RANK_ICON: Record<string, string> = { most_viewed: 'trophy', most_saved: 'saved', most_5argnyd: 'flame' };
+export function useBestBadge() {
+  const { c } = useK();
+  const label = useBadgeLabel();
+  return (p: KPlace): { icon: string; text: string } | null => {
+    const short = c.badges.short as Record<string, string>;
+    const b = ['most_viewed', 'most_saved', 'most_5argnyd'].map((k) => p.badges.find((x) => x.key === k)).find(Boolean) ?? p.badges[0];
+    if (!b) return null;
+    return short[b.key] ? { icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }) } : { icon: badgeIcon(b), text: label(b) };
+  };
+}
+
 export function StatePill({ st, cls = 'live-pill' }: { st: Pick<OpenState, 'open'>; cls?: string }) {
   const { c } = useK();
   return <span className={`${cls} ${st.open ? '' : 'closed'}`}><i className="live" />{st.open ? c.open.open : c.open.closed}</span>;
@@ -253,8 +266,9 @@ export function Stats({ p }: { p: KPlace }) {
   </span>;
 }
 
-export const Tile = memo(function Tile({ p, extra, surface, position, term }: { p: KPlace; extra?: ReactNode } & CardTrack) {
+export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPlace } & CardTrack) {
   const { lang, now } = useK();
+  const best = useBestBadge()(p);
   const router = useRouter();
   const st = openState(p, now, lang);
   const ref = useRef<HTMLAnchorElement>(null);
@@ -264,10 +278,10 @@ export const Tile = memo(function Tile({ p, extra, surface, position, term }: { 
   // also asks the browser for it first (issue #39, images).
   const eager = position != null && position <= 4;
   return (
-    <Link ref={ref} className={`card tile press ${extra ? 'with-extra' : ''}`} data-item href={href} onPointerDown={() => router.prefetch(href)} onClick={term ? () => trackSearchTap(term, p.id, position ?? 1) : undefined}>
+    <Link ref={ref} className={`card tile press ${best ? 'with-extra' : ''}`} data-item href={href} onPointerDown={() => router.prefetch(href)} onClick={term ? () => trackSearchTap(term, p.id, position ?? 1) : undefined}>
       
       <span className="tile-media"><img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />{st ? <StatePill st={st} cls="tm-count" /> : null}</span>
-      <div className="tile-body"><b dir="auto">{p.name}</b><span style={{ display: 'block', margin: '3px 0 2px' }}><Stats p={p} /></span><span className="t-small">{p.area || p.city}</span>{p.distanceKm != null ? <span className="bits" style={{ marginTop: 4 }}><KmAway p={p} /></span> : null}{extra}</div>
+      <div className="tile-body"><b dir="auto">{p.name}</b><span style={{ display: 'block', margin: '3px 0 2px' }}><Stats p={p} /></span><span className="t-small">{p.area || p.city}</span>{p.distanceKm != null ? <span className="bits" style={{ marginTop: 4 }}><KmAway p={p} /></span> : null}{best ? <span className="tile-win" title={best.text}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span>{best.text}</span></span> : null}</div>
     </Link>
   );
 });

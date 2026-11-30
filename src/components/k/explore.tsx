@@ -19,7 +19,7 @@ import { Brand, Btn, Seg } from './bits';
 import { Failed, StateBlock, useReveal } from './states';
 import { INTENTS, openState } from './rules';
 import { toK, type KPlace } from './data';
-import { Tile, TileSkel, BadgeTags } from './place';
+import { Tile, TileSkel } from './place';
 import { trackSearchResults } from '@/lib/analytics/track';
 import { ResetSlot, Shell, usePlaceName } from './Shell';
 import { readF, nF, useOpenFilters, useCatIds, useLocIds, useCounts, usePriceBands, useListQuery, useEarned, totalKey, type Sort, type When } from './filters';
@@ -184,7 +184,7 @@ export function ExploreView() {
       {/* the map is the floating Map pill's full-page sheet now (owner 2026-11-26, round 2): the List . Map toggle is gone */}
       {busy ? <div className="grid" aria-busy="true">{skel(8)}</div>
         : res0.error && !res.length ? <Failed error={res0.error} retry={res0.retry} busy={res0.retrying} />
-        : res.length ? <><div className={`grid ${reveal}`}>{res.map((p, i) => <Tile key={p.id} p={p} surface={q ? 'search' : 'explore'} position={i + 1} term={q || undefined} extra={badge ? <span className="earned-tags"><BadgeTags p={p} /></span> : undefined} />)}{res0.fetchingMore ? skel(4) : null}</div>
+        : res.length ? <><div className={`grid ${reveal}`}>{res.map((p, i) => <Tile key={p.id} p={p} surface={q ? 'search' : 'explore'} position={i + 1} term={q || undefined} />)}{res0.fetchingMore ? skel(4) : null}</div>
           {res0.moreError ? <div className="more-fail" role="alert">{c.states.moreFailed}<button className="btn secondary press" data-act="retry-more" onClick={res0.retryMore}><L n="rotate-ccw" />{c.states.retry}</button></div> : null}<div ref={end} aria-hidden="true" /></>
         : <StateBlock icon="search" title={fill(c.explore.empty, { what: headText.toLowerCase(), when: whenText.toLowerCase(), place: where }).replace(/\s+/g, ' ')}
           action={<Btn label={filtered ? c.states.explore.clear : c.states.explore.everything} kind="primary" act="empty-reset" onClick={() => { setLoc({ city: null, area: null }); go(`${langPrefix(lang)}/explorer/`); }} />} />}
