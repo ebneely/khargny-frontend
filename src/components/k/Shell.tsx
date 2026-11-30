@@ -468,7 +468,7 @@ function MoodPill({ explore }: { explore: boolean }) {
   const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.category;
   const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'party-popper'; // row 137: Activity's own icon
   const apply = (next: { intent: string; cat: string }) => {
-    if (explore) {
+    if (explore || document.querySelector('.map-page')) { // row 154: on the Map page the choice filters the map in place, it never leaves for Explore
       const q = new URLSearchParams(sp.toString());
       q.delete('intent'); q.delete('cat');
       if (next.intent) q.set('intent', next.intent);
