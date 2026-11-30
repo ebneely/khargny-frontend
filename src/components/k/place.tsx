@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is (photos come from the storage CDN in their sizes) */
 // Place patterns from proto/app.js, one component each: Meta, StatePill, OpenBar, AllDay, HoursUnknown, Carousel,
 // Actions (ActBtn + Cnt), Go5 (with its flight), Stats, Tile, Post, plus the Share and Which-map sheets they open.
-import { createContext, memo, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type MouseEvent } from 'react';
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type MouseEvent } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,7 @@ import { photoAlt } from '@/lib/place-seo';
 import { likeStore } from '@/lib/likes';
 import { saveStore } from '@/lib/saves';
 import { trackPlaceAction, trackPlaceShowing, trackPlaceView, trackSearchTap, type ShowingSurface } from '@/lib/analytics/track';
-import { createShowing } from '@5argny/core/rules';
+import { createShowing, kmText } from '@5argny/core/rules';
 import { sharePlace } from '@/lib/share-place';
 import { L, Ic } from './icons';
 import { Cnt, Tag, Bit } from './bits';
@@ -27,7 +27,8 @@ import { dur, openState, type OpenState } from './rules';
 import { photoMedium, placeHref, type KPlace, type KStats, type KBadge } from './data';
 import { useK, haptic, reduce, spring, desk } from './KProvider';
 import { useOpenCorrection } from './settings';
-import { KmAway } from './near';
+import { KmAway, usePosition, useApproxHere } from './near';
+import { useRoadState } from './road';
 import { Sk } from './states';
 
 /** 30-day windows from GET /v1/places/:id/stats; null until that route answers (counts stay hidden). */
@@ -266,30 +267,99 @@ export function Stats({ p }: { p: KPlace }) {
   </span>;
 }
 
+// one card expanded at a time (owner 2026-11-30, row 151): expanding another collapses the previous one
+let expandedId: string | null = null;
+const expSubs = new Set<() => void>();
+const setExpanded = (id: string | null) => { if (expandedId === id) return; expandedId = id; expSubs.forEach((f) => f()); };
+const subExp = (f: () => void) => { expSubs.add(f); return () => { expSubs.delete(f); }; };
+
+/** The card's route line from list data only: the straight-line km, the road km and minutes once the one batched road call has answered (never a call per card), else the area. */
+function usePlateRoute(p: KPlace) {
+  const { c } = useK();
+  const approx = useApproxHere();
+  const pos = usePosition();
+  const km = approx ? null : p.distanceKm;
+  const { road } = useRoadState(km == null ? null : p.id, pos);
+  const kmTxt = km == null ? null : fill(road ? c.units.km : c.units.kmRough, { km: kmText(road ? road.km : km) });
+  const min = road?.min != null ? `${road.min} ${c.units.minute}` : null;
+  return { km: kmTxt, min, area: p.area || p.city };
+}
+
+/** The Tile (owner 2026-11-30, row 151, "Slim plate"): the photo fills the card; a frosted plate holds the name and the route; tapping the plate grows it upward into the full details, tapping the photo or the grown plate opens the place. */
 export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPlace } & CardTrack) {
-  const { lang, now } = useK();
+  const { c, lang, now } = useK();
   const best = useBestBadge()(p);
   const router = useRouter();
   const st = openState(p, now, lang);
-  const ref = useRef<HTMLAnchorElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const plate = useRef<HTMLButtonElement>(null);
+  const anim = useRef<{ stop: () => void } | null>(null);
+  const from = useRef(0);
+  const first = useRef(true);
   const href = placeHref(p, lang);
+  const open = useSyncExternalStore(subExp, () => expandedId === p.id, () => false);
+  const love = useLove(p), mine = useMyViews(p.id);
+  const route = usePlateRoute(p);
   useShowing(ref, surface, p.id, position);
   // the first row of a grid arrives with the page; further cards wait until they are near the screen. The leading photo
   // also asks the browser for it first (issue #39, images).
   const eager = position != null && position <= 4;
+  const views = (p.d30?.views ?? p.views) + mine, saves = p.d30?.saves ?? p.saves;
+  const onPlate = () => {
+    if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); router.push(href); return; }
+    haptic();
+    from.current = plate.current?.getBoundingClientRect().height ?? 0; // the live size, so a tap mid-flight reverses from where it is
+    setExpanded(p.id);
+  };
+  // leaving the page, or the card leaving the screen, folds it
+  useEffect(() => () => { if (expandedId === p.id) setExpanded(null); }, [p.id]);
+  useEffect(() => {
+    const el = ref.current; if (!open || !el) return;
+    return observeVisibility(el, 0, (ratio) => { if (ratio === 0) setExpanded(null); });
+  }, [open]);
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const el = plate.current; if (!el) return;
+    const more = el.querySelector<HTMLElement>('.plate-more'), cline = el.querySelector<HTMLElement>('.c-line');
+    anim.current?.stop(); delete el.dataset.anim; el.style.height = '';
+    const to = el.getBoundingClientRect().height; // natural height of the new state
+    if (reduce()) { const x = open ? more : cline; if (x) animate(x, { opacity: [0, 1] }, { duration: 0.15 }); return; }
+    const h0 = from.current || to;
+    el.dataset.anim = '1'; el.style.height = h0 + 'px';
+    if (more) animate(more, { opacity: open ? [0, 1] : [1, 0] }, { duration: open ? 0.2 : 0.08, delay: open ? 0.06 : 0 });
+    const a = animate(el, { height: [h0 + 'px', to + 'px'] }, { ...spring(0, 0.35), delay: open ? 0 : 0.06 });
+    anim.current = a;
+    a.finished.then(() => { if (anim.current !== a) return; delete el.dataset.anim; el.style.height = ''; if (!open && cline) animate(cline, { opacity: [0, 1] }, { duration: 0.15 }); }, () => {});
+  }, [open]);
+  const where = (route.km ? [route.km, route.min, route.area] : [route.area]).filter(Boolean);
+  const openLine = !st ? null : st.allDay ? c.open.allDayShort : st.open ? (st.until ? fill(c.open.till, { t: st.until }) : c.open.open) : (st.until ? fill(c.open.reopens, { t: st.until }) : c.open.closed);
   return (
-    <Link ref={ref} className="card tile press" data-item href={href} onPointerDown={() => router.prefetch(href)} onClick={term ? () => trackSearchTap(term, p.id, position ?? 1) : undefined}>
-      
-      <span className="tile-media"><img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />{st ? <StatePill st={st} cls="tm-count" /> : null}{best ? <span className="tm-win" title={best.text}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span>{best.text}</span></span> : null}</span>
-      <div className="tile-body"><b dir="auto">{p.name}</b><span style={{ display: 'block', margin: '3px 0 2px' }}><Stats p={p} /></span><span className="t-small">{p.area || p.city}</span>{p.distanceKm != null ? <span className="bits" style={{ marginTop: 4 }}><KmAway p={p} /></span> : null}</div>
-    </Link>
+    <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item>
+      <Link className="tile-hit" href={href} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={term ? () => trackSearchTap(term, p.id, position ?? 1) : undefined}>
+        <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
+      </Link>
+      <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>
+      {st ? <StatePill st={st} cls="tm-count" /> : null}
+      <div className="tile-dock">
+        {best ? <span className="tile-chip tile-ach" title={best.text}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span>{best.text}</span></span> : null}
+        <button type="button" ref={plate} className={`plate${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? undefined : c.open.showDetails} onClick={onPlate}>
+          <b dir="auto">{p.name}</b>
+          <span className="m k c-line">{where.length ? <><L n={route.km ? 'route' : 'map-pin'} /><span>{where.join(' · ')}</span></> : null}</span>
+          <span className="plate-more">
+            <span className="m"><L n={catIcon(p.cat)} /><span>{[p.catLabel, route.area].filter(Boolean).join(' · ')}</span></span>
+            {openLine ? <span className={`m ${st?.open ? 'op' : 'cl'}`}>{openLine}</span> : null}
+            {route.km ? <span className="m k"><L n="route" /><span>{[route.km, route.min].filter(Boolean).join(' · ')}</span></span> : null}
+            <span className="s"><span><Ic n="eye" />{views}</span><span><Ic n="heart" />{love.count}</span><span><Ic n="saved" />{saves}</span></span>
+          </span>
+        </button>
+      </div>
+    </div>
   );
 });
 
-/** A Tile's skeleton: the Tile's own markup with stand-in words (five counts, as a list card carries), so nothing moves when it lands. */
+/** A Tile's skeleton: the same card shape, so nothing moves when it lands. */
 export function TileSkel() {
-  return <div className="card tile skel" aria-hidden="true"><span className="tile-media"><Sk cls="sk-img" /></span>
-    <div className="tile-body"><b><span className="sk">Place name here</span></b><span style={{ display: 'block', margin: '3px 0 2px' }}><span className="stats">{['eye', 'heart', 'saved', 'share', 'go'].map((n) => <span key={n} className="views sk"><Ic n={n as 'eye'} /><span className="n">0</span></span>)}</span></span><span className="t-small"><span className="sk">Area, City</span></span></div></div>;
+  return <div className="card tile skel" aria-hidden="true"><Sk cls="sk-img" /></div>;
 }
 
 /** A feed Post's skeleton: the Post's own markup (head, photo, actions and 5argny!) with stand-ins. */

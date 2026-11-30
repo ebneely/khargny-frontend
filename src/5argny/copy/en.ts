@@ -56,7 +56,7 @@ export const en = {
   open: {
     open: 'Open', closed: 'Closed', openNow: 'Open now', closedNow: 'Closed now', left: '{dur} left', opensIn: 'Opens in {dur}',
     openAria: 'Open now, opened {from}, closes {until}, {left}', closedAria: 'Closed now, opens {until}, {left}',
-    allDay: 'Open 24 hours, every day', allDayShort: 'Open 24 hours', unknown: 'Hours not listed', tellUs: 'Know the hours? Tell us',
+    allDay: 'Open 24 hours, every day', till: 'Open till {t}', reopens: 'Opens {t}', showDetails: 'Show details',  allDayShort: 'Open 24 hours', unknown: 'Hours not listed', tellUs: 'Know the hours? Tell us',
   },
   place: {
     away: 'Away', perPerson: 'Per person', loveHint: 'Double-tap to love', shareHint: 'Double-tap and hold to share', hours: 'Opening hours', closedDay: 'Closed', amenities: 'What it has', amenitiesOf: 'What {name} has',

@@ -131,10 +131,6 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
 .mini b{display:block;margin-top:6px;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px}
-.tile img{width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--fill)}
-.tile .tile-body{padding:8px 10px 10px;height:90px;overflow:hidden}
-.tile.with-extra .tile-body{height:116px}
-.tile b{display:block;height:17px;line-height:17px;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .group{margin:0 16px 14px;padding:14px;border-radius:16px;background:var(--card);box-shadow:var(--sh1)}
 .group-title{font:700 13px/1 var(--text);letter-spacing:.01em;color:var(--ink2);margin-bottom:10px}
@@ -485,8 +481,6 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
   .group-title{font-size:12.5px;margin-bottom:8px}
   .row{min-height:32px}
   .grid{gap:10px}
-  .tile .tile-body{padding:7px 9px 9px}
-  .tile b{font-size:13px}
   .mini{width:124px}.mini img{width:124px;height:152px;border-radius:12px}
   .mini b{font-size:12px}
   .stories .story{width:84px!important;height:132px!important;border-radius:14px!important}
@@ -1034,7 +1028,6 @@ html,body{overflow-anchor:none}
 
 /* rails carry the same card as grids */
 .rail-row > .tile{flex:none;width:164px;scroll-snap-align:start}
-.rail-row > .tile .tile-body{height:auto} /* row 69: a rail's cards size to their lines (the rail still lines them up), no empty strip under the counters */
 /* group views (cities, areas, categories, collections) */
 .gv{display:inline-flex;align-items:center;gap:3px;margin-inline-end:10px;font-size:11.5px;font-weight:650;color:var(--ink3);font-variant-numeric:tabular-nums}
 .gv svg{width:13px;height:13px}
@@ -1044,19 +1037,12 @@ html,body{overflow-anchor:none}
    narrow card shrinks the row instead of hiding a counter: smaller type, smaller icons, tighter gaps, measured at the
    card's own container width, so the last counter never reaches the overflow:hidden clip. */
 .tile .stats,.mini .stats,.trend-main .stats{display:flex;flex-wrap:wrap;gap:2px 8px;padding:0;margin:4px 0 2px;background:none;border-radius:0}
-.tile .stats{flex-wrap:nowrap;gap:2px 6px;overflow:hidden}
 @container (max-width:240px){ .mini .stats,.trend-main .stats{display:flex;gap:2px 7px} }
-@container (max-width:180px){ .tile .stats{gap:2px 4px} .tile .stats .views{gap:1px;font-size:10.5px} .tile .stats svg{width:10px;height:10px} }
-@container (max-width:160px){ .tile .stats{gap:2px 3px} .tile .stats .views{font-size:10px} .tile .stats svg{width:9px;height:9px} }
 .tile .stats .views,.mini .stats .views,.trend-main .stats .views{gap:2px;font-size:11px;white-space:nowrap}
 .tile .stats svg,.mini .stats svg,.trend-main .stats svg{width:12px;height:12px}
 /* the base sizes above come after the two container rules, so at equal specificity they used to win: these repeats come
    last, so a narrow card really does shrink its type and icons and the fifth counter stays inside the row (row 16) */
-@container (max-width:180px){ .tile .stats{gap:2px 4px} .tile .stats .views{gap:1px;font-size:10.5px} .tile .stats svg{width:10px;height:10px} }
-@container (max-width:160px){ .tile .stats{gap:2px 3px} .tile .stats .views{font-size:10px} .tile .stats svg{width:9px;height:9px} }
 /* area and km: one line each, fixed height, so every card in a row is the same height */
-.tile .tile-body>.t-small{display:block;margin-top:2px;height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tile-body>.bits{display:flex;flex-wrap:nowrap;height:16px;margin-top:2px;overflow:hidden;white-space:nowrap}
 /* the signal rings travel the whole pill: they start (or end) beyond its far edge, so no ring ever appears or stops inside it */
 @keyframes pillSignal{0%{inset:-1px}100%{inset:-90px}}
 @keyframes pillSignalIn{0%{inset:-90px}100%{inset:-1px}}
@@ -1371,7 +1357,6 @@ i.sk{display:block}
 @keyframes skIn{from{opacity:0}to{opacity:1}}
 @keyframes skSweep{from{background-position:-100vw 0}to{background-position:100vw 0}}
 @media (prefers-reduced-motion: reduce){ .sk{background-image:none;animation:skIn 1ms var(--sk-delay) both} }
-.tile.skel .sk-img{width:100%;aspect-ratio:1/1;border-radius:0}
 /* the empty and the failed block: the prototype's .group.empty (icon, one line, one action); compact inside a rail or a list */
 .empty > .lucide,.empty > svg{width:26px;height:26px;color:var(--ink3)}
 .empty .btn{margin-top:4px}
@@ -1763,28 +1748,6 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 body:has(.map-sheet.immersive) .gbar{display:none}
 /* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */
 
-/* place card v2 (owner 2026-11-30, row 102): a lifted card with a hairline edge, height by content, one achievement row only when the place has one */
-.tile{position:relative;align-self:start;box-shadow:0 1px 2px rgba(36,28,22,.08),0 6px 16px rgba(36,28,22,.09)}
-.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);pointer-events:none;z-index:2}
-[data-theme=dark] .tile{background:color-mix(in srgb,#fff 5%,var(--card));box-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.45)}
-[data-theme=dark] .tile::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.tile .tile-body,.tile.with-extra .tile-body{height:auto}
-.rail-row{align-items:flex-start}
-.tile-win{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;height:24px;margin-top:8px;padding:0 9px;border-radius:999px;background:var(--good-soft);color:var(--good);font-size:11.5px;font-weight:700;line-height:1}
-.tile-win svg{flex:none;width:13px;height:13px}
-.tile-win span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@container (max-width:150px){ .tile-win{font-size:10.5px;padding:0 7px;gap:4px} }
-/* place card v3 (owner 2026-11-30, row 148): the achievement rides ON the photo as the Open pill's twin (same glass, bottom corner,
-   a gold trophy), never a row that grows the card; every card body is one height so rails and grids line up */
-.tm-win{position:absolute;bottom:7px;left:7px;z-index:1;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 14px);height:20px;padding:0 8px 0 6px;border-radius:999px;background:rgba(20,14,10,.5);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18);color:#fff;font-size:10.5px;font-weight:750;letter-spacing:.01em;transform-origin:left center;animation:pillGrow .42s cubic-bezier(.2,.9,.25,1) both}
-[dir=rtl] .tm-win{left:auto;right:7px;transform-origin:right center}
-.tm-win svg{flex:none;width:12px;height:12px;color:#F5C451}
-.tm-win span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (prefers-reduced-motion: reduce){ .tm-win{animation:none} }
-@media (prefers-reduced-transparency: reduce){ .tm-win{background:rgba(20,14,10,.82);-webkit-backdrop-filter:none;backdrop-filter:none} }
-.tile{align-self:stretch}
-.rail-row{align-items:stretch}
-.tile{display:flex;flex-direction:column}.tile .tile-body,.tile.with-extra .tile-body,.rail-row > .tile .tile-body{height:auto;flex:1} /* equal in a row: the row's tallest card sets it */
 
 .tile:active{transform:scale(.98);transition:transform .1s ease-out}
 /* row 121: Home's live Near you, in Surprise me's card language */
@@ -1817,3 +1780,44 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 @keyframes nlIn{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion: reduce){ .nl-strip{animation:none} }
 @media (max-width:1023px){ .nl{margin:0 14px 14px;padding:12px;border-radius:22px} .nl-q{font-size:20px} }
+/* place card "Slim plate" (owner 2026-11-30, row 151): the photo fills the card, a frosted plate holds the name and the route, one fixed shape everywhere */
+.tile{position:relative;display:block;aspect-ratio:184/264;border-radius:22px;isolation:isolate;background:var(--fill);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px -12px rgba(60,30,10,.35)}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06);pointer-events:none;z-index:3}
+[data-theme=dark] .tile{box-shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px -10px rgba(0,0,0,.55)}
+[data-theme=dark] .tile::after{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10)}
+.tile-hit{position:absolute;inset:0;z-index:0;display:block}
+.tile-hit img{width:100%;height:100%;object-fit:cover;display:block;background:var(--fill)}
+.tile-chip{position:absolute;z-index:1;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:99px;font-size:10.5px;font-weight:750;line-height:1;color:#fff;pointer-events:none;
+  background:rgba(20,16,13,.48);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset}
+.tile-chip svg{flex:none;width:12px;height:12px}
+.tile-stats{top:8px;inset-inline-start:8px;gap:3px}
+.tile-stats svg:not(:first-child){margin-inline-start:4px}
+.tile .tm-count{top:8px;right:8px;left:auto;height:22px;padding:0 8px;font-size:10.5px;font-weight:750;pointer-events:none;background:rgba(20,16,13,.48);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+[dir=rtl] .tile .tm-count{right:auto;left:8px}
+.tile .tm-count.closed{background:rgba(251,246,238,.94);color:#241C16}
+.tile-dock{position:absolute;z-index:2;inset:auto 8px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.tile-ach{position:static;max-width:100%}
+.tile-ach svg{color:#F5C451}
+.tile-ach span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plate{pointer-events:auto;align-self:stretch;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;padding:8px 11px 9px;border:0;border-radius:16px;text-align:start;font:inherit;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,rgba(28,22,18,.42),rgba(20,16,13,.62));-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  box-shadow:0 0 0 .5px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.14) inset,0 8px 20px -8px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}
+.plate > *{flex:none}
+[dir=rtl] .plate b{text-align:right} /* the name keeps dir=auto (the tail is cut, not the head); a short one sits on the Arabic side */
+.plate b{display:block;font-size:14px;line-height:17px;font-weight:780;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .m{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:14px;font-weight:560;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden}
+.plate .m > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.plate .m.k{color:#fff;font-weight:700}
+.plate .m svg{flex:none;width:12px;height:12px}
+.plate .m.k svg{color:#E8692E}
+.plate .m.op{color:#7ee2a8;font-weight:700}
+.plate .m.cl{color:#ff8f8f;font-weight:700}
+.plate .s{display:flex;gap:9px;margin-top:2px;font-size:10.5px;line-height:14px;font-weight:650;color:rgba(255,255,255,.72)}
+.plate .s span{display:inline-flex;align-items:center;gap:3px}
+.plate .s svg{width:11px;height:11px}
+.plate-more{display:none;flex-direction:column;gap:3px}
+.plate.on .plate-more,.plate[data-anim] .plate-more{display:flex}
+.plate.on .c-line,.plate[data-anim] .c-line{display:none}
+.plate:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tile.skel .sk-img{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+@media (prefers-reduced-transparency: reduce){ .plate{background:rgba(20,16,13,.88);-webkit-backdrop-filter:none;backdrop-filter:none} .tile-chip,.tile .tm-count{background:rgba(20,16,13,.82);-webkit-backdrop-filter:none;backdrop-filter:none} }

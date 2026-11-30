@@ -57,7 +57,7 @@ export const ar: Copy = {
   open: {
     open: 'مفتوح', closed: 'مقفول', openNow: 'مفتوح دلوقتي', closedNow: 'مقفول دلوقتي', left: 'فاضل {dur}', opensIn: 'يفتح بعد {dur}',
     openAria: 'مفتوح دلوقتي، فتح {from}، يقفل {until}، {left}', closedAria: 'مقفول دلوقتي، يفتح {until}، {left}',
-    allDay: 'مفتوح 24 ساعة، كل يوم', allDayShort: 'مفتوح 24 ساعة', unknown: 'المواعيد مش موجودة', tellUs: 'تعرف المواعيد؟ قولنا',
+    allDay: 'مفتوح 24 ساعة، كل يوم', till: 'مفتوح لحد {t}', reopens: 'يفتح {t}', showDetails: 'اعرض التفاصيل',  allDayShort: 'مفتوح 24 ساعة', unknown: 'المواعيد مش موجودة', tellUs: 'تعرف المواعيد؟ قولنا',
   },
   place: {
     away: 'بعيد', perPerson: 'للفرد', loveHint: 'دوس مرتين عشان تحبه', shareHint: 'دوس مرتين وسيب صباعك عشان تشارك', hours: 'مواعيد العمل', closedDay: 'مقفول', amenities: 'المتاح هنا', amenitiesOf: 'المتاح في {name}',
