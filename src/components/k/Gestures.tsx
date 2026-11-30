@@ -86,7 +86,8 @@ export function Gestures() {
     document.addEventListener('contextmenu', noSelect); document.addEventListener('selectstart', noSelect); document.addEventListener('mousedown', noDblSelect);
     document.addEventListener('touchstart', noZoom, { passive: false }); document.addEventListener('click', swallow, true);
     // teach it once
-    const teach = setTimeout(() => { if (localStorage.getItem('kh.loveHint')) return; localStorage.setItem('kh.loveHint', '1'); live.current.toast(live.current.hint); }, 2500);
+    // the tip waits for a page with posts: never over the Map tab, where there is nothing to love
+    const teach = setTimeout(() => { if (localStorage.getItem('kh.loveHint') || /\/map\/?$/.test(location.pathname)) return; localStorage.setItem('kh.loveHint', '1'); live.current.toast(live.current.hint); }, 2500);
     return () => {
       document.removeEventListener('pointerup', onUp); document.removeEventListener('pointerdown', onDown); document.removeEventListener('pointermove', onMove);
       ['pointerup', 'pointercancel'].forEach((n) => document.removeEventListener(n, stopHold));
