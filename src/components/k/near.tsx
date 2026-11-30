@@ -28,6 +28,11 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => listeners.
 
 // A position kept from earlier in this tab goes to analytics too (the city viewers are in), without asking again.
 if (typeof window !== 'undefined') { const kept = read(); if (kept) setAnalyticsGeo(kept); }
+// row 123: once the person has allowed location, every later load (a refresh, a new tab, a later visit) reads it again
+// silently: the browser shows no prompt when the permission is already granted, so Near you never asks twice
+if (typeof window !== 'undefined' && !read() && navigator.permissions?.query) {
+  navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((s) => { if (s.state === 'granted') void askPosition(); }).catch(() => {});
+}
 
 export const usePosition = () => useSyncExternalStore(subscribe, read, () => null);
 /** The position right now (after askPosition resolved, before the next render). */
