@@ -107,7 +107,7 @@ function springTo(sh: El, y: number, velocity = 0) {
   sh._anim = animate(sh._pos || 0, y, { type: 'spring', bounce: 0.1, duration: 0.42, velocity, onUpdate: (v: number) => setPos(sh, v) });
 }
 
-function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry; index: number; top: boolean; head: ReactNode; body: ReactNode; foot?: ReactNode }) {
+function SheetView({ entry, index, top, alone, head, body, foot }: { entry: SheetEntry; index: number; top: boolean; alone: boolean; head: ReactNode; body: ReactNode; foot?: ReactNode }) {
   const { closeTop, removeSheet } = useK();
   const ref = useRef<El>(null);
   const first = index === 0;
@@ -129,7 +129,7 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
         a.finished.then(() => { if (sh._wa === a) { sh._wa = null; setPos(sh, 0); } }, () => { /* a drag interrupted it: halt owns the state */ });
       }
     } else { setPos(sh, sh.offsetHeight); springTo(sh, 0, 0); }
-    if (first) {
+    if (first || !document.querySelector('.scrim')) {
       let scrim = document.querySelector<HTMLElement>('.scrim');
       if (!scrim) { scrim = document.createElement('div'); scrim.className = 'scrim'; document.body.append(scrim); scrim.addEventListener('click', () => scrim && scrim.dispatchEvent(new CustomEvent('k-close-top', { bubbles: true }))); }
       if (abs) { scrim.style.top = (lockedAt ?? scrollY) + 'px'; scrim.style.height = restTop - (lockedAt ?? scrollY) + 200 + 'px'; }
@@ -158,7 +158,8 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
     if (entry.kind === 'map' && reduce()) sh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out' });
     else springTo(sh, sh.offsetHeight + 24, entry.closing > 1 ? entry.closing : 0);
     const t = setTimeout(() => removeSheet(entry.id), 420);
-    if (first) {
+    // row 155: the page and the scrim stay until the LAST open sheet leaves (a sheet closing while another one opens, City -> Area, must not take them along)
+    if (alone) {
       const app = document.getElementById('app');
       const sc = document.querySelector<HTMLElement>('.scrim');
       // the page takes input again when the scrim is gone (it blocks taps until then), not in the middle of the exit motion
@@ -168,7 +169,7 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
       else if (app) settle(app);
     }
     return () => clearTimeout(t);
-  }, [entry.closing, entry.id, first, removeSheet]);
+  }, [entry.closing, entry.id, alone, removeSheet]);
 
   // drag: grabber and head anywhere; the body pulls the sheet down only from its top
   useEffect(() => {
@@ -220,7 +221,6 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
   );
 }
 
-/** Renders the stack; the content sheet (a place, collection, listing or host on a phone) draws itself from renderSheet. */
 /** Row 153: a place opened from the Map page on desktop is Explorer's place page drawn over the Map page, which stays mounted
  *  (camera and pins untouched) underneath; Back or Escape takes it away at once and the map is there as it was. */
 function PlaceOverlay({ entry, index, slug }: { entry: SheetEntry; index: number; slug: string }) {
@@ -238,6 +238,7 @@ function PlaceOverlay({ entry, index, slug }: { entry: SheetEntry; index: number
   return <div ref={ref} className="place-over" role="dialog" aria-modal="true" style={{ zIndex: 61 + index * 2, pointerEvents: entry.closing ? 'none' : undefined }}><PlaceOver slug={slug} /></div>;
 }
 
+/** Renders the stack; the content sheet (a place, collection, listing or host on a phone) draws itself from renderSheet. */
 export function SheetHost() {
   const { closeTop, dismissAll, c, lang } = useK();
   const sheets = useKS((s) => s.sheets), content = useKS((s) => s.content);
@@ -271,12 +272,12 @@ export function SheetHost() {
   useLayoutEffect(() => { if (!sheets.length) document.documentElement.classList.remove('sheet-abs'); }, [sheets.length]);
   if (typeof document === 'undefined' || !sheets.length) return null;
   return createPortal(sheets.map((entry, index) => {
-    const top = open[open.length - 1]?.id === entry.id;
+    const top = open[open.length - 1]?.id === entry.id, alone = !open.some((x) => x.id !== entry.id);
     if (entry.kind === 'content') {
       // each content sheet draws its own place (row 83: a sheet per place, stacked); Back on any but the first, X closes them all
       const path = entry.path ?? content?.keys[content.keys.length - 1];
-      const fresh = path ? renderSheet(path, qc, lang) : { label: '', body: null };
       if (entry.over && path) return <PlaceOverlay key={entry.id} entry={entry} index={index} slug={bare(path).split('/').filter(Boolean)[2] ?? ''} />;
+      const fresh = path ? renderSheet(path, qc, lang) : { label: '', body: null };
       // row 135: the body and foot elements depend only on the address and the language; keeping the very same elements lets
       // React skip the whole place tree each time this host re-renders (a query landing, a sheet closing, a stack change)
       const ck = path + '|' + lang, kept = kept_.current.get(ck) ?? { body: fresh.body, foot: fresh.foot };
@@ -284,9 +285,9 @@ export function SheetHost() {
       const view = { ...fresh, ...kept };
       const under = sheets.slice(0, index).some((x) => x.kind === 'content');
       const head = <>{under ? <IconBtn icon="back" label={c.common.back} cls="filled" onClick={() => history.back()} /> : <span />}<IconBtn icon="x" label={c.common.close} cls="filled" onClick={() => dismissAll()} /></>;
-      return <SheetView key={entry.id} entry={{ ...entry, label: view.label }} index={index} top={top} head={head} body={view.body} foot={view.foot} />;
+      return <SheetView key={entry.id} entry={{ ...entry, label: view.label }} index={index} top={top} alone={alone} head={head} body={view.body} foot={view.foot} />;
     }
     const head = <><h2 className="t-title" dir="auto">{entry.label}</h2><IconBtn icon="x" label={c.common.close} cls="filled" onClick={() => closeTop()} /></>;
-    return <SheetView key={entry.id} entry={entry} index={index} top={top} head={head} body={entry.body} foot={entry.foot} />;
+    return <SheetView key={entry.id} entry={entry} index={index} top={top} alone={alone} head={head} body={entry.body} foot={entry.foot} />;
   }), document.body);
 }
