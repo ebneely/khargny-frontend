@@ -74,7 +74,33 @@ function pinElement(name: string, picked: boolean) {
  *  then the camera frames both ends above the card. No road (engine off): a straight dashed line, no draw. Reduced motion:
  *  the line appears whole. `null` clears it. */
 let routeRun = 0;
-const ROUTE_PAD = { top: 120, bottom: 230, left: 48, right: 48 };
+/** Row 145: the route is framed inside the free window between the REAL pieces drawn over the map at this moment: below the
+ *  search field, above the pills bar or the card (the higher one), clear of the controls stack on its side, 24 px of air from
+ *  each, and 44 px more at the top for the place's pin and its name over it. Other side 32. Read from layout (offsets, not
+ *  rects), so a card still sliding in or a bar still rising is measured where it will rest. */
+function routePad(m: MlMap) {
+  const c = m.getContainer(), host = c.closest<HTMLElement>('.map-sheet-map'), W = c.clientWidth, H = c.clientHeight;
+  const pad = { top: 120, bottom: 230, left: 48, right: 48 };
+  if (!host) return pad;
+  const q = host.parentElement?.querySelector<HTMLElement>('.map-sheet-q'), bar = host.querySelector<HTMLElement>('.map-bottom'), card = host.querySelector<HTMLElement>('.map-card:not(.out)'), ctl = host.querySelector<HTMLElement>('.map-ctl');
+  const hr = host.getBoundingClientRect();
+  if (q) pad.top = Math.max(0, q.getBoundingClientRect().bottom - hr.top) + 24 + 44;
+  const lift = card ? card.offsetHeight + 12 : 0;
+  const high = Math.min(bar ? bar.offsetTop - lift : H, card ? card.offsetTop : H);
+  pad.bottom = Math.max(0, H - high) + 24;
+  if (ctl) {
+    const r = ctl.getBoundingClientRect(), end = r.left + r.width / 2 > hr.left + W / 2 ? 'right' : 'left';
+    const other = end === 'right' ? 'left' : 'right';
+    pad[end] = (end === 'right' ? hr.right - r.left : r.right - hr.left) + 24; pad[other] = 32;
+  } else { pad.left = 32; pad.right = 32; }
+  return pad;
+}
+/** Frame a box in that window, then one extra step out so both ends sit well inside it (row 145). */
+function frame(m: MlMap, box: import('maplibre-gl').LngLatBounds, duration: number) {
+  const padding = routePad(m), cam = m.cameraForBounds(box, { padding, maxZoom: 15 });
+  if (!cam) { m.fitBounds(box, { padding, maxZoom: 15, ...motion(duration) }); return; }
+  m.easeTo({ center: cam.center, zoom: (cam.zoom ?? m.getZoom()) - 0.6, bearing: cam.bearing ?? 0, ...motion(duration) });
+}
 function drawRoute(m: MlMap, line: [number, number][] | null, straight: boolean, ml: typeof import('maplibre-gl')) {
   // the style may still be loading on a fresh map: draw once it is
   if (!m.isStyleLoaded()) { m.once('idle', () => drawRoute(m, line, straight, ml)); return; }
@@ -94,7 +120,7 @@ function drawRoute(m: MlMap, line: [number, number][] | null, straight: boolean,
   const grad = (p: number) => (p >= 0.9998 ? ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, 1, ACCENT]
     : ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, Math.max(0.0001, p), ACCENT, Math.max(0.0001, p) + 0.0001, 'rgba(217,98,42,0)']) as unknown as import('maplibre-gl').ExpressionSpecification;
   const box = line.reduce((b, c) => b.extend(c), new ml.LngLatBounds(line[0], line[0]));
-  m.fitBounds(box, { padding: ROUTE_PAD, maxZoom: 16, ...motion(700) });
+  frame(m, box, 700);
   if (straight || matchMedia("(prefers-reduced-motion: reduce)").matches) { m.setPaintProperty('route-line', 'line-gradient', undefined); return; }
   const t0 = performance.now(), dur = 800;
   const step = (now: number) => {
@@ -157,7 +183,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
           const d = (m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined)?.serialize().data as { geometry?: { coordinates?: [number, number][] } } | undefined;
           const line = d?.geometry?.coordinates;
           if (!line?.length) return false;
-          m.fitBounds(line.reduce((b, c) => b.extend(c), new maplibre.LngLatBounds(line[0], line[0])), { padding: ROUTE_PAD, maxZoom: 16, ...motion(720) });
+          frame(m, line.reduce((b, c) => b.extend(c), new maplibre.LngLatBounds(line[0], line[0])), 720);
           return true;
         },
       };
