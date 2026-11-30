@@ -62,7 +62,7 @@ export function LandingExtras({
           )}
           {categories.length > 0 && (
             <div className="mt-4">
-              <h3 className="text-sm font-medium text-muted-foreground">{ar ? 'بالتصنيف' : 'By category'}</h3>
+              <h3 className="text-sm font-medium text-muted-foreground">{ar ? 'بالنشاط' : 'By activity'}</h3>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {categories.map((item) => (
                   <li key={item.slug}>

@@ -20,7 +20,7 @@ export const en = {
   intents: { eat: 'Eat', coffee: 'Coffee', fun: 'Have fun', history: 'History', stay: 'Stay', shop: 'Shop', outdoors: 'Outdoors' },
   moments: { morningCoffee: 'Morning coffee', lunch: 'Lunch', goldenHour: 'Golden hour outside', dinner: 'Dinner', lateNight: 'Late night' },
   location: {
-    aria: 'Where', allEgypt: 'All Egypt', area: 'Area', allAreas: 'All areas', category: 'Category', mood: 'Mood', allMoods: 'Any mood', filters: 'Filters', reset: 'Clear location and filters', resetBtn: 'Reset',
+    aria: 'Where', allEgypt: 'All Egypt', area: 'Area', allAreas: 'All areas', category: 'Activity', mood: 'Mood', allMoods: 'Any mood', filters: 'Filters', reset: 'Clear location and filters', resetBtn: 'Reset',
     citySheet: 'City', areaSheet: 'Area in {city}', cityPicked: '{city}. Pick an area to narrow it', cleared: 'Cleared. Showing all of Egypt', egypt: 'Egypt',
   },
   sidebar: { shortcuts: 'Shortcuts', collections: 'Collections', privacy: 'Privacy policy', getTheApp: 'Get the app', contact: 'Contact', follow: 'Follow us' },
@@ -33,7 +33,7 @@ export const en = {
   home: {
     takeMe: {
       aria: 'Take me out', question: '5argny!… where?', timeNow: 'Time now', cantPick: "Can't pick?", surprise: 'Surprise me', surpriseLoading: 'Rolling…', rightNow: 'Right now',
-      leadOpen: '{n} open now in {place}', leadPlaces: '{n} places in {place}', all: 'All', kinds: '{n} kinds', yourPick: 'Your pick', shuffleAgain: 'Surprise me again',
+      leadOpen: '{n} open now in {place}', leadPlaces: '{n} places in {place}', all: 'All', kinds: '{n} activities', yourPick: 'Your pick', shuffleAgain: 'Surprise me again',
       none: 'Nothing fits right now. Try another area or mood.', everythingSheet: 'Everything to do',
     },
     nearYou: 'Near you', nearestFirst: 'Nearest first', nearestFirstIn: 'Nearest first in {place}', nearAsk: 'Use my location', nearAskBody: 'See the places closest to you, and how far each one is.',
@@ -90,7 +90,7 @@ export const en = {
     sort: { popular: 'Popular', near: 'Nearest', rising: 'Rising' }, map: 'Map', list: 'List',
     mapCtl: { locate: 'Show where I am', zoomIn: 'Zoom in', zoomOut: 'Zoom out', north: 'Point north' },
   },
-  filters: { title: 'Filters', sort: 'Open now', when: 'When', category: 'Category', moods: 'Moods', categories: 'Categories', price: 'Price per person', mustHave: 'Must have', all: 'Show all {n}', fewer: 'Show fewer', clear: 'Clear', show: 'Show {n} places', showPlaces: 'Show places', seeAllCats: 'See all categories', allCats: 'All categories', findCat: 'Find a category', noCat: 'No category called “{q}”' },
+  filters: { title: 'Filters', sort: 'Open now', when: 'When', category: 'Activity', moods: 'Moods', categories: 'Activities', price: 'Price per person', mustHave: 'Must have', all: 'Show all {n}', fewer: 'Show fewer', clear: 'Clear', show: 'Show {n} places', showPlaces: 'Show places', seeAllCats: 'See all activities', allCats: 'All activities', findCat: 'Find an activity', noCat: 'No activity called “{q}”' },
   market: {
     title: 'Marketplace', all: 'All', verifiedOnly: 'Verified only', verified: 'Verified', notVerified: 'Not verified', trips: '{n} trips', seatsLeft: '{n} seats left',
     perPerson: 'per person', hostKinds: { guide: 'Guide', individual: 'Individual', office: 'Travel Manager' },
@@ -104,7 +104,7 @@ export const en = {
     noTrips: 'No trips here yet', noTripsBody: 'Trip owners add them from their portal.', noMatch: 'No trips match these choices', noMatchBody: 'Try fewer filters, or clear them all.', clearAll: 'Clear filters',
     search: { placeholder: 'Search trips', upcoming: 'Upcoming trips', seeAll: 'See all trips for “{q}”', nothing: 'No trips for “{q}” yet' },
     bar: {
-      aria: 'Find a trip', where: 'Where', anywhere: 'Anywhere', whereSheet: 'Where to?', category: 'Category', allCats: 'All', filters: 'Filters', reset: 'Reset', show: 'Show {n} trips', showOne: 'Show 1 trip', showTrips: 'Show trips',
+      aria: 'Find a trip', where: 'Where', anywhere: 'Anywhere', whereSheet: 'Where to?', category: 'Activity', allCats: 'All', filters: 'Filters', reset: 'Reset', show: 'Show {n} trips', showOne: 'Show 1 trip', showTrips: 'Show trips',
       price: 'Price per person (EGP)', under: 'Under {n}', range: '{a}–{b}', over: '{n}+', when: 'When', weekend: 'This weekend', week: 'Next 7 days', month: 'This month',
       length: 'Length', dayTrip: 'Day trip', multiDay: 'Multi-day', seats: 'Seats left', seatsOn: 'Only trips with a free seat', type: 'Type', trip: 'Trip', event: 'Event',
       cats: { day_trip: 'Day trips', desert_safari: 'Desert & safari', sea_diving: 'Sea & diving', nile: 'Nile', history: 'History tours', camping: 'Camping', adventure: 'Adventure', food: 'Food' },
@@ -122,6 +122,17 @@ export const en = {
     savedToast: 'Collection saved. Find it in Saved', removedToast: 'Removed from Saved', publicToast: 'Public. Anyone with the link can see it', privateToast: 'Private. Only you can see it',
     shareSheet: 'Share this collection', sharePrivate: '{title} is private. Make it public so anyone with the link can open it. You can make it private again any time.',
     makePublicShare: 'Make public and share', addedTo: 'Added to {title}', removedFrom: 'Removed from {title}',
+  },
+  onboarding: {
+    skip: 'Skip', back: 'Back', next: 'Next', allow: 'Allow location', notNow: 'Not now', page: 'Page {n} of {total}', replay: 'Show the intro again',
+    collection: 'Sunset spots',
+    pages: [
+      { title: 'Where to go, right now', body: "See what's open around you this minute, with real hours and how far each place is." },
+      { title: 'Go by your mood', body: 'Eat, coffee, an outing, history or a place to stay. One tap and you only see what fits.' },
+      { title: "Can't decide? 5argny!", body: 'Tap 5argny! and head straight there, or let Surprise me pick a place for you.' },
+      { title: 'Keep the good ones', body: 'Love a place to save it, and gather your favourites into collections you can share.' },
+      { title: "See what's near you", body: "Allow your location to see what's open near you, and real distances. Take me out starts from your own city. We send only an approximate area, never your exact position." },
+    ],
   },
   settings: {
     title: 'Account', preferences: 'Preferences', appearance: 'Appearance', light: 'Light', dark: 'Dark', auto: 'Auto', language: 'Language', english: 'English', arabic: 'العربية',
@@ -144,7 +155,7 @@ export const en = {
   },
   correction: {
     title: 'Suggest a correction', whatsWrong: "What's not right?", rightAnswer: 'The right answer',
-    issues: { hours: 'Opening hours', location: 'Location', phone: 'Phone number', closed: 'Closed for good', photos: 'Photos', prices: 'Prices or menu', name: 'Name or category', other: 'Something else' },
+    issues: { hours: 'Opening hours', location: 'Location', phone: 'Phone number', closed: 'Closed for good', photos: 'Photos', prices: 'Prices or menu', name: 'Name or activity', other: 'Something else' },
     fields: {
       hours: { label: 'The right hours', placeholder: 'For example: every day 10 am to 1 am, Friday from 1 pm' },
       location: { label: 'Where it really is', placeholder: 'Paste a Google Maps link or write the address' },
@@ -152,7 +163,7 @@ export const en = {
       closed: { label: 'Since when?', recent: 'Recently', months: 'Months ago', unsure: 'Not sure' },
       photos: { label: "What's wrong with the photos?", placeholder: 'Old, wrong place, not the real view…' },
       prices: { label: 'The right prices', placeholder: 'Item and price, one per line' },
-      name: { label: 'The right name or category', placeholder: "Write it as it's known" },
+      name: { label: 'The right name or activity', placeholder: "Write it as it's known" },
       other: { label: "Tell us what's wrong", placeholder: 'A sentence is enough' },
     },
     howKnow: 'How do you know?', visit: 'I was there', staff: 'I work there', online: 'Online', proof: 'Add a photo as proof', pickPhoto: 'Pick a photo',

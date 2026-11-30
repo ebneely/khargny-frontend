@@ -235,7 +235,7 @@ export function landingIntro(facts: LandingFacts, locale: Locale): string {
       );
     if (!facts.category && topCategories.length)
       sentences.push(
-        `أكبر التصنيفات هنا ${list(topCategories.map((item) => `${item.name} (${item.count})`))}، ومعاهم مطاعم وكافيهات وأماكن تانية.`,
+        `أكبر الأنشطة هنا ${list(topCategories.map((item) => `${item.name} (${item.count})`))}، ومعاهم مطاعم وكافيهات وأماكن تانية.`,
       );
     if (facts.category && topCategories.length)
       sentences.push(
@@ -253,15 +253,15 @@ export function landingIntro(facts: LandingFacts, locale: Locale): string {
       );
     else if (facts.type === 'city-category')
       sentences.push(
-        `لو عايز تضيّق البحث أكتر، روابط المناطق تحت بتوديك لنفس التصنيف في حي واحد بس.`,
+        `لو عايز تضيّق البحث أكتر، روابط المناطق تحت بتوديك لنفس النشاط في حي واحد بس.`,
       );
     else if (facts.type === 'category')
       sentences.push(
-        `روابط المناطق تحت بتوديك لنفس النوع في منطقة واحدة، بدل ما تلف مصر كلها.`,
+        `روابط المناطق تحت بتوديك لنفس النشاط في منطقة واحدة، بدل ما تلف مصر كلها.`,
       );
     else
       sentences.push(
-        `روابط المناطق والتصنيفات تحت بتوديك على طول لنفس نوع القايمة في حتة أضيق.`,
+        `روابط المناطق والأنشطة تحت بتوديك على طول لنفس نوع القايمة في حتة أضيق.`,
       );
   } else {
     const thing = category ? category.toLowerCase() : 'place';
@@ -306,7 +306,7 @@ export function landingIntro(facts: LandingFacts, locale: Locale): string {
       );
     else
       sentences.push(
-        `The area and category links below go straight to the same kind of list, one step narrower.`,
+        `The area and activity links below go straight to the same kind of list, one step narrower.`,
       );
   }
 
@@ -370,8 +370,8 @@ export function landingFaq(facts: LandingFacts, locale: Locale): LandingFaq[] {
     items.push(
       ar
         ? {
-            question: `إيه أكتر الأنواع الموجودة في ${place}؟`,
-            answer: `أكتر الأنواع ${list(categories.map((item) => `${item.nameAr} (${item.count})`))}.`,
+            question: `إيه أكتر الأنشطة الموجودة في ${place}؟`,
+            answer: `أكتر الأنشطة ${list(categories.map((item) => `${item.nameAr} (${item.count})`))}.`,
           }
         : {
             question: `What kinds of places are most common in ${place}?`,

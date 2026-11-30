@@ -21,7 +21,7 @@ export const ar: Copy = {
   intents: { eat: 'أكل', coffee: 'قهوة', fun: 'خروجة', history: 'تاريخ', stay: 'إقامة', shop: 'تسوق', outdoors: 'في الهوا' },
   moments: { morningCoffee: 'قهوة الصبح', lunch: 'غدا', goldenHour: 'قبل المغرب', dinner: 'عشا', lateNight: 'سهرة' },
   location: {
-    aria: 'فين', allEgypt: 'مصر كلها', area: 'المنطقة', allAreas: 'كل المناطق', category: 'النوع', mood: 'المزاج', allMoods: 'أي مزاج', filters: 'فلاتر', reset: 'امسح المكان والفلاتر', resetBtn: 'امسح',
+    aria: 'فين', allEgypt: 'مصر كلها', area: 'المنطقة', allAreas: 'كل المناطق', category: 'النشاط', mood: 'المزاج', allMoods: 'أي مزاج', filters: 'فلاتر', reset: 'امسح المكان والفلاتر', resetBtn: 'امسح',
     citySheet: 'المحافظة', areaSheet: 'منطقة في {city}', cityPicked: '{city}. اختار منطقة عشان تضيق البحث', cleared: 'اتمسح. بنعرض مصر كلها', egypt: 'مصر',
   },
   sidebar: { shortcuts: 'عايز تعمل إيه؟', collections: 'القوايم', privacy: 'سياسة الخصوصية', getTheApp: 'نزّل التطبيق', contact: 'تواصل معانا', follow: 'تابعنا' },
@@ -34,7 +34,7 @@ export const ar: Copy = {
   home: {
     takeMe: {
       aria: 'خرجني', question: 'خرجني فين؟', timeNow: 'الساعة دلوقتي', cantPick: 'محتار؟', surprise: 'فاجئني', surpriseLoading: 'بنجهز…', rightNow: 'دلوقتي',
-      leadOpen: '{n} مفتوح دلوقتي في {place}', leadPlaces: '{n} مكان في {place}', all: 'الكل', kinds: '{n} نوع', yourPick: 'اختيارك', shuffleAgain: 'فاجئني تاني',
+      leadOpen: '{n} مفتوح دلوقتي في {place}', leadPlaces: '{n} مكان في {place}', all: 'الكل', kinds: '{n} نشاط', yourPick: 'اختيارك', shuffleAgain: 'فاجئني تاني',
       none: 'مفيش حاجة مناسبة دلوقتي. جرّب منطقة أو مزاج تاني.', everythingSheet: 'كل حاجة تتعمل',
     },
     nearYou: 'قريب منك', nearestFirst: 'الأقرب الأول', nearestFirstIn: 'الأقرب الأول في {place}', nearAsk: 'استخدم مكاني', nearAskBody: 'شوف أقرب الأماكن ليك، وكل مكان على بعد قد إيه.',
@@ -91,7 +91,7 @@ export const ar: Copy = {
     sort: { popular: 'الأشهر', near: 'الأقرب', rising: 'صاعد' }, map: 'خريطة', list: 'قايمة',
     mapCtl: { locate: 'وريني أنا فين', zoomIn: 'قرّب', zoomOut: 'بعّد', north: 'الشمال لفوق' },
   },
-  filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'النوع', moods: 'المزاج', categories: 'الأنواع', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الأنواع', allCats: 'كل الأنواع', findCat: 'دوّر على نوع', noCat: 'مفيش نوع اسمه “{q}”' },
+  filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'النشاط', moods: 'المزاج', categories: 'الأنشطة', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الأنشطة', allCats: 'كل الأنشطة', findCat: 'دوّر على نشاط', noCat: 'مفيش نشاط اسمه “{q}”' },
   market: {
     title: 'السوق', all: 'الكل', verifiedOnly: 'الموثّقين بس', verified: 'موثّق', notVerified: 'مش موثّق', trips: '{n} رحلة', seatsLeft: 'فاضل {n} مكان',
     perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'مدير رحلات' },
@@ -105,7 +105,7 @@ export const ar: Copy = {
     noTrips: 'لسه مفيش رحلات هنا', noTripsBody: 'أصحاب الرحلات بيضيفوها من بوابتهم.', noMatch: 'مفيش رحلات بالاختيارات دي', noMatchBody: 'جرب فلاتر أقل، أو امسحها كلها.', clearAll: 'امسح الفلاتر',
     search: { placeholder: 'ابحث عن رحلة', upcoming: 'رحلات جاية', seeAll: 'كل الرحلات عن “{q}”', nothing: 'لسه مفيش رحلات عن “{q}”' },
     bar: {
-      aria: 'دور على رحلة', where: 'فين', anywhere: 'أي مكان', whereSheet: 'رايح فين؟', category: 'التصنيف', allCats: 'الكل', filters: 'فلاتر', reset: 'امسح', show: 'اعرض {n} رحلة', showOne: 'اعرض رحلة واحدة', showTrips: 'اعرض الرحلات',
+      aria: 'دور على رحلة', where: 'فين', anywhere: 'أي مكان', whereSheet: 'رايح فين؟', category: 'النشاط', allCats: 'الكل', filters: 'فلاتر', reset: 'امسح', show: 'اعرض {n} رحلة', showOne: 'اعرض رحلة واحدة', showTrips: 'اعرض الرحلات',
       price: 'السعر للفرد (جنيه)', under: 'أقل من {n}', range: '{a}–{b}', over: '{n}+', when: 'إمتى', weekend: 'الويك إند ده', week: 'الـ 7 أيام الجاية', month: 'الشهر ده',
       length: 'المدة', dayTrip: 'رحلة يوم', multiDay: 'أكتر من يوم', seats: 'الأماكن الفاضية', seatsOn: 'الرحلات اللي فيها مكان فاضي بس', type: 'نوع العرض', trip: 'رحلة', event: 'فعالية',
       cats: { day_trip: 'رحلات يوم واحد', desert_safari: 'صحراء وسفاري', sea_diving: 'بحر وغطس', nile: 'النيل', history: 'جولات تاريخية', camping: 'تخييم', adventure: 'مغامرة', food: 'أكل' },
@@ -123,6 +123,17 @@ export const ar: Copy = {
     savedToast: 'القايمة اتحفظت. هتلاقيها في المحفوظ', removedToast: 'اتشالت من المحفوظ', publicToast: 'عامة. أي حد معاه اللينك يقدر يشوفها', privateToast: 'خاصة. إنت بس اللي تقدر تشوفها',
     shareSheet: 'شارك القايمة دي', sharePrivate: '{title} خاصة. خليها عامة عشان أي حد معاه اللينك يقدر يفتحها. وتقدر ترجعها خاصة في أي وقت.',
     makePublicShare: 'خليها عامة وشاركها', addedTo: 'اتضاف لـ {title}', removedFrom: 'اتشال من {title}',
+  },
+  onboarding: {
+    skip: 'تخطي', back: 'رجوع', next: 'التالي', allow: 'اسمح بالموقع', notNow: 'مش دلوقتي', page: 'صفحة {n} من {total}', replay: 'اعرض المقدمة تاني',
+    collection: 'أماكن الغروب',
+    pages: [
+      { title: 'تخرج فين دلوقتي؟', body: 'شوف إيه اللي فاتح حواليك دلوقتي، بمواعيده الحقيقية وبعد كل مكان عنك.' },
+      { title: 'على حسب مزاجك', body: 'أكل، قهوة، خروجة، تاريخ أو مكان تقعد فيه. دوسة واحدة وتشوف اللي يناسبك بس.' },
+      { title: 'محتار؟ خرجني!', body: 'دوس خرجني! وروح على طول، أو خلي فاجئني يختارلك مكان.' },
+      { title: 'احفظ الحلو', body: 'حب المكان عشان تحفظه، واجمع الأماكن اللي بتحبها في مجموعات تشاركها.' },
+      { title: 'شوف القريب منك', body: 'اسمح بموقعك عشان تشوف اللي فاتح قريب منك والمسافات الحقيقية، وخرجني يبدأ من مدينتك. بنبعت منطقة تقريبية بس، مش موقعك بالظبط أبدًا.' },
+    ],
   },
   settings: {
     title: 'حسابي', preferences: 'التفضيلات', appearance: 'الشكل', light: 'فاتح', dark: 'غامق', auto: 'تلقائي', language: 'اللغة', english: 'English', arabic: 'العربية',
@@ -144,7 +155,7 @@ export const ar: Copy = {
   },
   correction: {
     title: 'اقترح تصحيح', whatsWrong: 'إيه اللي مش مظبوط؟', rightAnswer: 'الصح',
-    issues: { hours: 'مواعيد العمل', location: 'المكان', phone: 'رقم التليفون', closed: 'قفل خلاص', photos: 'الصور', prices: 'الأسعار أو المنيو', name: 'الاسم أو النوع', other: 'حاجة تانية' },
+    issues: { hours: 'مواعيد العمل', location: 'المكان', phone: 'رقم التليفون', closed: 'قفل خلاص', photos: 'الصور', prices: 'الأسعار أو المنيو', name: 'الاسم أو النشاط', other: 'حاجة تانية' },
     fields: {
       hours: { label: 'المواعيد الصح', placeholder: 'مثلا: كل يوم من 10 ص لـ 1 بالليل، والجمعة من 1 الضهر' },
       location: { label: 'هو فين بالظبط', placeholder: 'حط لينك Google Maps أو اكتب العنوان' },
@@ -152,7 +163,7 @@ export const ar: Copy = {
       closed: { label: 'من إمتى؟', recent: 'من قريب', months: 'من شهور', unsure: 'مش متأكد' },
       photos: { label: 'إيه المشكلة في الصور؟', placeholder: 'قديمة، مكان تاني، مش شكله الحقيقي…' },
       prices: { label: 'الأسعار الصح', placeholder: 'الصنف وسعره، كل واحد في سطر' },
-      name: { label: 'الاسم أو النوع الصح', placeholder: 'اكتبه زي ما الناس بتعرفه' },
+      name: { label: 'الاسم أو النشاط الصح', placeholder: 'اكتبه زي ما الناس بتعرفه' },
       other: { label: 'قولنا إيه الغلط', placeholder: 'جملة واحدة كفاية' },
     },
     howKnow: 'عرفت منين؟', visit: 'كنت هناك', staff: 'بشتغل هناك', online: 'من النت', proof: 'ضيف صورة كدليل', pickPhoto: 'اختار صورة',

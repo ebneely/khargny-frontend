@@ -103,7 +103,7 @@ export function buildLlmsTxt(input: LlmsInput): string {
     '',
     '## What this site is',
     '',
-    `5argny lists ${totalPlaces} real places to go out in Egypt, one page each in both languages. Every place page carries its name in Arabic and English, what it is (category), its area and city, address, phone, opening hours, price band and photos. Searches can be filtered by city, area, category, price, amenities and opening time. This file is generated from the same public place data the pages are built from.`,
+    `5argny lists ${totalPlaces} real places to go out in Egypt, one page each in both languages. Every place page carries its name in Arabic and English, what it is (activity), its area and city, address, phone, opening hours, price band and photos. Searches can be filtered by city, area, category, price, amenities and opening time. This file is generated from the same public place data the pages are built from.`,
     '',
     '## Cities',
     '',
@@ -111,16 +111,16 @@ export function buildLlmsTxt(input: LlmsInput): string {
       ? cities.filter((city) => city.places > 0).map((city) => `- ${city.nameEn || city.name} (${city.name}) — ${placeCount(city.places)}`)
       : ['- No cities are listed right now.']),
     '',
-    '## Categories',
+    '## Activities',
     '',
     ...(categories.length
       ? categories.map((category) => `- ${category.nameEn || category.nameAr} (${category.nameAr}) — ${placeCount(category.places)}`)
-      : ['- No categories are listed right now.']),
+      : ['- No activities are listed right now.']),
     '',
     '## Main pages',
     '',
     `- [Home](${siteUrl}${pathIn('/', 'en')}): the front door, in English and Arabic`,
-    `- [Explore](${siteUrl}${pathIn('/explorer', 'en')}): browse every place, filter by city and category`,
+    `- [Explore](${siteUrl}${pathIn('/explorer', 'en')}): browse every place, filter by city and activity`,
     `- [Trips](${siteUrl}${pathIn('/trips', 'en')}): trips and experiences on the site`,
     `- [Marketplace](${siteUrl}${pathIn('/marketplace', 'en')}): the marketplace`,
     `- [Contact](${siteUrl}${pathIn('/contact', 'en')}): how to reach 5argny`,
