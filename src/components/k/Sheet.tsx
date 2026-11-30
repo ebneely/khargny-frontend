@@ -226,6 +226,8 @@ export function SheetHost() {
   const qc = useQueryClient();
   // the content sheet's label is the name its query brings, so redraw when a query lands
   const [, redraw] = useReducer((x: number) => x + 1, 0);
+  const kept_ = useRef(new Map<string, { body: ReactNode; foot?: ReactNode }>());
+  useEffect(() => { if (!sheets.length) kept_.current.clear(); }, [sheets.length]);
   const hasContent = sheets.some((x) => x.kind === 'content');
   useEffect(() => (hasContent ? qc.getQueryCache().subscribe((e) => { if (e.type === 'updated' && e.action.type === 'success') redraw(); }) : undefined), [qc, hasContent]);
   useEffect(() => { const f = () => closeTop(); document.addEventListener('k-close-top', f); return () => document.removeEventListener('k-close-top', f); }, [closeTop]);
@@ -255,7 +257,12 @@ export function SheetHost() {
     if (entry.kind === 'content') {
       // each content sheet draws its own place (row 83: a sheet per place, stacked); Back on any but the first, X closes them all
       const path = entry.path ?? content?.keys[content.keys.length - 1];
-      const view = path ? renderSheet(path, qc, lang) : { label: '', body: null };
+      const fresh = path ? renderSheet(path, qc, lang) : { label: '', body: null };
+      // row 135: the body and foot elements depend only on the address and the language; keeping the very same elements lets
+      // React skip the whole place tree each time this host re-renders (a query landing, a sheet closing, a stack change)
+      const ck = path + '|' + lang, kept = kept_.current.get(ck) ?? { body: fresh.body, foot: fresh.foot };
+      kept_.current.set(ck, kept);
+      const view = { ...fresh, ...kept };
       const under = sheets.slice(0, index).some((x) => x.kind === 'content');
       const head = <>{under ? <IconBtn icon="back" label={c.common.back} cls="filled" onClick={() => history.back()} /> : <span />}<IconBtn icon="x" label={c.common.close} cls="filled" onClick={() => dismissAll()} /></>;
       return <SheetView key={entry.id} entry={{ ...entry, label: view.label }} index={index} top={top} head={head} body={view.body} foot={view.foot} />;

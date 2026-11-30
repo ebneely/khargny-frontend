@@ -35,6 +35,10 @@ const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) /
 /** Every camera move is a short spring; under reduced motion it is a cut. */
 const motion = (duration: number) => ({ duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration, easing: spring });
 
+/** row 135: tearing a GL map down (context, workers, sources) is one 100 to 200 ms task; it runs after the next frame has drawn,
+ *  so a closing sheet or a tab change is never held by it. */
+const later = (m: MlMap | null) => { if (m) requestAnimationFrame(() => setTimeout(() => m.remove(), 0)); };
+
 /** A circle of `metres` around a point, as a GeoJSON polygon (it keeps its size on the ground at every zoom). */
 function circle({ lat, lng }: LatLng, metres: number) {
   const n = 64, r = 6371000, d = metres / r, points: [number, number][] = [];
@@ -194,7 +198,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       const far = () => box.current?.classList.toggle('far', m.getZoom() < 13);
       m.on('zoomend', far); m.once('load', far);
     })();
-    return () => { alive = false; markers.current.clear(); dot.current = null; map.current?.remove(); map.current = null; };
+    return () => { alive = false; markers.current.clear(); dot.current = null; later(map.current); map.current = null; };
   }, [lang, api]);
 
   // Pins: add, move and drop markers by id (no re-animation for the ones already on screen).
@@ -276,8 +280,12 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
   useEffect(() => {
     let alive = true;
     let own: MlMap | null = null;
+    // row 135: building a GL map is the heaviest thing a place sheet mounts; it waits for the sheet's slide (0.42 s) to end
+    // so the spring runs on a quiet main thread (the box is a still skeleton until then)
+    const wait = new Promise<void>((r) => setTimeout(r, 480));
     (async () => {
       const maplibre = await import('maplibre-gl');
+      await wait;
       if (!alive || !box.current) return;
       maplibre.setWorkerUrl(WORKER_URL);
       if (lang === 'ar') shapeArabic(maplibre);
@@ -293,7 +301,7 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
       new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(m);
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
     })();
-    return () => { alive = false; own?.remove(); mapRef.current = null; };
+    return () => { alive = false; later(own); mapRef.current = null; };
   }, [lat, lng, lang, name]);
   // row 101 (owner): + / − on the still map, so the place can be seen closer or wider without opening the map; the
   // zoom stays on the place (the map does not pan), between 10 and 18
