@@ -1556,6 +1556,9 @@ html.off-layer #app{will-change:auto!important}
 .place-map-zoom button{width:36px;height:36px}
 .place-map-zoom .lucide{width:18px;height:18px}
 .map-pin.on .pin-name{opacity:1;background:var(--accent);color:#fff}
+/* row 132: with a place picked, every other pin and its name steps back; only the picked dot and name stay fully clear */
+.has-card .map-pin:not(.on){opacity:.32;transition:opacity .25s ease-out}
+.has-card .map-pin:not(.on):hover{opacity:.7}
 [data-theme=dark] .map-pin .pin-name{background:rgba(30,24,20,.86);color:#f4ece4}
 /* on the dot, not the marker: MapLibre writes its own inline opacity on the marker element */
 .map-pin i{transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .25s ease-out}
