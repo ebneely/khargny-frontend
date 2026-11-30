@@ -60,7 +60,7 @@ export const ar: Copy = {
   },
   place: {
     away: 'بعيد', perPerson: 'للفرد', loveHint: 'دوس مرتين عشان تحبه', shareHint: 'دوس مرتين وسيب صباعك عشان تشارك', hours: 'مواعيد العمل', closedDay: 'مقفول', amenities: 'المتاح هنا', amenitiesOf: 'المتاح في {name}',
-    contact: 'أكتر عن المكان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ العنوان',
+    contact: 'أكتر عن المكان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ: الصقه في أوبر أو ديدي أو إن درايڤ',
     similar: 'أماكن شبهه', events: 'الفعاليات', free: 'مجانًا', book: 'احجز', callToBook: 'اتصل للحجز', allEvents: 'كل الفعاليات ({n})',
     services: 'خدمات {name}', call: 'اتصال', callNow: 'اتصل دلوقتي', calling: 'بنتصل…',
     promoted: 'إعلان: المكان ده بيدفع عشان يظهر أكتر.', promotedMore: 'إعلان: المكان ده بيدفع عشان يظهر أكتر. ولازم برضه يكون مناسب للي بتدور عليه.',
