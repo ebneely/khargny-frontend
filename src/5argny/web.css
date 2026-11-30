@@ -1608,13 +1608,6 @@ html.off-layer #app{will-change:auto!important}
 .map-page .map-sheet-q{inset-inline:12px;max-width:none}
 .map-page .map-sheet-map{--edge:calc(max(12px,env(safe-area-inset-bottom)) + 78px)}
 body:has(.map-page){overflow:hidden}
-/* row 130 (iPhone Safari): the map draws under Safari's floating bottom bar (100lvh), and everything at the bottom of the map
-   (choices bar, card, credit) rises by that bar's height (100lvh - 100dvh, 0 when the bar is collapsed or absent) so nothing collides;
-   the page can scroll a few px, so a swipe on the top area lets Safari collapse its bar (no code can collapse it) */
-@media (max-width:1023px){
-  .map-page{bottom:auto;height:100lvh}
-  .map-page .map-sheet-map{--edge:calc(max(12px,env(safe-area-inset-bottom)) + 78px + (100lvh - 100dvh))}
-  body:has(.map-page){overflow:auto;min-height:calc(100lvh + 4px)}
 }
 
 /* row 126: the page-change animation leaves a transform on main.page, which would make the fixed map page fixed to main (scrolled up out of view) */
