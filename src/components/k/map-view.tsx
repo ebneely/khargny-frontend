@@ -105,6 +105,19 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     noteTimer.current = setTimeout(() => setNote(null), 5000);
   };
   const m = c.explore.mapCtl;
+  // row 127: an immersive map: the whole screen (the real Fullscreen API where the browser has it for an element, a
+  // fixed full-window layer where it does not, e.g. iPhone Safari), every 5argny piece still on it; Esc or the button leaves
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const host = wrap.current?.closest('.map-sheet') as HTMLElement | null; if (!host) return;
+    host.classList.toggle('immersive', full);
+    if (full && host.requestFullscreen && !document.fullscreenElement) host.requestFullscreen().catch(() => {});
+    if (!full && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    const onFs = () => { if (!document.fullscreenElement) setFull(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
+    document.addEventListener('fullscreenchange', onFs); if (full) addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('fullscreenchange', onFs); removeEventListener('keydown', onKey); };
+  }, [full]);
   const wrap = useRef<HTMLDivElement>(null);
   const ro = useRef<ResizeObserver | null>(null);
   const cardRef = useCallback((el: HTMLDivElement | null) => {
@@ -129,6 +142,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
         <button className="map-locate press" aria-label={m.locate} aria-busy={locating} data-act="map-locate" onClick={() => void locate()}><L n="navigation" /></button>
         <button className="press" aria-label={m.zoomIn} data-act="map-zoom-in" onClick={() => api.current?.zoomBy(1)}><L n="plus" /></button>
         <button className="press" aria-label={m.zoomOut} data-act="map-zoom-out" onClick={() => api.current?.zoomBy(-1)}><L n="minus" /></button>
+        <button className="press" aria-label={full ? m.exitFull : m.full} aria-pressed={full} data-act="map-full" onClick={() => { haptic(); setFull((f) => !f); }}><L n={full ? 'minimize-2' : 'maximize-2'} /></button>
       </div>
       {card ? (
         <div ref={cardRef} className={`map-card card${picked ? '' : ' out'}`}>

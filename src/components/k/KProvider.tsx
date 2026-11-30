@@ -151,9 +151,9 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
       else { setContent({ ...cur, keys: [...cur.keys, path], dir: 1 }); setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]); }
     }
   }, [keepContent]);
-  const go = useCallback((href: string) => {
+  const go = useCallback((href: string, sheetOnDesk = false) => {
     const url = new URL(href, location.href);
-    if (!desk() && isSheetPath(url.pathname)) {
+    if ((sheetOnDesk || !desk()) && isSheetPath(url.pathname)) {
       const at = contentRef.current?.keys.indexOf(url.pathname) ?? -1, depth = contentRef.current?.keys.length ?? 0;
       if (at >= 0 && at < depth - 1) { history.go(-(depth - 1 - at)); return; } // already in the stack: step back to it, no new step
       if (url.pathname !== location.pathname) { history.pushState({ ...history.state, kSheet: true }, '', url.pathname + url.search); openContent(url.pathname); }
@@ -165,11 +165,14 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
   // phone: a place opened from inside the site is a sheet over the page it came from (the URL still changes)
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || desk()) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null; if (!a || a.target) return;
       if (a.closest('[data-in-map]')) return; // row 94: the map's own suggestions act inside the map
+      // row 129: a place opened from the map is a sheet over it at every width, so X / back returns to the map as it was
+      const inMap = !!a.closest('.map-sheet');
+      if (desk() && !inMap) return;
       const url = new URL(a.href, location.href); if (url.origin !== location.origin || !isSheetPath(url.pathname)) return;
-      e.preventDefault(); go(url.href);
+      e.preventDefault(); go(url.href, inMap);
     };
     const onPop = () => {
       const cur = contentRef.current; if (!cur) return;

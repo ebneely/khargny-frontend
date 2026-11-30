@@ -1605,9 +1605,12 @@ html.off-layer #app{will-change:auto!important}
 .map-page .map-sheet-q{inset-inline:12px;max-width:none}
 .map-page .map-sheet-map{--edge:calc(max(12px,env(safe-area-inset-bottom)) + 78px)}
 body:has(.map-page){overflow:hidden}
+/* row 126: the page-change animation leaves a transform on main.page, which would make the fixed map page fixed to main (scrolled up out of view) */
+body:has(.map-page) main.page{transform:none!important;animation:none!important}
 body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-page) .locbar-space{display:none}
 @media (min-width:1024px){
-  .map-page{position:sticky;top:16px;inset:auto;height:calc(100dvh - 32px);border-radius:22px;overflow:hidden}
+  /* row 126: pinned to the window, never scrolled up and out: the wide layout's content column (max 1240 centred, 24 padding, 240 rail, 32 gap) */
+  .map-page{position:fixed;top:16px;bottom:16px;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 296px);inset-inline-end:calc(max(0px,(100vw - 1240px) / 2) + 24px);height:auto;border-radius:22px;overflow:hidden}
   .map-page .map-sheet-map{--edge:12px}
 }
 .map-sheet-q input{font-weight:600}
@@ -1735,3 +1738,10 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 .tm-count.tm-shut{background:#C2412D;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 .tm-label,.tm-count{z-index:2}
 .chip .chip-shut{font-style:normal;font-size:10.5px;font-weight:750;line-height:1;padding:3px 7px;border-radius:999px;background:#C2412D;color:#fff;margin-inline-start:2px}
+/* row 127: the immersive map fills the whole window (or the real fullscreen), above the rail, the top bar and the tab bar */
+.map-sheet.immersive{position:fixed!important;inset:0!important;z-index:200;border-radius:0!important;background:var(--fill)}
+.map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
+body:has(.map-sheet.immersive) .gbar{display:none}
+/* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */
+.map-sheet .map-credit{inset-inline-start:auto;inset-inline-end:8px}
+@media (min-width:1024px){ .map-sheet .map-credit{bottom:10px} .map-sheet-map.has-card .map-credit{transform:none} }
