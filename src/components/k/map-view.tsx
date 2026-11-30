@@ -22,6 +22,7 @@ import { useK, useKS, haptic } from './KProvider';
 import { usePosition, posAccuracy, askPosition, askFail, readPosition, nearParam, KmAway, ApproxNote, exactPosition } from './near';
 import { NearbyMap, type MapApi, type MapPin } from './gl-map';
 import { haversineKm } from '@5argny/core/rules';
+import { Go5 } from './place';
 
 /** The nearest 50 places to a point (the same /v1/places?near=&sort=distance call the lists use). */
 async function fetchNear(near: string): Promise<unknown[]> {
@@ -34,13 +35,15 @@ const CARD_OUT_MS = 300;
 
 /** One shared pin surface: the map, the small card a pin opens (the distance from the person only, as today), the choice
  *  bar floating at the bottom (it rises with a spring while a card is open) and the map's own buttons. */
-function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar }: {
+function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar, focus, go }: {
   pins: MapPin[]; places: KPlace[]; here: { lat: number; lng: number } | null; accuracy: number | null;
   refit: boolean; onMove: (centre: { lat: number; lng: number }) => void; error: unknown; retry: () => void; bar: ReactNode;
+  /** row 89: open with this place's card up and its road drawn; `go` puts the 5argny! hand-off on the card */
+  focus?: string; go?: boolean;
 }) {
   const { c, lang } = useK();
-  const [picked, setPicked] = useState<string | null>(null);
-  const [shown, setShown] = useState<string | null>(null); // the card being drawn: it outlives `picked` while it slides away
+  const [picked, setPicked] = useState<string | null>(focus ?? null);
+  const [shown, setShown] = useState<string | null>(focus ?? null); // the card being drawn: it outlives `picked` while it slides away
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pick = (id: string | null) => {
     if (leave.current) clearTimeout(leave.current);
@@ -55,12 +58,13 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   // keyed by the place and the person's spot only: the camera move it causes refetches the pins and re-renders, and must
   // not ask (and draw) the route again
   const target = places.find((x) => x.id === picked), tLat = target?.lat, tLng = target?.lng, hLat = here?.lat, hLng = here?.lng;
+  const [road, setRoad] = useState<{ id: string; km: number; min: number | null } | null>(null);
   useEffect(() => {
     if (!picked || hLat == null || hLng == null || tLat == null || tLng == null) { api.current?.route(null); return; }
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, to: [number, number] = [tLng, tLat];
     let live = true;
     apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: picked } })
-      .then((r) => { if (live) api.current?.route(r?.line?.length ? r.line : [[from.lng, from.lat], to], !r?.line?.length); })
+      .then((r) => { if (!live) return; api.current?.route(r?.line?.length ? r.line : [[from.lng, from.lat], to], !r?.line?.length); if (r?.km != null) setRoad({ id: picked, km: r.km, min: r.line?.length ? r.min : null }); })
       .catch(() => { if (live) api.current?.route(null); });
     return () => { live = false; };
   }, [picked, hLat, hLng, tLat, tLng]);
@@ -112,15 +116,37 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
             {card.photos[0] ? <img decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
             <span className="grow"><b dir="auto">{card.name}</b><span className="t-small">{card.area || card.city}</span>
               {/* the card measures from the person, never from the map's centre (row 20, as today) */}
-              {here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
+              {road?.id === card.id ? <span className="map-road"><L n="route" />{fmtRoad(road, lang)}</span>
+                : here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
             <L n="chevron-right" />
           </Link>
-          <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => pick(null)}><L n="x" /></button>
+          {go ? <Go5 p={card} small /> : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => pick(null)}><L n="x" /></button>}
         </div>
       ) : null}
       <div className="map-bottom">{bar}</div>
     </div>
   );
+}
+
+/** The road's length and time, as the card says it: "4.6 km · 6 min by road" (no minutes for a straight line). */
+function fmtRoad(r: { km: number; min: number | null }, lang: 'en' | 'ar') {
+  const km = r.km < 10 ? r.km.toFixed(1) : String(Math.round(r.km));
+  if (lang === 'ar') return r.min != null ? `${km} كم · ${r.min} دقيقة بالعربية` : `${km} كم`;
+  return r.min != null ? `${km} km · ${r.min} min by road` : `${km} km`;
+}
+
+/** Row 89 (owner, /apple-design): a place's "Open in Maps" opens OUR map on that place: the person's position is asked
+ *  here (their own tap), the road is drawn to the place with its km and minutes, and the card holds 5argny!, the hand-off
+ *  to Google or Apple Maps, once the route has been seen. */
+export function PlaceRouteSheet({ p }: { p: KPlace }) {
+  const pos = usePosition();
+  const asked = useRef(false);
+  useEffect(() => { if (!pos && !asked.current) { asked.current = true; void askPosition(); } }, [pos]);
+  const pins: MapPin[] = useMemo(() => (p.lat != null && p.lng != null ? [{ id: p.id, lat: p.lat, lng: p.lng, name: p.name }] : []), [p]);
+  const places = useMemo(() => [p], [p]);
+  const noop = useCallback(() => {}, []);
+  return <MapArea pins={pins} places={places} here={pos ? { lat: pos.lat, lng: pos.lng } : null} accuracy={posAccuracy(pos)}
+    refit onMove={noop} error={null} retry={noop} bar={null} focus={p.id} go />;
 }
 
 /** Nothing chosen: today's behaviour, unchanged — the nearest 50 to the map's centre, re-asked (debounced 400 ms) on pan. */

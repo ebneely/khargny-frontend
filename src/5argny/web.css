@@ -1539,7 +1539,11 @@ html.off-layer #app{will-change:auto!important}
 .map-pin.on{z-index:1}
 /* row 64: each pin's name above it, a small glass label (one line, 120 px max); hidden while zoomed out (.far) */
 .map-pin .pin-name{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:120px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#2a211b;font:650 11px/1.35 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;transition:opacity .2s ease-out}
-.far .map-pin .pin-name{opacity:0}
+/* row 88 (owner): every pin keeps its name at every zoom; a tap only lifts it into the accent */
+.map-road{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.map-road .lucide{width:15px;height:15px;color:var(--accent)}
+.place-map-view{position:relative}
+.place-map-tap{position:absolute;inset:0;z-index:1;border:0;background:transparent;cursor:pointer}
 .map-pin.on .pin-name{opacity:1;background:var(--accent);color:#fff}
 [data-theme=dark] .map-pin .pin-name{background:rgba(30,24,20,.86);color:#f4ece4}
 /* on the dot, not the marker: MapLibre writes its own inline opacity on the marker element */

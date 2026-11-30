@@ -34,7 +34,7 @@ import { useRoadKm } from './road';
 const PlaceMapCard = dynamic(() => import('./gl-map').then((m) => m.PlaceMapCard), { ssr: false });
 /** The map library (about 800 KB) is fetched only when its box nears the screen; the empty box keeps the same size, so
  *  nothing moves when the map arrives. */
-function LazyPlaceMap(props: { lat: number; lng: number; name: string; address: string | null; lang: 'en' | 'ar' }) {
+function LazyPlaceMap(props: { lat: number; lng: number; name: string; address: string | null; lang: 'en' | 'ar'; onOpen?: (origin: { x: number; y: number }) => void }) {
   const slot = useRef<HTMLDivElement>(null);
   const { hasIntersected } = useIntersectionObserver(slot as React.RefObject<Element>, { rootMargin: '200px' });
   return hasIntersected ? <PlaceMapCard {...props} /> : <div ref={slot} className="place-map" aria-hidden="true" />;
@@ -236,7 +236,8 @@ export function usePlaceParts(p: KPlace) {
     <div className="place-head"><OpenPiece p={p} /></div>
     <Glance p={p} band={band} onHours={() => document.getElementById(`pl-hours-${p.id}`)?.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' })} />
     <div className="place-tools"><Actions p={p} end={<IconBtn icon="more" label={c.common.more} cls="filled" act="place-more" id={p.id} onClick={placeMore} />} /></div>
-    {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang} /> : null}
+    {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang}
+      onOpen={(origin) => { haptic(); void import('./map-view').then(({ PlaceRouteSheet }) => openSheet(p.name, <PlaceRouteSheet p={p} />, undefined, origin)); }} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
     <Events p={p} />
     {/* TODO: "<Place> services" (menu items with "from N EGP") once the backend serves p.services; the prototype's offers are samples */}

@@ -245,7 +245,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
  * A place's own map: the exact pin, still and quiet (no drag, no zoom), with "Open in Maps" beside it — Apple Maps on an
  * iPhone, Google Maps elsewhere, the geo: scheme on Android. No extra API and no key.
  */
-export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; lng: number; name: string; address: string | null; lang: 'en' | 'ar' }) {
+export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: number; lng: number; name: string; address: string | null; lang: 'en' | 'ar'; onOpen?: (origin: { x: number; y: number }) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // this component is only ever mounted in the browser (next/dynamic, ssr: false), so the platform is known here
   const [href] = useState(() => openMapsHref({ lat, lng }, name));
@@ -263,23 +263,26 @@ export function PlaceMapCard({ lat, lng, name, address, lang }: { lat: number; l
       });
       own = m;
       const el = document.createElement('div');
-      el.className = 'map-pin big';
+      el.className = 'map-pin big on';
       el.innerHTML = '<i></i>';
+      const tag = document.createElement('b'); tag.className = 'pin-name'; tag.dir = 'auto'; tag.textContent = name; el.appendChild(tag); // row 88: the name over the pin here too
       new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(m);
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
     })();
     return () => { alive = false; own?.remove(); };
-  }, [lat, lng, lang]);
-  const label = lang === 'ar' ? 'افتح في الخرايط' : 'Open in Maps';
+  }, [lat, lng, lang, name]);
+  const label = onOpen ? (lang === 'ar' ? 'شوف الطريق' : 'See the route') : lang === 'ar' ? 'افتح في الخرايط' : 'Open in Maps';
   return (
     <section className="place-map" aria-label={address ?? name}>
       <div className="place-map-view">
         <div ref={box} className="gl-map-canvas" role="img" aria-label={name} />
+        {onOpen ? <button className="place-map-tap" aria-label={label} data-act="place-map-open" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onOpen({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }} /> : null}
         <MapCredit />
       </div>
       <div className="place-map-foot">
         {address ? <span className="t-small grow" dir="auto">{address}</span> : <span className="grow" />}
-        <a className="btn secondary press" href={href} target="_blank" rel="noopener noreferrer" data-act="open-maps">{label}</a>
+        {onOpen ? <button className="btn secondary press" data-act="open-maps" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onOpen({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}><L n="route" />{label}</button>
+          : <a className="btn secondary press" href={href} target="_blank" rel="noopener noreferrer" data-act="open-maps">{label}</a>}
       </div>
     </section>
   );
