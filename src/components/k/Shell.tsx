@@ -421,26 +421,31 @@ function LocOption({ on, icon, label, act, then, nums }: { on: boolean; icon: Re
   return <button className="option press" role="radio" aria-checked={on} data-act={act} onClick={() => { haptic(); closeTop(); then(); }}>{icon}<span className="grow">{label}</span>{nums}<Ic n="check" cls="check" /></button>;
 }
 /** The Area sheet of one city: places per area in one request, areas with the most places first. */
-function AreaSheet({ city }: { city: City }) {
-  const { setLoc, c, lang } = useK(), loc = useKS((s) => s.loc);
+function AreaSheet({ city, pick }: { city: City; pick?: WherePick }) {
+  const { setLoc: setPage, c, lang } = useK(), loc = useKS((s) => s.loc);
+  // Surprise me (row 103) picks into its own choice (an area KEY), never the page's location
+  const setLoc = (l: { city: string; area: string | null }) => (pick ? pick.set(l.city, l.area) : setPage(l));
   const counts = useAreaCounts(city.id), ids = city.areaKeys ?? [], views = useGroupViews('area', ids);
-  const keys = [...ids].sort((a, b) => (counts?.[b] ?? -1) - (counts?.[a] ?? -1)), here = loc.city === city.slug ? loc.area : null;
+  const keys = [...ids].sort((a, b) => (counts?.[b] ?? -1) - (counts?.[a] ?? -1)), here = pick ? (pick.value.city === city.slug ? pick.value.area : null) : loc.city === city.slug ? loc.area : null;
   return <div role="radiogroup">
     <LocOption on={!here} icon={<L n="layers" />} label={c.location.allAreas} act="pick-area" then={() => setLoc({ city: city.slug, area: null })} nums={<LocNums count={city.visiblePlacesCount} />} />
-    {keys.map((key) => { const n = regionLabel(key, lang, city.nameEn || city.name) || key; return <LocOption key={key} on={here === n} icon={<L n="map-pin" />} label={n} act="pick-area" then={() => setLoc({ city: city.slug, area: n })} nums={<LocNums v={views?.[key]} count={counts ? counts[key] ?? 0 : null} />} />; })}
+    {keys.map((key) => { const n = regionLabel(key, lang, city.nameEn || city.name) || key; return <LocOption key={key} on={here === (pick ? key : n)} icon={<L n="map-pin" />} label={n} act="pick-area" then={() => setLoc({ city: city.slug, area: pick ? key : n })} nums={<LocNums v={views?.[key]} count={counts ? counts[key] ?? 0 : null} />} />; })}
   </div>;
 }
 /** The City sheet: cities by most places (they carry their counts, so the order never changes). Opened from the Area pill
  *  with no city yet (`thenArea`), a pick opens that city's areas next. */
-function CitySheet({ thenArea }: { thenArea: boolean }) {
-  const { setLoc, c, lang, toast, openSheet } = useK(), loc = useKS((s) => s.loc);
+export type WherePick = { value: { city: string | null; area: string | null }; set: (city: string | null, area: string | null) => void };
+export function CitySheet({ thenArea, pick }: { thenArea: boolean; pick?: WherePick }) {
+  const { setLoc: setPage, c, lang, toast, openSheet } = useK(), page = useKS((s) => s.loc);
+  const loc = pick ? pick.value : page;
+  const setLoc = (l: { city: string | null; area: string | null }) => (pick ? pick.set(l.city, l.area) : setPage(l));
   const { data: cities = [] } = useCities(), views = useGroupViews('city', cities.map((x) => x.id));
   const byCount = [...cities].sort((a, b) => (b.visiblePlacesCount ?? -1) - (a.visiblePlacesCount ?? -1));
   const egypt = cities.length && cities.every((x) => typeof x.visiblePlacesCount === 'number') ? cities.reduce((a, x) => a + x.visiblePlacesCount!, 0) : null;
   return <div role="radiogroup">
     <LocOption on={!loc.city} icon={<L n="map" />} label={c.location.allEgypt} act="pick-city" then={() => setLoc({ city: null, area: null })} nums={<LocNums count={egypt} />} />
     {byCount.map((x) => { const n = cityLabel(x, lang); return <LocOption key={x.id} on={x.slug === loc.city} icon={<Gov name={x.slug} fallback={<Ic n="pin" />} />} label={n} act="pick-city"
-      then={() => { setLoc({ city: x.slug, area: null }); if (thenArea) openSheet(fill(c.location.areaSheet, { city: n }), <AreaSheet city={x} />); else toast(fill(c.location.cityPicked, { city: n })); }}
+      then={() => { setLoc({ city: x.slug, area: null }); if (thenArea || (pick && x.areaKeys?.length)) openSheet(fill(c.location.areaSheet, { city: n }), <AreaSheet city={x} pick={pick && { ...pick, value: { city: x.slug, area: null } }} />); else if (!pick) toast(fill(c.location.cityPicked, { city: n })); }}
       nums={<LocNums v={views?.[x.id]} count={x.visiblePlacesCount} />} />; })}
   </div>;
 }

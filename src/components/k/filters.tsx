@@ -106,6 +106,27 @@ export function useTileCounts() {
   return (names: readonly string[]): TileCount => ({ total: total(names), open: open(names) });
 }
 
+/** The photos of real places of some categories, taken round by round so the kinds alternate (the tiles' cover). */
+function usePhotosOf() {
+  const { data: categories = [] } = useCategories();
+  const covers = useCatTotals()?.covers;
+  return (names: readonly string[]) => {
+    const lists = categories.filter((x) => names.includes(x.nameEn || '')).map((x) => covers?.[x.slug] ?? []);
+    return [0, 1, 2, 3].flatMap((r) => lists.map((l) => l[r])).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
+  };
+}
+
+/** The Mood sheet of Surprise me (row 103): "Any mood" as a text button, then the mood photo tiles (0 places hidden, none open: Closed). */
+export function MoodPicker({ intent, onPick }: { intent: string; onPick: (intent: string) => void }) {
+  const { c } = useK();
+  const counts = useTileCounts(), photosOf = usePhotosOf();
+  const moods = INTENTS.map((x) => ({ x, n: counts(x.cats) })).filter((r) => tileShown(r.n));
+  return <div className="cat-pick">
+    <button type="button" className={`mp-any press${intent ? '' : ' on'}`} data-act="pick-mood-any" aria-pressed={!intent} onClick={() => onPick('')}>{c.location.allMoods}</button>
+    <div className="tm-sheet">{moods.map(({ x, n }, i) => <CatTile key={x.key} i={i} icon={x.icon} label={c.intents[x.key]} urls={photosOf(x.cats)} n={n} on={intent === x.key} act="pick-mood" onClick={() => onPick(x.key)} />)}</div>
+  </div>;
+}
+
 /**
  * The category picker the Category pill opens: ONE sheet, as tall as a sheet goes (web.css .cat-pick). Every mood first, then every
  * category, both as the photo tiles of the Everything sheet (row 112); a category with 0 places is not shown, one with none open
@@ -115,14 +136,9 @@ export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: s
   const { c, lang } = useK();
   const { data: categories = [] } = useCategories();
   const counts = useTileCounts();
-  const covers = useCatTotals()?.covers;
+  const photosOf = usePhotosOf();
   const [q, setQ] = useState('');
   const n = searchNormalize(q);
-  // the photos of real places of these categories, taken round by round so the kinds alternate
-  const photosOf = (names: readonly string[]) => {
-    const lists = categories.filter((x) => names.includes(x.nameEn || '')).map((x) => covers?.[x.slug] ?? []);
-    return [0, 1, 2, 3].flatMap((r) => lists.map((l) => l[r])).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
-  };
   const rows = categories.map((x) => ({ x, key: x.nameEn || x.nameAr, label: (lang === 'ar' ? x.nameAr : x.nameEn || x.nameAr) || x.slug, n: counts([x.nameEn || '']) }))
     .filter((r) => tileShown(r.n) && (!n || searchNormalize(`${r.x.nameEn ?? ''} ${r.x.nameAr ?? ''}`).includes(n)));
   const moods = INTENTS.map((x) => ({ x, n: counts(x.cats) })).filter((r) => tileShown(r.n));
