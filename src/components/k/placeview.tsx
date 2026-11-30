@@ -278,6 +278,20 @@ function PlacePageBody({ p }: { p: KPlace }) {
   </Shell>;
 }
 
+/** Row 153: Explorer's place page (back pin, body, side column) without the shell, for the layer drawn over the Map page on desktop. */
+export function PlaceOverBody({ slug }: { slug: string }) {
+  const { p, q } = useKPlaceQ(slug);
+  const { c } = useK();
+  useSeen(p);
+  if (!p) return <div className="place-wrap"><div>{q.isError ? <PlaceFailed error={q.error} retry={q.refetch} busy={q.isFetching} /> : <PlaceSkel />}</div><aside className="place-side" /></div>;
+  return <PlaceOverParts p={p} back={c.common.back} />;
+}
+function PlaceOverParts({ p, back }: { p: KPlace; back: string }) {
+  const { body, foot, side } = usePlaceParts(p);
+  return <div className="place-wrap"><div><div className="back-pin"><IconBtn icon="back" label={back} cls="page-back" act="page-back" onClick={() => history.back()} /></div>{body}</div>
+    <aside className="place-side"><div className="card" style={{ padding: 14, display: 'grid', gap: 8 }}>{foot}</div>{side}</aside></div>;
+}
+
 /** Phone, opened from inside the site: the content of the place sheet; a push inside it slides from the side it goes back to. */
 export function PlaceSheetBody({ slug }: { slug: string }) {
   const { p, q } = useKPlaceQ(slug);

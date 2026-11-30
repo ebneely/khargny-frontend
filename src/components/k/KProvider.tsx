@@ -8,10 +8,10 @@ import { animate, spring as springGen } from 'motion';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import { copy } from '@5argny/core/copy';
 import { nowIn, type Lang, type Now } from './rules';
-import { isSheetPath } from './data';
+import { isSheetPath, isPlacePath } from './data';
 
 export type Tab = 'home' | 'explore' | 'map' | 'market' | 'saved' | 'profile';
-export type SheetEntry = { id: number; kind: 'action' | 'content' | 'map'; path?: string; label: string; head?: ReactNode; body: ReactNode; foot?: ReactNode; closing?: number; origin?: { x: number; y: number } };
+export type SheetEntry = { id: number; kind: 'action' | 'content' | 'map'; path?: string; label: string; head?: ReactNode; body: ReactNode; foot?: ReactNode; closing?: number; origin?: { x: number; y: number }; over?: boolean };
 type Content = { keys: string[]; dir: 1 | -1; landed?: boolean } | null;
 
 type Loc = { city: string | null; area: string | null };
@@ -138,17 +138,18 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
     setContent({ keys: [path], dir: 1, landed: true }); contentRef.current = { keys: [path], dir: 1, landed: true };
     setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]);
   }, []);
-  const openContent = useCallback((path: string) => {
+  // over (row 153): a place opened from the Map page on desktop is drawn as Explorer's place page over the still-mounted map
+  const openContent = useCallback((path: string, over = false) => {
     const cur = contentRef.current;
     if (!cur) {
       setContent({ keys: [path], dir: 1 });
-      setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]);
+      setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null, over }]);
     } else {
       // row 83 (owner): every place is its own sheet over the one it was opened from, without limit; going back slides
       // only the top one away and the one under it comes forward exactly as it was left (its scroll kept)
       const at = cur.keys.indexOf(path);
       if (at >= 0) { setContent({ ...cur, keys: cur.keys.slice(0, at + 1), dir: -1 }); keepContent(at + 1); }
-      else { setContent({ ...cur, keys: [...cur.keys, path], dir: 1 }); setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]); }
+      else { setContent({ ...cur, keys: [...cur.keys, path], dir: 1 }); setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null, over }]); }
     }
   }, [keepContent]);
   const go = useCallback((href: string, sheetOnDesk = false) => {
@@ -156,7 +157,7 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
     if ((sheetOnDesk || !desk()) && isSheetPath(url.pathname)) {
       const at = contentRef.current?.keys.indexOf(url.pathname) ?? -1, depth = contentRef.current?.keys.length ?? 0;
       if (at >= 0 && at < depth - 1) { history.go(-(depth - 1 - at)); return; } // already in the stack: step back to it, no new step
-      if (url.pathname !== location.pathname) { history.pushState({ ...history.state, kSheet: true }, '', url.pathname + url.search); openContent(url.pathname); }
+      if (url.pathname !== location.pathname) { history.pushState({ ...history.state, kSheet: true }, '', url.pathname + url.search); openContent(url.pathname, sheetOnDesk && desk() && isPlacePath(url.pathname)); }
       return;
     }
     router.push(url.pathname + url.search);
@@ -169,7 +170,7 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
       const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null; if (!a || a.target) return;
       if (a.closest('[data-in-map]')) return; // row 94: the map's own suggestions act inside the map
       // row 129: a place opened from the map is a sheet over it at every width, so X / back returns to the map as it was
-      const inMap = !!a.closest('.map-sheet');
+      const inMap = !!a.closest('.map-sheet, .place-over');
       if (desk() && !inMap) return;
       const url = new URL(a.href, location.href); if (url.origin !== location.origin || !isSheetPath(url.pathname)) return;
       e.preventDefault(); go(url.href, inMap);

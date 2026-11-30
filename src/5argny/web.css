@@ -1756,6 +1756,8 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
   .map-page:has(.map-sheet.immersive){top:0;bottom:0;inset-inline-start:0;inset-inline-end:0;border-radius:0;z-index:200}
   .sheet .map-sheet.immersive{position:fixed;inset:0;z-index:200;background:var(--fill)}
 }
+/* row 153: a place opened from the Map page on desktop: Explorer's place page in the map page's own column, full height, over the mounted map */
+@media (min-width:1024px){ .place-over{position:fixed;top:0;bottom:0;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 272px);inset-inline-end:calc(max(0px,(100vw - 1240px) / 2));overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 40px;background:var(--bg);--chrome-h:0px} }
 @media (min-width:1024px) and (prefers-reduced-motion: reduce){ .map-page{transition:none} }
 .map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
 body:has(.map-sheet.immersive) .gbar{display:none}

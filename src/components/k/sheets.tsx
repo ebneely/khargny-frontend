@@ -12,6 +12,8 @@ import type { Lang } from './rules';
 
 const PlaceSheetBody = dynamic(() => import('./placeview').then((m) => m.PlaceSheetBody), { ssr: false });
 const PlaceSheetFoot = dynamic(() => import('./placeview').then((m) => m.PlaceSheetFoot), { ssr: false });
+const PlaceOver = dynamic(() => import('./placeview').then((m) => m.PlaceOverBody), { ssr: false });
+export { PlaceOver };
 const CollectionView = dynamic(() => import('./collections').then((m) => m.CollectionView), { ssr: false });
 const ListingBody = dynamic(() => import('./market').then((m) => m.ListingBody), { ssr: false });
 const HostBody = dynamic(() => import('./market').then((m) => m.HostBody), { ssr: false });

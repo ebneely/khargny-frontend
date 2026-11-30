@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { animate } from 'motion';
 import { useK, useKS, spring, springCurve, reduce, type SheetEntry } from './KProvider';
 import { IconBtn } from './bits';
-import { renderSheet } from './sheets';
+import { renderSheet, PlaceOver } from './sheets';
+import { bare } from '@5argny/core/rules/locale';
 
 type Anim = { stop: () => void } | null;
 type El = HTMLDivElement & { _pos?: number; _anim?: Anim; _wa?: Animation | null };
@@ -220,6 +221,23 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
 }
 
 /** Renders the stack; the content sheet (a place, collection, listing or host on a phone) draws itself from renderSheet. */
+/** Row 153: a place opened from the Map page on desktop is Explorer's place page drawn over the Map page, which stays mounted
+ *  (camera and pins untouched) underneath; Back or Escape takes it away at once and the map is there as it was. */
+function PlaceOverlay({ entry, index, slug }: { entry: SheetEntry; index: number; slug: string }) {
+  const { removeSheet } = useK();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    ref.current!.animate(reduce() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: reduce() ? 150 : 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  }, []);
+  useEffect(() => {
+    if (!entry.closing) return;
+    ref.current!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+    const t = setTimeout(() => removeSheet(entry.id), 190);
+    return () => clearTimeout(t);
+  }, [entry.closing, entry.id, removeSheet]);
+  return <div ref={ref} className="place-over" role="dialog" aria-modal="true" style={{ zIndex: 61 + index * 2, pointerEvents: entry.closing ? 'none' : undefined }}><PlaceOver slug={slug} /></div>;
+}
+
 export function SheetHost() {
   const { closeTop, dismissAll, c, lang } = useK();
   const sheets = useKS((s) => s.sheets), content = useKS((s) => s.content);
@@ -258,6 +276,7 @@ export function SheetHost() {
       // each content sheet draws its own place (row 83: a sheet per place, stacked); Back on any but the first, X closes them all
       const path = entry.path ?? content?.keys[content.keys.length - 1];
       const fresh = path ? renderSheet(path, qc, lang) : { label: '', body: null };
+      if (entry.over && path) return <PlaceOverlay key={entry.id} entry={entry} index={index} slug={bare(path).split('/').filter(Boolean)[2] ?? ''} />;
       // row 135: the body and foot elements depend only on the address and the language; keeping the very same elements lets
       // React skip the whole place tree each time this host re-renders (a query landing, a sheet closing, a stack change)
       const ck = path + '|' + lang, kept = kept_.current.get(ck) ?? { body: fresh.body, foot: fresh.foot };
