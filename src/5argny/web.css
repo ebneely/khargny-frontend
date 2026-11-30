@@ -1605,7 +1605,7 @@ html.off-layer #app{will-change:auto!important}
 /* row 119: the map as a page (the Map tab): the whole screen on a phone, under the glass search and the tab bar; the page's column on desktop */
 .map-page{position:fixed;inset:0;z-index:10;background:var(--fill)}
 .map-page .map-sheet-q{inset-inline:12px;max-width:none}
-.map-page .map-sheet-map{--edge:calc(max(12px,env(safe-area-inset-bottom)) + 78px)}
+.map-page .map-sheet-map{--edge:var(--tab-clear,calc(max(12px,env(safe-area-inset-bottom)) + 78px))} /* row 149: --tab-clear is measured from the real tab bar */
 body:has(.map-page){overflow:hidden}
 
 /* row 126: the page-change animation leaves a transform on main.page, which would make the fixed map page fixed to main (scrolled up out of view) */

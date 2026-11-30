@@ -2,6 +2,7 @@
 // The Map tab (row 119): today's map sheet as a page of its own. The chunk with map-view and gl-map (maplibre-gl rides in its own)
 // is fetched with this page, never on another tab's first load.
 import dynamic from 'next/dynamic';
+import { useEffect, useRef } from 'react';
 import { Shell } from './Shell';
 
 const MapSheet = dynamic(() => import('./map-view').then((m) => m.MapSheet), {
@@ -10,5 +11,18 @@ const MapSheet = dynamic(() => import('./map-view').then((m) => m.MapSheet), {
 });
 
 export function MapPage() {
-  return <Shell cur="map" wide noLoc><div className="map-page"><MapSheet /></div></Shell>;
+  // row 149: the bottom pieces sit 12 px above the REAL tab bar, measured, not a fixed 78 px (iPhone Safari lifts the bar higher)
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const bar = document.querySelector('.gbar') as HTMLElement | null, el = page.current; if (!el) return;
+      const top = bar && bar.getClientRects().length && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : null;
+      const h = el.getBoundingClientRect().bottom;
+      if (top == null || top >= h) el.style.removeProperty('--tab-clear'); else el.style.setProperty('--tab-clear', `${Math.ceil(h - top + 12)}px`);
+    };
+    fit(); const t = setTimeout(fit, 400);
+    addEventListener('resize', fit); visualViewport?.addEventListener('resize', fit);
+    return () => { clearTimeout(t); removeEventListener('resize', fit); visualViewport?.removeEventListener('resize', fit); };
+  }, []);
+  return <Shell cur="map" wide noLoc><div ref={page} className="map-page"><MapSheet /></div></Shell>;
 }
