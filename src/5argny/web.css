@@ -1618,6 +1618,8 @@ body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-
   /* row 126: pinned to the window, never scrolled up and out: the wide layout's content column (max 1240 centred, 24 padding, 240 rail, 32 gap) */
   .map-page{position:fixed;top:16px;bottom:16px;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 296px);inset-inline-end:calc(max(0px,(100vw - 1240px) / 2) + 24px);height:auto;border-radius:22px;overflow:hidden}
   .map-page .map-sheet-map{--edge:12px}
+  /* row 152: the search keeps the width it has in the page's panel (panel = min(100vw,1240px) - 320px, minus 12px each side); fullscreen only centres it */
+  .map-page .map-sheet-q{inset-inline:0;margin-inline:auto;width:calc(min(100vw,1240px) - 344px)}
 }
 .map-sheet-q input{font-weight:600}
 .map-sheet-q input::placeholder{font-weight:600}
