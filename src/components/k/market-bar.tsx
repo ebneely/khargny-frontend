@@ -55,7 +55,7 @@ function CategorySheet({ m, q }: { m: MF; q: string }) {
   const facets = useTripFacets(tripParams(m, q));
   const pick = (cat: string) => { haptic(); closeTop(); go({ ...m, cat }); };
   return <div className="cat-pick" role="radiogroup">
-    <button className="option press" role="radio" aria-checked={!m.cat} data-act="pick-cat" onClick={() => pick('')}><L n="layout-grid" /><span className="grow">{c.market.bar.allCats}</span><Count n={facets ? facets.categories.reduce((a, x) => a + x.trips, 0) : null} /><Ic n="check" cls="check" /></button>
+    <button className="option press" role="radio" aria-checked={!m.cat} data-act="pick-cat" onClick={() => pick('')}><L n="party-popper" /><span className="grow">{c.market.bar.allCats}</span><Count n={facets ? facets.categories.reduce((a, x) => a + x.trips, 0) : null} /><Ic n="check" cls="check" /></button>
     {MARKET_CATS.map((key) => <button key={key} className="option press" role="radio" aria-checked={m.cat === key} data-act="pick-cat" onClick={() => pick(key)}><L n={CAT_ICON[key]} /><span className="grow">{c.market.bar.cats[key]}</span><Count n={catCount(facets, key)} /><Ic n="check" cls="check" /></button>)}
   </div>;
 }
@@ -120,7 +120,7 @@ function Bar() {
   };
   return <div className="locbar" role="group" aria-label={c.market.bar.aria}>
     <button className={`loc-pill press ${m.where ? 'on' : ''}`} data-act="where" aria-haspopup="dialog" onClick={() => openSheet(c.market.bar.whereSheet, <WhereSheet m={m} q={q} />)}>{m.where ? <Gov name={m.where} fallback={<L n="map-pin" />} /> : <L n="map-pin" />}<b>{whereName || c.market.bar.where}</b><L n="chevron-down" cls="chev" /></button>
-    <button className={`loc-pill press ${cat ? 'on' : ''}`} data-act="category" aria-haspopup="dialog" onClick={() => openSheet(c.market.bar.category, <CategorySheet m={m} q={q} />)}><L n={cat ? CAT_ICON[cat] : 'layout-grid'} /><b>{cat ? c.market.bar.cats[cat] : c.market.bar.category}</b><L n="chevron-down" cls="chev" /></button>
+    <button className={`loc-pill press ${cat ? 'on' : ''}`} data-act="category" aria-haspopup="dialog" onClick={() => openSheet(c.market.bar.category, <CategorySheet m={m} q={q} />)}><L n={cat ? CAT_ICON[cat] : 'party-popper'} /><b>{cat ? c.market.bar.cats[cat] : c.market.bar.category}</b><L n="chevron-down" cls="chev" /></button>
     <button className={`loc-pill filters press ${n ? 'on' : ''}`} data-act="mfilters" aria-haspopup="dialog" aria-label={c.market.bar.filters} onClick={open}><L n="sliders-horizontal" /><b>{c.market.bar.filters}</b>{n ? <em className="n-badge">{n}</em> : null}</button>
   </div>;
 }
