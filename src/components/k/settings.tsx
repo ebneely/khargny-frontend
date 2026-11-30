@@ -52,6 +52,8 @@ export function SettingsView() {
   const report = useOpenReport();
   return <Shell cur="profile" right={<HomeRail />}>
     <h1 className="t-display page-pad" style={{ margin: '4px 0 12px' }}>{c.settings.title}</h1>
+    {/* row 119: Saved left the tab bar and lives here, at the top of Account */}
+    <section className="group"><Link className="row press" href={`${langPrefix(lang)}/saved/`}><Ic n="saved" /><span className="grow"><b>{c.nav.saved}</b></span><L n="chevron-right" /></Link></section>
     <Group title={c.settings.preferences}>
       <div className="row"><span className="grow">{c.settings.appearance}</span><Seg opts={[['light', c.settings.light], ['dark', c.settings.dark], ['auto', c.settings.auto]]} val={theme} onPick={pickTheme} /></div>
       <div className="row"><span className="grow">{c.settings.language}</span><Seg opts={[['en', c.settings.english], ['ar', c.settings.arabic]]} val={lang} onPick={pickLang} /></div>

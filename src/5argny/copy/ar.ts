@@ -11,7 +11,7 @@ export const ar: Copy = {
     today: 'النهارده',
     tomorrow: 'بكرة',
   },
-  nav: { home: 'الرئيسية', explore: 'استكشف', market: 'السوق', saved: 'المحفوظ', profile: 'الإعدادات', homeAria: 'الرئيسية في خرجني', tabsAria: 'التنقل الرئيسي' },
+  nav: { home: 'الرئيسية', explore: 'استكشف', map: 'الخريطة', market: 'السوق', saved: 'المحفوظ', profile: 'حسابي', homeAria: 'الرئيسية في خرجني', tabsAria: 'التنقل الرئيسي' },
   common: {
     seeAll: 'الكل', back: 'رجوع', close: 'قفل', more: 'المزيد', share: 'شارك', save: 'احفظ', love: 'حبيته', like: 'عجبني', remove: 'امسح',
     clear: 'امسح', create: 'اعمل', findPlaces: 'دور على أماكن', places: '{n} مكان', optional: 'اختياري', sendToTeam: 'ابعت لفريقنا',
@@ -125,7 +125,7 @@ export const ar: Copy = {
     makePublicShare: 'خليها عامة وشاركها', addedTo: 'اتضاف لـ {title}', removedFrom: 'اتشال من {title}',
   },
   settings: {
-    title: 'الإعدادات', preferences: 'التفضيلات', appearance: 'الشكل', light: 'فاتح', dark: 'غامق', auto: 'تلقائي', language: 'اللغة', english: 'English', arabic: 'العربية',
+    title: 'حسابي', preferences: 'التفضيلات', appearance: 'الشكل', light: 'فاتح', dark: 'غامق', auto: 'تلقائي', language: 'اللغة', english: 'English', arabic: 'العربية',
     notify: { near: 'أماكن جديدة قريبة مني', saved: 'جديد الأماكن اللي حفظتها', weekend: 'اقتراحات الويك إند يوم الخميس' },
     help: 'المساعدة', report: 'بلغ عن مشكلة', privacy: 'سياسة الخصوصية',
   },

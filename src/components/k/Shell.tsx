@@ -5,7 +5,6 @@
 import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { GlassTabBar } from './GlassTabBar';
 import { animate } from 'motion';
@@ -33,16 +32,10 @@ import { useAreaCounts, CategoryPicker } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname } from 'next/navigation';
 
-export const NAV: [Tab, string, 'home' | 'explore' | 'market' | 'saved' | 'cog'][] = [['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['market', '/marketplace/', 'market'], ['saved', '/saved/', 'saved'], ['profile', '/settings/', 'cog']];
+// row 119: Home, Explore, Map, Marketplace, Account; Saved moved into Account (a row at its top), Settings became Account
+export const NAV: [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][] = [['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['map', '/map/', 'map'], ['market', '/marketplace/', 'market'], ['profile', '/account/', 'account']];
 let lastNavTab: Tab | null = null;
 const noop = () => () => {};
-
-// The full-page map sheet's body (owner 2026-11-26, round 2): fetched the first time the Map pill is tapped, never on a
-// first page load — the chunk carries map-view and gl-map, while maplibre-gl itself rides in its own, inside them.
-const MapSheet = dynamic(() => import('./map-view').then((m) => m.MapSheet), {
-  ssr: false,
-  loading: () => <div className="map-sheet-load" aria-busy="true"><span className="sk" aria-hidden="true">…</span></div>,
-});
 
 function NavItems({ cur }: { cur: Tab }) {
   const { lang, c, setTab } = useK();
@@ -146,36 +139,9 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
       <div className={`layout ${frame.wide ? 'wide' : ''}`}>
         <Sidebar cur={tab} />
         {children}
-        <MapFab wide={frame.wide} />
       </div>
     </div>
   </ShowingScope></FrameCtx.Provider>;
-}
-
-/**
- * The floating Map pill (owner 2026-11-26, round 2): always visible on Home and Explore, fixed at the bottom inline-end
- * above the tab bar and the safe area; on desktop it sits at the content column's end. A translucent material per
- * apple-design (blur, a bright top hairline), pressed on touch-down, hidden while any sheet is open. A tap opens the
- * full-page map sheet, which grows out of the pill's own position on the screen.
- */
-function MapFab({ wide }: { wide: boolean }) {
-  const { c, openSheet } = useK();
-  const tab = useKS((s) => s.tab), sheets = useKS((s) => s.sheets.length);
-  // #app carries will-change: transform on touch phones, which makes it the containing block of a fixed child: the pill
-  // would sit at the document's bottom instead of the screen's. It lives on <body> (as the sheets already do).
-  const root = useSyncExternalStore(noop, () => document.body, () => null);
-  const path = usePathname().replace(/^\/(en|ar)(?=\/)/, '') || '/';
-  // Explore and Home only: a place, collection or settings page has no list under the pill to filter
-  if ((tab !== 'home' && tab !== 'explore') || (path !== '/' && !/^\/explorer\/?$/.test(path)) || !root) return null;
-  const open = (e: MouseEvent<HTMLButtonElement>) => {
-    haptic();
-    const r = e.currentTarget.getBoundingClientRect();
-    openSheet(c.explore.map, <MapSheet />, undefined, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-  };
-  return createPortal(<button className={`map-fab press ${wide ? 'wide-col' : ''} ${sheets ? 'hide' : ''}`} data-act="map-fab"
-    aria-haspopup="dialog" aria-label={c.explore.map}
-    onPointerDown={() => { void import('./map-view'); /* the sheet's chunk arrives while the finger is still down */ }}
-    onClick={open}><L n="map" /><b>{c.explore.map}</b></button>, root);
 }
 
 /** A page: its column and (unless wide) its right rail, set into the shared frame. */

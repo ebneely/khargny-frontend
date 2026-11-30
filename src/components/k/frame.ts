@@ -15,7 +15,8 @@ export function frameOf(path: string): Frame {
   if (first === 'explorer') return { wide: true, noLoc: p[3] === 'correct', withFilters: true };
   if (first === 'c') return { wide: true, noLoc: true, withFilters: false };
   if (first === 'marketplace' || first === 'host') return { wide: deep || first === 'host', noLoc: false, withFilters: false };
-  if (first === 'settings') return { wide: deep, noLoc: deep, withFilters: false };
+  if (first === 'map') return { wide: true, noLoc: true, withFilters: false };
+  if (first === 'settings' || first === 'account') return { wide: deep, noLoc: deep, withFilters: false };
   return { wide: false, noLoc: false, withFilters: false };
 }
 
@@ -27,5 +28,5 @@ export const hasMarketBar = (tab: Tab, path: string) => tab === 'market' && /^(\
 /** Which tab the tab bar marks as current, from the address (the layout reads it from the router, not from a header). */
 export function tabOf(path: string): Tab {
   const first = path.split('/').filter(Boolean)[0] ?? '';
-  return first === 'explorer' ? 'explore' : first === 'marketplace' || first === 'trips' ? 'market' : first === 'plan' || first === 'saved' ? 'saved' : first === 'settings' ? 'profile' : 'home';
+  return first === 'explorer' ? 'explore' : first === 'marketplace' || first === 'trips' ? 'market' : first === 'map' ? 'map' : first === 'plan' || first === 'saved' || first === 'settings' || first === 'account' ? 'profile' : 'home';
 }

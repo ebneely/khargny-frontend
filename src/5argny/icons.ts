@@ -7,6 +7,8 @@ export const strokePaths = {
   explore: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm3.5 5-2 5-5 2 2-5z',
   market: 'M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5v10h16v-10M9.5 19.5v-5h5v5',
   saved: 'M6 3.5h12v17l-6-4.2-6 4.2z',
+  map: 'M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5zM9 4v13.5M15 6.5V20',
+  account: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 12 8zM6.8 18.3c1-2.2 2.8-3.3 5.2-3.3s4.2 1.1 5.2 3.3',
   user: 'M12 4.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5',
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4.5 4.5',
   pin: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 7.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z',
@@ -44,7 +46,7 @@ export const strokePaths = {
 
 
 // tab bar and sidebar, in order: tab key -> strokePaths key
-export const navIcons = { home: 'home', explore: 'explore', market: 'market', saved: 'saved', profile: 'cog' } as const;
+export const navIcons = { home: 'home', explore: 'explore', map: 'map', market: 'market', saved: 'saved', profile: 'account' } as const;
 
 export const intentIcons = { eat: 'utensils', coffee: 'coffee', fun: 'ferris-wheel', history: 'castle', stay: 'bed-double', shop: 'shopping-bag', outdoors: 'trees' } as const;
 

@@ -1582,30 +1582,7 @@ html.off-layer #app{will-change:auto!important}
 .place-map-foot .btn{flex:none}
 @media (min-width:1024px){ .map-view{margin-inline:0;height:min(70vh,620px)} .place-map{margin-inline:0} }
 
-/* ---------- the floating Map pill and its full-page sheet (owner 2026-11-26, round 2) ---------- */
-/* The pill: always on Home and Explore, fixed at the bottom inline-end above the phone tab bar (which sits at
-   max(12px, env(safe-area-inset-bottom)) and is 62px tall, web.css .gbar) plus a hand's gap; on desktop it sits at the
-   content column's end — Explore's wide column ends at (vw - 1240)/2 + 24 from the edge, Home's page column at 50% - 270.
-   A translucent material (blur + a bright top hairline, --sh2), pressed on touch-down; less transparency makes it solid.
-   It hides while any sheet is open, and the page pads its bottom so nothing important sits under it. */
-.map-fab{position:fixed;z-index:44;inset-inline-end:14px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 72px);
-  display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 14px;border-radius:999px;border:0;cursor:pointer;
-  background:rgba(251,246,238,.62);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
-  box-shadow:var(--sh2),inset 0 1px 0 rgba(255,255,255,.55);color:var(--ink);font:750 13.5px/1 var(--text);
-  transition:transform .1s ease-out,opacity .2s ease,visibility 0s .2s}
-[data-theme=dark] .map-fab{background:rgba(30,24,20,.62);box-shadow:var(--sh2),inset 0 1px 0 rgba(255,255,255,.14)}
-.map-fab .lucide{width:17px;height:17px;color:var(--accent)}
-.map-fab.down{transform:scale(.97)}
-.map-fab.hide{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px)}
-@media (prefers-reduced-transparency: reduce){ .map-fab{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} }
-/* the last card is never under the pill: the page keeps its own bottom padding and adds the pill's height */
-@media (max-width:1023px){ .layout:has(> .map-fab) .page{padding-bottom:148px} }
-@media (min-width:1024px){
-  .map-fab{bottom:24px}
-  .map-fab.wide-col{inset-inline-end:max(24px,calc(50% - 596px))}
-  .layout:not(.wide) .map-fab{inset-inline-end:max(24px,calc(50% - 270px))}
-  .layout:has(> .map-fab) .page{padding-bottom:84px}
-}
+/* ---------- the Map page (a tab, row 119) and the map sheet a place opens (owner 2026-11-26, round 2) ---------- */
 
 /* The sheet it opens: full-page (its own spring, no bounce, grows out of the pill — Sheet.tsx sets the transform-origin),
    drag the head or the grabber to close, a fade under reduced motion. Immersive (row 45): the map fills the whole sheet,
@@ -1622,16 +1599,24 @@ html.off-layer #app{will-change:auto!important}
 .sheet.map .sheet-head .icon-btn{width:44px;height:44px}
 .map-sheet{position:relative;height:100%;overflow:hidden}
 .map-sheet-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2)}
-/* the scroll-edge fade: the material thins out into the map, no hard border */
-.map-sheet::before{content:"";position:absolute;z-index:3;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 100px);background:linear-gradient(var(--bar),transparent);pointer-events:none}
 .map-sheet-q{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline:12px 68px;max-width:520px;height:44px;margin:0;padding:0 14px;border-radius:16px;color:var(--ink2)}
+/* row 119: the map as a page (the Map tab): the whole screen on a phone, under the glass search and the tab bar; the page's column on desktop */
+.map-page{position:fixed;inset:0;z-index:10;background:var(--fill)}
+.map-page .map-sheet-q{inset-inline:12px;max-width:none}
+.map-page .map-sheet-map{--edge:calc(max(12px,env(safe-area-inset-bottom)) + 78px)}
+body:has(.map-page){overflow:hidden}
+body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-page) .locbar-space{display:none}
+@media (min-width:1024px){
+  .map-page{position:sticky;top:16px;inset:auto;height:calc(100dvh - 32px);border-radius:22px;overflow:hidden}
+  .map-page .map-sheet-map{--edge:12px}
+}
 .map-sheet-q input{font-weight:600}
 .map-sheet-q input::placeholder{font-weight:600}
 .map-sheet .locbar{margin:0;padding:6px;gap:6px;border-radius:18px}
 .map-sheet .loc-pill{background:rgba(255,255,255,.5);box-shadow:none}
 [data-theme=dark] .map-sheet .loc-pill{background:rgba(255,255,255,.08)}
 .map-sheet .loc-pill.on{background:var(--accent-soft)}
-@media (prefers-reduced-transparency: reduce){ .sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar,.map-sheet .map-card{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} .map-sheet::before{display:none} .map-sheet .loc-pill{background:var(--fill)} }
+@media (prefers-reduced-transparency: reduce){ .sheet.map .sheet-head .icon-btn,.map-sheet-q,.map-sheet .locbar,.map-sheet .map-card{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} .map-sheet .loc-pill{background:var(--fill)} }
 .map-sheet-map{position:absolute;inset:0}
 .map-sheet-map>.gl-map{position:absolute;inset:0;border-radius:0}
 .map-sheet .map-fail{top:calc(env(safe-area-inset-top,0px) + 76px);inset-inline:12px}

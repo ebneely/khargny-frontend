@@ -10,7 +10,7 @@ import { copy } from '@5argny/core/copy';
 import { nowIn, type Lang, type Now } from './rules';
 import { isSheetPath } from './data';
 
-export type Tab = 'home' | 'explore' | 'market' | 'saved' | 'profile';
+export type Tab = 'home' | 'explore' | 'map' | 'market' | 'saved' | 'profile';
 export type SheetEntry = { id: number; kind: 'action' | 'content' | 'map'; path?: string; label: string; head?: ReactNode; body: ReactNode; foot?: ReactNode; closing?: number; origin?: { x: number; y: number } };
 type Content = { keys: string[]; dir: 1 | -1; landed?: boolean } | null;
 

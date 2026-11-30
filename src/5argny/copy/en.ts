@@ -9,7 +9,7 @@ export const en = {
     today: 'Today',
     tomorrow: 'Tomorrow',
   },
-  nav: { home: 'Home', explore: 'Explore', market: 'Marketplace', saved: 'Saved', profile: 'Settings', homeAria: '5argny home', tabsAria: 'Main' },
+  nav: { home: 'Home', explore: 'Explore', map: 'Map', market: 'Marketplace', saved: 'Saved', profile: 'Account', homeAria: '5argny home', tabsAria: 'Main' },
   common: {
     seeAll: 'See all', back: 'Back', close: 'Close', more: 'More', share: 'Share', save: 'Save', love: 'Love', like: 'Like', remove: 'Remove',
     clear: 'Clear', create: 'Create', findPlaces: 'Find places', places: '{n} places', optional: 'optional', sendToTeam: 'Send to our team',
@@ -124,7 +124,7 @@ export const en = {
     makePublicShare: 'Make public and share', addedTo: 'Added to {title}', removedFrom: 'Removed from {title}',
   },
   settings: {
-    title: 'Settings', preferences: 'Preferences', appearance: 'Appearance', light: 'Light', dark: 'Dark', auto: 'Auto', language: 'Language', english: 'English', arabic: 'العربية',
+    title: 'Account', preferences: 'Preferences', appearance: 'Appearance', light: 'Light', dark: 'Dark', auto: 'Auto', language: 'Language', english: 'English', arabic: 'العربية',
     notify: { near: 'New places near me', saved: 'Updates from my saved places', weekend: 'Weekend picks on Thursday' },
     help: 'Help', report: 'Report a problem', privacy: 'Privacy policy',
   },

@@ -136,7 +136,7 @@ export function CollectionView({ slug, sheet }: { slug: string; sheet?: boolean 
   const save = useSaveSection();
   const share = useShare();
   const back = sheet ? null : <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><IconBtn icon="back" label={c.common.back} cls="filled" act="page-back" onClick={() => (history.length > 1 ? history.back() : go(`${langPrefix(lang)}/`))} /></div>;
-  const wrap = (body: ReactNode, own = false) => (sheet ? <div className="col-sheet">{body}</div> : <Shell cur={own ? 'saved' : 'home'} wide noLoc>{body}</Shell>);
+  const wrap = (body: ReactNode, own = false) => (sheet ? <div className="col-sheet">{body}</div> : <Shell cur={own ? 'profile' : 'home'} wide noLoc>{body}</Shell>);
   if (isLoading) return wrap(back);
   if (!col) return wrap(<>{back}<div className="group empty"><L n="library" /><p className="t-head">{c.collections.gone}</p></div></>);
   const href = `${langPrefix(lang)}/c/${slug}/`;
