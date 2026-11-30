@@ -91,7 +91,7 @@ export const ar: Copy = {
     sort: { popular: 'الأشهر', near: 'الأقرب', rising: 'صاعد' }, map: 'خريطة', list: 'قايمة',
     mapCtl: { locate: 'وريني أنا فين', zoomIn: 'قرّب', zoomOut: 'بعّد', north: 'الشمال لفوق' },
   },
-  filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'النوع', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الأنواع', allCats: 'كل الأنواع', findCat: 'دوّر على نوع', noCat: 'مفيش نوع اسمه “{q}”' },
+  filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'النوع', moods: 'المزاج', categories: 'الأنواع', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الأنواع', allCats: 'كل الأنواع', findCat: 'دوّر على نوع', noCat: 'مفيش نوع اسمه “{q}”' },
   market: {
     title: 'السوق', all: 'الكل', verifiedOnly: 'الموثّقين بس', verified: 'موثّق', notVerified: 'مش موثّق', trips: '{n} رحلة', seatsLeft: 'فاضل {n} مكان',
     perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'مدير رحلات' },

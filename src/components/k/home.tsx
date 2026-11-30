@@ -25,7 +25,8 @@ import { useK, useKS, haptic, reduce, spring } from './KProvider';
 import { ColCard, useGroupViews } from './collections';
 import { MarketCard } from './market';
 import { usePosition, useNearPlaces, useNearQuery, nearParam, NearAsk, KmAway, ApproxNote } from './near';
-import { useCatTotals, useEarned } from './filters';
+import { useCatTotals, useEarned, useTileCounts } from './filters';
+import { CatTile, tileShown } from './cat-tile';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { SurpriseSheet, readChoice, saveChoice, noChoice, useChoiceLabel, type SurpriseChoice } from './surprise';
 import { CycleImg } from './cycle';
@@ -217,6 +218,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   const photoFor = (cats: readonly string[], n = 0) => { const list = pool.filter((p) => cats.includes(p.cat)); const pl = list[n % Math.max(1, list.length)] || pool[n % Math.max(1, pool.length)]; return photoMedium(pl?.photos[0]) || undefined; };
   const leadPhotos = inCats(lead).slice(0, 4).map((p) => photoMedium(p.photos[0])).filter(Boolean);
   const total = (x: Intent) => { const ns = data.categories.filter((cat) => (x.cats as readonly string[]).includes(cat.en)).map((cat) => totalByCategory[cat.id]); return ns.some((n) => n == null) ? null : ns.reduce<number>((a, n) => a + (n ?? 0), 0); };
+  const counts = useTileCounts();
   const card = useRef<HTMLElement>(null);
   const [deal, setDeal] = useState<KPlace | null>(null);
   const nearList = useNearPlaces();
@@ -355,9 +357,9 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // row 99: each photo of All carries its category's name, so the person sees which kinds they roll over
   const allCaps: Record<string, string> = {};
   for (const r of [0, 1]) for (const cat of cats) { const u = photosOf([cat.en], photo(cat))[r]; if (u && !allCaps[u]) allCaps[u] = cat.label; }
+  // row 112: the same photo tile as the Category sheet; row 118: a kind with 0 places is not shown, one with none open says Closed
   const allCats = () => {
-    openSheet(c.home.takeMe.everythingSheet, <div className="tm-sheet">{cats.map((cat) => <Link key={cat.id} className="tm-tile press" href={`${langPrefix(lang)}/explorer/?cat=${encodeURIComponent(cat.en)}`}><CycleImg urls={photosOf([cat.en], photo(cat))} /><span className="tm-fade" /><span className="tm-label"><L n={catIcon(cat.en)} /><b>{cat.label}</b></span>{totalByCategory[cat.id] != null ? <span className="tm-count"><i className="live" />{totalByCategory[cat.id]}</span> : null}</Link>)}</div>);
-    requestAnimationFrame(() => document.querySelectorAll('.sheet .tm-sheet .tm-tile').forEach((tl, n) => animate(tl, { opacity: [0, 1], transform: ['translateY(14px) scale(.96)', 'translateY(0) scale(1)'] }, { ...spring(0, 0.45), delay: 0.04 + n * 0.03 })));
+    openSheet(c.home.takeMe.everythingSheet, <div className="tm-sheet">{cats.map((cat) => ({ cat, n: counts([cat.en]) })).filter((r) => tileShown(r.n)).map(({ cat, n }, i) => <CatTile key={cat.id} i={i} icon={catIcon(cat.en)} label={cat.label} urls={photosOf([cat.en], photo(cat))} n={n} href={`${langPrefix(lang)}/explorer/?cat=${encodeURIComponent(cat.en)}`} />)}</div>);
   };
   // nothing with 0 places is shown (owner 2026-11-26, row 24): a tile stays only while its count loads, or when it has a place
   const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><CycleImg urls={photosOf(x.cats, photoFor(x.cats, n))} /></span>

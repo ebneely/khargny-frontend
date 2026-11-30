@@ -1,7 +1,7 @@
 'use client';
 // Explore's filter state and the Filters sheet (proto app.js readF/FiltersBody/FiltersFoot/refreshFilters).
 // The state lives in the URL (?intent ?cat ?when ?f=amenityId,band:N ?q ?sort ?badge) so the query is kept on reload and Back.
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { useQuery } from '@tanstack/react-query';
 import { animate } from 'motion';
@@ -15,7 +15,7 @@ import { useAmenities } from '@/lib/api/hooks/use-taxonomy';
 import { regionLabel } from '@/lib/egypt-regions';
 import { L, Ic } from './icons';
 import { catIcon } from './place';
-import { CycleImg } from './cycle';
+import { CatTile, tileShown, type TileCount } from './cat-tile';
 import { searchNormalize } from '@5argny/core/rules';
 import { Btn, Seg } from './bits';
 import { INTENTS } from './rules';
@@ -98,41 +98,44 @@ export function usePriceBands() {
   return data.map((b) => ({ level: b.level, label: lang === 'ar' ? b.labelEn.replace('EGP', 'جنيه') : b.labelEn }));
 }
 
-/** Every category: counts for the chosen When (grey dot at 0), a search box when the list is long, a photo of a real place each that changes now and then. `lead` (the intents) sits above the rows while nothing is searched. */
-function AllCats({ when, cur, onPick, lead }: { when: When; cur: string; onPick: (cat: string) => void; lead?: ReactNode }) {
-  const { c, lang } = useK();
-  const { data: categories = [] } = useCategories();
-  const count = useCounts(when);
-  const covers = useCatTotals()?.covers;
-  const [q, setQ] = useState('');
-  const n = searchNormalize(q);
-  const rows = categories.map((x) => ({ x, key: x.nameEn || x.nameAr, label: (lang === 'ar' ? x.nameAr : x.nameEn || x.nameAr) || x.slug, n: count([x.nameEn || '']) }))
-    .filter((r) => !n || searchNormalize(`${r.x.nameEn ?? ''} ${r.x.nameAr ?? ''}`).includes(n));
-  return <>
-    {categories.length > 8 ? <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--card)', paddingBottom: 8 }}><label className="search"><Ic n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={c.filters.findCat} aria-label={c.filters.findCat} autoComplete="off" enterKeyHint="search" /></label></div> : null}
-    {n ? null : lead}
-    {rows.map((r) => <button key={r.x.id} className="option press" role="radio" aria-checked={cur === r.key} data-act="f-cat" onClick={() => onPick(r.key)}>{covers?.[r.x.slug]?.length ? <span className="opt-photo"><CycleImg urls={covers[r.x.slug]} w={80} h={80} /></span> : <L n={catIcon(r.x.nameEn || '')} />}<span className="grow">{r.label}</span>{r.n != null ? <em className="sg-n"><i className={`live ${r.n ? '' : 'off'}`} />{r.n}</em> : null}<Ic n="check" cls="check" /></button>)}
-    {rows.length ? null : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.filters.noCat, { q: q.trim() })}</p></div>}
-  </>;
+/** Total and open-now places of some categories, the two counts every tile needs (rows 112, 118). */
+export function useTileCounts() {
+  const total = useCounts(''), open = useCounts('now');
+  return (names: readonly string[]): TileCount => ({ total: total(names), open: open(names) });
 }
 
 /**
- * The category picker the Category pill opens: ONE sheet, as tall as a sheet goes (web.css .cat-pick), with every intent
- * first and then every category in the list below, no second step (owner 2026-11-29, round 5, row 43). It only reports
- * the choice; the caller applies it to the address (the same ?intent / ?cat Filters writes).
+ * The category picker the Category pill opens: ONE sheet, as tall as a sheet goes (web.css .cat-pick). Every mood first, then every
+ * category, both as the photo tiles of the Everything sheet (row 112); a category with 0 places is not shown, one with none open
+ * says Closed (row 118). It only reports the choice; the caller applies it to the address (the same ?intent / ?cat Filters writes).
  */
 export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: string; onPick: (next: { intent: string; cat: string }) => void }) {
   const { c, lang } = useK();
   const { data: categories = [] } = useCategories();
-  const count = useCounts('');
-  const picked = cat ? categories.find((x) => (x.nameEn || x.nameAr) === cat || x.slug === cat || x.id === cat) : null;
-  const chip = (key: string, on: boolean, label: string, icon: string | null, n: number | null | undefined, onClick: () => void) =>
-    <button key={key} className="chip press" aria-pressed={on} data-act="pick-mood" onClick={onClick}>{icon ? <L n={icon} /> : null}{label}{n != null ? <em><i className={`live ${n ? '' : 'off'}`} />{n}</em> : null}</button>;
-  const intents = <div className="amen" style={{ marginBottom: 8 }}>
-    {INTENTS.map((x) => chip(x.key, intent === x.key, c.intents[x.key], x.icon, count(x.cats), () => onPick({ intent: intent === x.key ? '' : x.key, cat: '' })))}
-    {picked ? chip('cat', true, (lang === 'ar' ? picked.nameAr : picked.nameEn || picked.nameAr) || picked.slug, catIcon(picked.nameEn || ''), count([picked.nameEn || '']), () => onPick({ intent: '', cat: '' })) : null}
+  const counts = useTileCounts();
+  const covers = useCatTotals()?.covers;
+  const [q, setQ] = useState('');
+  const n = searchNormalize(q);
+  // the photos of real places of these categories, taken round by round so the kinds alternate
+  const photosOf = (names: readonly string[]) => {
+    const lists = categories.filter((x) => names.includes(x.nameEn || '')).map((x) => covers?.[x.slug] ?? []);
+    return [0, 1, 2, 3].flatMap((r) => lists.map((l) => l[r])).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
+  };
+  const rows = categories.map((x) => ({ x, key: x.nameEn || x.nameAr, label: (lang === 'ar' ? x.nameAr : x.nameEn || x.nameAr) || x.slug, n: counts([x.nameEn || '']) }))
+    .filter((r) => tileShown(r.n) && (!n || searchNormalize(`${r.x.nameEn ?? ''} ${r.x.nameAr ?? ''}`).includes(n)));
+  const moods = INTENTS.map((x) => ({ x, n: counts(x.cats) })).filter((r) => tileShown(r.n));
+  const any = !!(intent || cat);
+  return <div className="cat-pick">
+    {categories.length > 8 ? <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--card)', paddingBottom: 8 }}><label className="search"><Ic n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={c.filters.findCat} aria-label={c.filters.findCat} autoComplete="off" enterKeyHint="search" /></label></div> : null}
+    {n ? null : <section className="sp-group" aria-label={c.filters.moods}>
+      <h3 className="sp-title"><L n="sparkles" />{c.filters.moods}{any ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '' })}>{c.filters.clear}</button> : null}</h3>
+      <div className="tm-sheet">{moods.map(({ x, n: cn }, i) => <CatTile key={x.key} i={i} icon={x.icon} label={c.intents[x.key]} urls={photosOf(x.cats)} n={cn} on={intent === x.key} act="pick-mood" onClick={() => onPick({ intent: intent === x.key ? '' : x.key, cat: '' })} />)}</div>
+    </section>}
+    {rows.length ? <section className="sp-group" aria-label={c.filters.categories}>
+      <h3 className="sp-title"><L n="layout-grid" />{c.filters.categories}</h3>
+      <div className="tm-sheet">{rows.map((r, i) => <CatTile key={r.x.id} i={i} icon={catIcon(r.x.nameEn || '')} label={r.label} urls={photosOf([r.x.nameEn || ''])} n={r.n} on={cat === r.key} act="f-cat" onClick={() => onPick({ intent: '', cat: r.key })} />)}</div>
+    </section> : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.filters.noCat, { q: q.trim() })}</p></div>}
   </div>;
-  return <div className="cat-pick"><AllCats when="" cur={cat} lead={intents} onPick={(next) => onPick({ intent: '', cat: next })} /></div>;
 }
 
 function FiltersBody({ f, onChange }: { f: F; onChange: (f: F) => void }) {

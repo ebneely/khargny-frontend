@@ -6,7 +6,7 @@ import { regionLabel } from '@/lib/egypt-regions';
 import { L } from './icons';
 import { INTENTS } from './rules';
 import { useK } from './KProvider';
-import { useAreaCounts } from './filters';
+import { useAreaCounts, useTileCounts } from './filters';
 
 export type SurpriseChoice = { city: string | null; area: string | null; intent: string | null };
 const KEY = 'k.surprise.v1';
@@ -38,8 +38,10 @@ export function SurpriseSheet({ initial, totals, onGo }: { initial: SurpriseChoi
   const city = cities.find((x) => x.slug === ch.city) ?? null;
   const counts = useAreaCounts(city?.id);
   const areas = [...(city?.areaKeys ?? [])].sort((a, b) => (counts?.[b] ?? -1) - (counts?.[a] ?? -1));
-  const chip = (key: string, on: boolean, label: string, onClick: () => void, icon?: string) =>
-    <button key={key} type="button" className="chip press" aria-pressed={on} onClick={onClick}>{icon ? <L n={icon} /> : null}{label}</button>;
+  const tileCounts = useTileCounts();
+  // row 118: a mood with places but none open says Closed in red, no number
+  const chip = (key: string, on: boolean, label: string, onClick: () => void, icon?: string, shut?: boolean) =>
+    <button key={key} type="button" className="chip press" aria-pressed={on} onClick={onClick}>{icon ? <L n={icon} /> : null}{label}{shut ? <em className="chip-shut">{c.open.closed}</em> : null}</button>;
   return <div className="sp-sheet">
     <section className="sp-group" aria-label={c.location.aria}>
       <h3 className="sp-title"><L n="map" />{c.location.aria}</h3>
@@ -59,7 +61,7 @@ export function SurpriseSheet({ initial, totals, onGo }: { initial: SurpriseChoi
       <h3 className="sp-title"><L n="sparkles" />{c.location.mood}</h3>
       <div className="amen">
         {chip('any', !ch.intent, c.location.allMoods, () => setCh({ ...ch, intent: null }))}
-        {INTENTS.filter((x) => { const n = totals(x.key); return n == null || n > 0; }).map((x) => chip(x.key, ch.intent === x.key, c.intents[x.key], () => setCh({ ...ch, intent: x.key }), x.icon))}
+        {INTENTS.filter((x) => { const n = totals(x.key); return n == null || n > 0; }).map((x) => chip(x.key, ch.intent === x.key, c.intents[x.key], () => setCh({ ...ch, intent: x.key }), x.icon, tileCounts(x.cats).open === 0))}
       </div>
     </section>
     <div className="sp-go"><button type="button" className="btn primary wide press" data-act="surprise-go" onClick={() => onGo(ch)}><L n="dices" />{c.home.takeMe.surprise}</button></div>

@@ -90,7 +90,7 @@ export const en = {
     sort: { popular: 'Popular', near: 'Nearest', rising: 'Rising' }, map: 'Map', list: 'List',
     mapCtl: { locate: 'Show where I am', zoomIn: 'Zoom in', zoomOut: 'Zoom out', north: 'Point north' },
   },
-  filters: { title: 'Filters', sort: 'Open now', when: 'When', category: 'Category', price: 'Price per person', mustHave: 'Must have', all: 'Show all {n}', fewer: 'Show fewer', clear: 'Clear', show: 'Show {n} places', showPlaces: 'Show places', seeAllCats: 'See all categories', allCats: 'All categories', findCat: 'Find a category', noCat: 'No category called “{q}”' },
+  filters: { title: 'Filters', sort: 'Open now', when: 'When', category: 'Category', moods: 'Moods', categories: 'Categories', price: 'Price per person', mustHave: 'Must have', all: 'Show all {n}', fewer: 'Show fewer', clear: 'Clear', show: 'Show {n} places', showPlaces: 'Show places', seeAllCats: 'See all categories', allCats: 'All categories', findCat: 'Find a category', noCat: 'No category called “{q}”' },
   market: {
     title: 'Marketplace', all: 'All', verifiedOnly: 'Verified only', verified: 'Verified', notVerified: 'Not verified', trips: '{n} trips', seatsLeft: '{n} seats left',
     perPerson: 'per person', hostKinds: { guide: 'Guide', individual: 'Individual', office: 'Travel Manager' },
