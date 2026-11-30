@@ -524,7 +524,7 @@ const ar: typeof en = {
     filterFeaturedOn: "المميزة بس",
     filterAmenities: "المرافق",
     filterTags: "الوسوم",
-    filterCategory: "النشاط",
+    filterCategory: "تعمل إيه؟",
     filterAmenitiesHint: "هنوريك الأماكن اللي فيها كل المرافق اللي هتختارها.",
     filtersOn: "الفلترة، {count} شغّالة",
     reset: "امسح",

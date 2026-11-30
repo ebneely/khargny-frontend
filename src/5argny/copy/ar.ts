@@ -21,7 +21,7 @@ export const ar: Copy = {
   intents: { eat: 'أكل', coffee: 'قهوة', fun: 'خروجة', history: 'تاريخ', stay: 'إقامة', shop: 'تسوق', outdoors: 'في الهوا' },
   moments: { morningCoffee: 'قهوة الصبح', lunch: 'غدا', goldenHour: 'قبل المغرب', dinner: 'عشا', lateNight: 'سهرة' },
   location: {
-    aria: 'فين', allEgypt: 'مصر كلها', area: 'المنطقة', allAreas: 'كل المناطق', category: 'النشاط', mood: 'المزاج', allMoods: 'أي مزاج', filters: 'فلاتر', reset: 'امسح المكان والفلاتر', resetBtn: 'امسح',
+    aria: 'فين', allEgypt: 'مصر كلها', area: 'المنطقة', allAreas: 'كل المناطق', category: 'تعمل إيه؟', mood: 'المزاج', allMoods: 'أي مزاج', filters: 'فلاتر', reset: 'امسح المكان والفلاتر', resetBtn: 'امسح',
     citySheet: 'المحافظة', areaSheet: 'منطقة في {city}', cityPicked: '{city}. اختار منطقة عشان تضيق البحث', cleared: 'اتمسح. بنعرض مصر كلها', egypt: 'مصر',
   },
   sidebar: { shortcuts: 'عايز تعمل إيه؟', collections: 'القوايم', privacy: 'سياسة الخصوصية', getTheApp: 'نزّل التطبيق', contact: 'تواصل معانا', follow: 'تابعنا' },
@@ -91,7 +91,7 @@ export const ar: Copy = {
     sort: { popular: 'الأشهر', near: 'الأقرب', rising: 'صاعد' }, map: 'خريطة', list: 'قايمة',
     mapCtl: { locate: 'وريني أنا فين', zoomIn: 'قرّب', zoomOut: 'بعّد', north: 'الشمال لفوق' },
   },
-  filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'النشاط', moods: 'المزاج', categories: 'الأنشطة', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الأنشطة', allCats: 'كل الأنشطة', findCat: 'دوّر على نشاط', noCat: 'مفيش نشاط اسمه “{q}”' },
+  filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'تعمل إيه؟', moods: 'المزاج', categories: 'تعمل إيه؟', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الحاجات', allCats: 'كل الحاجات', findCat: 'دوّر على نشاط', noCat: 'مفيش نشاط اسمه “{q}”' },
   market: {
     title: 'السوق', all: 'الكل', verifiedOnly: 'الموثّقين بس', verified: 'موثّق', notVerified: 'مش موثّق', trips: '{n} رحلة', seatsLeft: 'فاضل {n} مكان',
     perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'مدير رحلات' },
@@ -105,7 +105,7 @@ export const ar: Copy = {
     noTrips: 'لسه مفيش رحلات هنا', noTripsBody: 'أصحاب الرحلات بيضيفوها من بوابتهم.', noMatch: 'مفيش رحلات بالاختيارات دي', noMatchBody: 'جرب فلاتر أقل، أو امسحها كلها.', clearAll: 'امسح الفلاتر',
     search: { placeholder: 'ابحث عن رحلة', upcoming: 'رحلات جاية', seeAll: 'كل الرحلات عن “{q}”', nothing: 'لسه مفيش رحلات عن “{q}”' },
     bar: {
-      aria: 'دور على رحلة', where: 'فين', anywhere: 'أي مكان', whereSheet: 'رايح فين؟', category: 'النشاط', allCats: 'الكل', filters: 'فلاتر', reset: 'امسح', show: 'اعرض {n} رحلة', showOne: 'اعرض رحلة واحدة', showTrips: 'اعرض الرحلات',
+      aria: 'دور على رحلة', where: 'فين', anywhere: 'أي مكان', whereSheet: 'رايح فين؟', category: 'تعمل إيه؟', allCats: 'الكل', filters: 'فلاتر', reset: 'امسح', show: 'اعرض {n} رحلة', showOne: 'اعرض رحلة واحدة', showTrips: 'اعرض الرحلات',
       price: 'السعر للفرد (جنيه)', under: 'أقل من {n}', range: '{a}–{b}', over: '{n}+', when: 'إمتى', weekend: 'الويك إند ده', week: 'الـ 7 أيام الجاية', month: 'الشهر ده',
       length: 'المدة', dayTrip: 'رحلة يوم', multiDay: 'أكتر من يوم', seats: 'الأماكن الفاضية', seatsOn: 'الرحلات اللي فيها مكان فاضي بس', type: 'نوع العرض', trip: 'رحلة', event: 'فعالية',
       cats: { day_trip: 'رحلات يوم واحد', desert_safari: 'صحراء وسفاري', sea_diving: 'بحر وغطس', nile: 'النيل', history: 'جولات تاريخية', camping: 'تخييم', adventure: 'مغامرة', food: 'أكل' },
