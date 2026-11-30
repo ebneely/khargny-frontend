@@ -221,7 +221,7 @@ function SheetView({ entry, index, top, head, body, foot }: { entry: SheetEntry;
 
 /** Renders the stack; the content sheet (a place, collection, listing or host on a phone) draws itself from renderSheet. */
 export function SheetHost() {
-  const { closeTop, c, lang } = useK();
+  const { closeTop, dismissAll, c, lang } = useK();
   const sheets = useKS((s) => s.sheets), content = useKS((s) => s.content);
   const qc = useQueryClient();
   // the content sheet's label is the name its query brings, so redraw when a query lands
@@ -253,9 +253,11 @@ export function SheetHost() {
   return createPortal(sheets.map((entry, index) => {
     const top = open[open.length - 1]?.id === entry.id;
     if (entry.kind === 'content') {
-      const path = content?.keys[content.keys.length - 1];
+      // each content sheet draws its own place (row 83: a sheet per place, stacked); Back on any but the first, X closes them all
+      const path = entry.path ?? content?.keys[content.keys.length - 1];
       const view = path ? renderSheet(path, qc, lang) : { label: '', body: null };
-      const head = <>{(content?.keys.length ?? 0) > 1 ? <IconBtn icon="back" label={c.common.back} cls="filled" onClick={() => history.back()} /> : <span />}<IconBtn icon="x" label={c.common.close} cls="filled" onClick={() => closeTop()} /></>;
+      const under = sheets.slice(0, index).some((x) => x.kind === 'content');
+      const head = <>{under ? <IconBtn icon="back" label={c.common.back} cls="filled" onClick={() => history.back()} /> : <span />}<IconBtn icon="x" label={c.common.close} cls="filled" onClick={() => dismissAll()} /></>;
       return <SheetView key={entry.id} entry={{ ...entry, label: view.label }} index={index} top={top} head={head} body={view.body} foot={view.foot} />;
     }
     const head = <><h2 className="t-title" dir="auto">{entry.label}</h2><IconBtn icon="x" label={c.common.close} cls="filled" onClick={() => closeTop()} /></>;

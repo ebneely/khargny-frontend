@@ -11,7 +11,7 @@ import { nowIn, type Lang, type Now } from './rules';
 import { isSheetPath } from './data';
 
 export type Tab = 'home' | 'explore' | 'market' | 'saved' | 'profile';
-export type SheetEntry = { id: number; kind: 'action' | 'content' | 'map'; label: string; head?: ReactNode; body: ReactNode; foot?: ReactNode; closing?: number; origin?: { x: number; y: number } };
+export type SheetEntry = { id: number; kind: 'action' | 'content' | 'map'; path?: string; label: string; head?: ReactNode; body: ReactNode; foot?: ReactNode; closing?: number; origin?: { x: number; y: number } };
 type Content = { keys: string[]; dir: 1 | -1; landed?: boolean } | null;
 
 type Loc = { city: string | null; area: string | null };
@@ -114,9 +114,13 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
     const open = sheetsRef.current.filter((x) => !x.closing); const top = open[open.length - 1]; if (!top) return;
     if (top.kind !== 'content') { dismiss(top.id, velocity); return; }
     const cur = contentRef.current, n = cur?.keys.length ?? 1;
-    if (cur?.landed) { if (n > 1) { homeOnPop.current = true; history.go(-(n - 1)); } else closeLanded(velocity); return; }
+    if (cur?.landed) { if (n > 1) history.back(); else closeLanded(velocity); return; }
+    // a sheet over a sheet (row 83): a pull down, the scrim or Escape takes only the top one back; its X closes them all (dismissAll)
+    if (n > 1) { history.back(); return; }
     history.go(-n); // closing removes every step the sheet pushed (proto history.go(-n))
   }, [dismiss, closeLanded]);
+  // keep the first n content sheets; the ones above them slide away (row 83)
+  const keepContent = useCallback((n: number) => setSheets((s) => { let k = 0; return s.map((x) => (x.kind !== 'content' || x.closing ? x : ++k > n ? { ...x, closing: 0.0001 } : x)); }), []);
   const closeAll = useCallback(() => setSheets((s) => s.map((x) => (x.closing ? x : { ...x, closing: 0.0001 }))), []);
   const afterPop = useRef<(() => void) | null>(null);
   const dismissAll = useCallback((then?: () => void) => {
@@ -132,18 +136,21 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
   const openLanded = useCallback((path: string) => {
     if (contentRef.current) return;
     setContent({ keys: [path], dir: 1, landed: true }); contentRef.current = { keys: [path], dir: 1, landed: true };
-    setSheets((s) => [...s, { id: nextId++, kind: 'content', label: '', body: null }]);
+    setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]);
   }, []);
   const openContent = useCallback((path: string) => {
     const cur = contentRef.current;
     if (!cur) {
       setContent({ keys: [path], dir: 1 });
-      setSheets((s) => [...s, { id: nextId++, kind: 'content', label: '', body: null }]);
+      setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]);
     } else {
+      // row 83 (owner): every place is its own sheet over the one it was opened from, without limit; going back slides
+      // only the top one away and the one under it comes forward exactly as it was left (its scroll kept)
       const at = cur.keys.indexOf(path);
-      setContent(at >= 0 ? { ...cur, keys: cur.keys.slice(0, at + 1), dir: -1 } : { ...cur, keys: [...cur.keys, path], dir: 1 });
+      if (at >= 0) { setContent({ ...cur, keys: cur.keys.slice(0, at + 1), dir: -1 }); keepContent(at + 1); }
+      else { setContent({ ...cur, keys: [...cur.keys, path], dir: 1 }); setSheets((s) => [...s, { id: nextId++, kind: 'content', path, label: '', body: null }]); }
     }
-  }, []);
+  }, [keepContent]);
   const go = useCallback((href: string) => {
     const url = new URL(href, location.href);
     if (!desk() && isSheetPath(url.pathname)) {
@@ -169,7 +176,7 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
       const next = afterPop.current; afterPop.current = null; const then = next ? () => setTimeout(next, 60) : null;
       if (homeOnPop.current) { homeOnPop.current = false; closeLanded(); then?.(); return; }
       const path = location.pathname;
-      if (isSheetPath(path) && cur.keys.includes(path)) { const at = cur.keys.indexOf(path); setContent({ ...cur, keys: cur.keys.slice(0, at + 1), dir: -1 }); return; }
+      if (isSheetPath(path) && cur.keys.includes(path)) { const at = cur.keys.indexOf(path); setContent({ ...cur, keys: cur.keys.slice(0, at + 1), dir: -1 }); keepContent(at + 1); return; }
       // row 63: only the place sheet goes; a map (or any sheet) it was opened over stays open under it
       setContent(null); contentRef.current = null; setSheets((s) => s.map((x) => (x.closing || x.kind !== 'content' ? x : { ...x, closing: 0.0001 }))); then?.();
     };
