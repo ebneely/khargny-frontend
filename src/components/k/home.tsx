@@ -355,6 +355,9 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // All cycles photos from every category: the first two of each, taken round by round so the kinds alternate
   const allPhotos = [0, 1].flatMap((r) => cats.map((cat) => photosOf([cat.en], photo(cat))[r])).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
   // row 99: each photo of All carries its category's name, so the person sees which kinds they roll over
+  // row 141: the lead's own categories can have no place at all (Parks, the golden hour's, has none anywhere): its photos fall back to the
+  // category covers, then every category's, then any place of the page, so the banner is never empty
+  const leadShown = ([leadPhotos, photosOf(lead.cats), allPhotos, [...pool, ...data.pool].map((p) => photoMedium(p.photos[0]))] as (string | undefined)[][]).map((l) => l.filter((u): u is string => !!u)).find((l) => l.length)?.slice(0, 4) ?? [];
   const allCaps: Record<string, string> = {};
   for (const r of [0, 1]) for (const cat of cats) { const u = photosOf([cat.en], photo(cat))[r]; if (u && !allCaps[u]) allCaps[u] = cat.label; }
   // row 112: the same photo tile as the Category sheet; row 118: a kind with 0 places is not shown, one with none open says Closed
@@ -371,7 +374,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
           <span className="tm-gap" aria-hidden="true" />
           <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" pathLength={100} /><path className="tm-route-line" pathLength={100} /><circle className="tm-route-end" r="3" /></svg>
           <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={choose}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
-        <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{(leadPhotos.length ? leadPhotos : [photoFor(lead.cats)]).map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
+        <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{leadShown.map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
         <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allPhotos} captions={allCaps} /></span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>

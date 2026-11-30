@@ -22,6 +22,7 @@ function run() {
 export function CycleImg({ urls, w = 320, h = 200, captions }: { urls: string[]; w?: number; h?: number; captions?: Record<string, string> }) {
   const [st, setSt] = useState({ src: [urls[0] ?? '', ''], top: 0 });
   const ref = useRef<HTMLSpanElement>(null);
+  const failed = useRef(new Set<string>()); // photos that did not load: the tile moves to one that does, never loops
   const ok = urls.includes(st.src[st.top]), view = ok ? st : { src: [urls[0] ?? '', ''], top: 0 };
   const now = useRef({ urls, view }); now.current = { urls, view };
   const key = urls.join('\n');
@@ -49,5 +50,5 @@ export function CycleImg({ urls, w = 320, h = 200, captions }: { urls: string[];
   }, [key]);
   // row 99: the photo can name what it shows (All on the Surprise block: which kind of place); the caption follows the photo
   const cap = captions?.[view.src[view.top]];
-  return <span ref={ref} className="cyc" aria-hidden="true">{cap ? <b key={cap} className="cyc-cap">{cap}</b> : null}{view.src.map((u, i) => u ? <img key={i} className={i === view.top ? 'on' : undefined} decoding="async" src={u} alt="" width={w} height={h} loading={i ? undefined : 'lazy'} /> : null)}</span>;
+  return <span ref={ref} className="cyc" aria-hidden="true">{cap ? <b key={cap} className="cyc-cap">{cap}</b> : null}{view.src.map((u, i) => u ? <img key={i} className={i === view.top ? 'on' : undefined} decoding="async" src={u} alt="" width={w} height={h} loading={i ? undefined : 'lazy'} onError={() => { failed.current.add(u); const next = urls.find((x) => !failed.current.has(x)); if (next) setSt({ src: [next, ''], top: 0 }); }} /> : null)}</span>;
 }
