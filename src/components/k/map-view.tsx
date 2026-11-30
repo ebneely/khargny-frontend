@@ -105,18 +105,15 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     noteTimer.current = setTimeout(() => setNote(null), 5000);
   };
   const m = c.explore.mapCtl;
-  // row 127: an immersive map: the whole screen (the real Fullscreen API where the browser has it for an element, a
-  // fixed full-window layer where it does not, e.g. iPhone Safari), every 5argny piece still on it; Esc or the button leaves
+  // rows 127 + 133: an immersive map on desktop: the map grows to the whole window inside the page (animated, never the
+  // browser's or the device's fullscreen), every 5argny piece still on it; Esc or the button leaves. Phones have no button
   const [full, setFull] = useState(false);
   useEffect(() => {
     const host = wrap.current?.closest('.map-sheet') as HTMLElement | null; if (!host) return;
     host.classList.toggle('immersive', full);
-    if (full && host.requestFullscreen && !document.fullscreenElement) host.requestFullscreen().catch(() => {});
-    if (!full && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    const onFs = () => { if (!document.fullscreenElement) setFull(false); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
-    document.addEventListener('fullscreenchange', onFs); if (full) addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('fullscreenchange', onFs); removeEventListener('keydown', onKey); };
+    if (full) addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
   }, [full]);
   const wrap = useRef<HTMLDivElement>(null);
   const ro = useRef<ResizeObserver | null>(null);

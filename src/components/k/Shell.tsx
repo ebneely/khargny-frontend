@@ -461,7 +461,7 @@ function MoodPill({ explore }: { explore: boolean }) {
   const cat = catKey ? categories.find((x) => (x.nameEn || x.nameAr) === catKey || x.slug === catKey || x.id === catKey) : null;
   const catLabel = cat ? (lang === 'ar' ? cat.nameAr : cat.nameEn || cat.nameAr) || cat.slug : catKey;
   const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.category;
-  const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'layout-grid';
+  const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'party-popper'; // row 137: Activity's own icon
   const apply = (next: { intent: string; cat: string }) => {
     if (explore) {
       const q = new URLSearchParams(sp.toString());
@@ -481,7 +481,7 @@ function MoodPill({ explore }: { explore: boolean }) {
 /** The Mood pill reads ?intent/?cat with useSearchParams, which a kept (statically rendered) page loads inside a boundary. */
 function MoodSlot({ explore }: { explore: boolean }) {
   const { c } = useK();
-  return <Suspense fallback={<button className="loc-pill press" data-act="mood" aria-haspopup="dialog"><L n="layout-grid" /><b>{c.location.category}</b><L n="chevron-down" cls="chev" /></button>}><MoodPill explore={explore} /></Suspense>;
+  return <Suspense fallback={<button className="loc-pill press" data-act="mood" aria-haspopup="dialog"><L n="party-popper" /><b>{c.location.category}</b><L n="chevron-down" cls="chev" /></button>}><MoodPill explore={explore} /></Suspense>;
 }
 
 /** Reset (owner 2026-11-29, row 51; it lived here until eff77c8): shown with a quick spring while a city, an area, a category

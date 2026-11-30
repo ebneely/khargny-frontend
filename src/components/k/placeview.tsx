@@ -266,13 +266,13 @@ export function PlacePage({ slug }: { slug: string }) {
 }
 /** Desktop: the place page while it loads (also the route's loading.tsx), or the place that failed in its place. */
 export function PlaceLoading({ failed }: { failed?: ReactNode }) {
-  return <Shell cur="explore" wide><div className="place-wrap"><div>{failed ?? <PlaceSkel />}</div><aside className="place-side" /></div></Shell>;
+  return <Shell cur="explore" wide noLoc><div className="place-wrap"><div>{failed ?? <PlaceSkel />}</div><aside className="place-side" /></div></Shell>;
 }
 function PlacePageBody({ p }: { p: KPlace }) {
   const { c, go, lang } = useK();
   const { body, foot, side } = usePlaceParts(p);
   const back = () => (history.length > 1 ? history.back() : go(`${langPrefix(lang)}/`));
-  return <Shell cur="explore" wide actionbar={foot}>
+  return <Shell cur="explore" wide noLoc actionbar={foot}>
     <div className="place-wrap"><div><div className="back-pin"><IconBtn icon="back" label={c.common.back} cls="page-back" act="page-back" onClick={back} /></div>{body}</div>
       <aside className="place-side"><div className="card" style={{ padding: 14, display: 'grid', gap: 8 }}>{foot}</div>{side}</aside></div>
   </Shell>;

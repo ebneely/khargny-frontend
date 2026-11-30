@@ -1742,7 +1742,14 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 .tm-label,.tm-count{z-index:2}
 .chip .chip-shut{font-style:normal;font-size:10.5px;font-weight:750;line-height:1;padding:3px 7px;border-radius:999px;background:#C2412D;color:#fff;margin-inline-start:2px}
 /* row 127: the immersive map fills the whole window (or the real fullscreen), above the rail, the top bar and the tab bar */
-.map-sheet.immersive{position:fixed!important;inset:0!important;z-index:200;border-radius:0!important;background:var(--fill)}
+/* row 133: desktop only; on the Map page the page itself grows to the window on a spring (the map follows its box) */
+@media (max-width:1023px){ .map-ctl [data-act="map-full"]{display:none} }
+@media (min-width:1024px){
+  .map-page{transition:top .5s cubic-bezier(.2,.9,.3,1),bottom .5s cubic-bezier(.2,.9,.3,1),inset-inline-start .5s cubic-bezier(.2,.9,.3,1),inset-inline-end .5s cubic-bezier(.2,.9,.3,1),border-radius .5s cubic-bezier(.2,.9,.3,1)}
+  .map-page:has(.map-sheet.immersive){top:0;bottom:0;inset-inline-start:0;inset-inline-end:0;border-radius:0;z-index:200}
+  .sheet .map-sheet.immersive{position:fixed;inset:0;z-index:200;background:var(--fill)}
+}
+@media (min-width:1024px) and (prefers-reduced-motion: reduce){ .map-page{transition:none} }
 .map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
 body:has(.map-sheet.immersive) .gbar{display:none}
 /* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */

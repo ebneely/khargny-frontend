@@ -25,6 +25,7 @@ import { usePosition, nearParam } from './near';
 
 export type When = '' | 'now' | 'tonight' | 'weekend';
 /** The list order. Popular and Nearest are on the Explore row; Open first lives inside Filters (owner 2026-11-26). */
+const SHOW_MOODS = false;
 export type Sort = 'popular' | 'near';
 export const SORTS: Sort[] = ['popular', 'near'];
 export type F = { intent: string; cat: string; when: When; filters: Set<string>; sort: Sort; open: boolean };
@@ -128,12 +129,13 @@ export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: s
   const any = !!(intent || cat);
   return <div className="cat-pick">
     {categories.length > 8 ? <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--card)', paddingBottom: 8 }}><label className="search"><Ic n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={c.filters.findCat} aria-label={c.filters.findCat} autoComplete="off" enterKeyHint="search" /></label></div> : null}
-    {n ? null : <section className="sp-group" aria-label={c.filters.moods}>
+    {/* row 136: Moods are hidden from the Activity sheet for now (owner); flip SHOW_MOODS to bring them back */}
+    {n || !SHOW_MOODS ? null : <section className="sp-group" aria-label={c.filters.moods}>
       <h3 className="sp-title"><L n="sparkles" />{c.filters.moods}{any ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '' })}>{c.filters.clear}</button> : null}</h3>
       <div className="tm-sheet">{moods.map(({ x, n: cn }, i) => <CatTile key={x.key} i={i} icon={x.icon} label={c.intents[x.key]} urls={photosOf(x.cats)} n={cn} on={intent === x.key} act="pick-mood" onClick={() => onPick({ intent: intent === x.key ? '' : x.key, cat: '' })} />)}</div>
     </section>}
     {rows.length ? <section className="sp-group" aria-label={c.filters.categories}>
-      <h3 className="sp-title"><L n="layout-grid" />{c.filters.categories}</h3>
+      <h3 className="sp-title"><L n="party-popper" />{c.filters.categories}{any && !SHOW_MOODS ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '' })}>{c.filters.clear}</button> : null}</h3>
       <div className="tm-sheet">{rows.map((r, i) => <CatTile key={r.x.id} i={i} icon={catIcon(r.x.nameEn || '')} label={r.label} urls={photosOf([r.x.nameEn || ''])} n={r.n} on={cat === r.key} act="f-cat" onClick={() => onPick({ intent: '', cat: r.key })} />)}</div>
     </section> : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.filters.noCat, { q: q.trim() })}</p></div>}
   </div>;
