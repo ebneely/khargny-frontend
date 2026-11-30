@@ -21,6 +21,7 @@ import { Btn, Seg } from './bits';
 import { INTENTS } from './rules';
 import { useK, useKS, haptic, spring } from './KProvider';
 import { catTotals, catTotalsKey, COVER_PHOTOS } from './data';
+import { usePosition, nearParam } from './near';
 
 export type When = '' | 'now' | 'tonight' | 'weekend';
 /** The list order. Popular and Nearest are on the Explore row; Open first lives inside Filters (owner 2026-11-26). */
@@ -179,12 +180,16 @@ export function useListQuery(f: F) {
   const bands = [...f.filters].filter((x) => x.startsWith('band:')).map((x) => x.slice(5)).join(',');
   const amen = [...f.filters].filter((x) => !x.startsWith('band:')).join(',');
   const wantCats = !!(f.intent || f.cat);
+  // row 131: with no city or area chosen and the person's position known, Popular is popular around them (30 km), never
+  // a place 600 km away; the ranking itself is unchanged (near + radiusKm only filter)
+  const pos = nearParam(usePosition());
+  const around = !cityId && !area && pos ? pos : null;
   return {
     // categories still loading: wait, never the whole of Egypt by mistake; a category name that matches none finds nothing
     ready: !wantCats || cats.length > 0, none: wantCats && categories.length > 0 && !cats.length,
     catIds: wantCats ? cats.map((x) => x.id) : [null],
-    params: { cityId: cityId ?? undefined, region: area ?? undefined, priceRange: bands || undefined, amenityIds: amen || undefined, when: f.when || undefined },
-    key: [cats.map((x) => x.id).join(','), cityId ?? '', area ?? '', bands, amen, f.when] as const,
+    params: { cityId: cityId ?? undefined, region: area ?? undefined, priceRange: bands || undefined, amenityIds: amen || undefined, when: f.when || undefined, near: around ?? undefined, radiusKm: around ? 30 : undefined },
+    key: [cats.map((x) => x.id).join(','), cityId ?? '', area ?? '', bands, amen, f.when, around ?? ''] as const,
   };
 }
 export const totalKey = (key: ReturnType<typeof useListQuery>['key']) => ['places', 'total', ...key] as const;
