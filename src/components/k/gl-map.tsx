@@ -17,7 +17,7 @@ const RTL_PLUGIN = '/maplibre/rtl-text.js';
  *  public/ instead (a copy of the installed package's file; map-worker.test.ts fails when the versions drift). */
 export const WORKER_URL = '/maplibre/maplibre-gl-worker.mjs';
 /** MapLibre accepts the RTL plugin once per page; a second call rejects, so every map asks only while it is unset. */
-function shapeArabic(maplibre: typeof import('maplibre-gl')) {
+export function shapeArabic(maplibre: typeof import('maplibre-gl')) {
   if (maplibre.getRTLTextPluginStatus() === 'unavailable') void maplibre.setRTLTextPlugin(RTL_PLUGIN, true).catch(() => undefined);
 }
 /** Cairo, for the first frame before anyone's position is known. */
@@ -33,11 +33,11 @@ export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void
 /** A critically damped spring as the camera's easing: it settles with no overshoot (nothing bounces). */
 const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) / 0.9988);
 /** Every camera move is a short spring; under reduced motion it is a cut. */
-const motion = (duration: number) => ({ duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration, easing: spring });
+export const motion = (duration: number) => ({ duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration, easing: spring });
 
 /** row 135: tearing a GL map down (context, workers, sources) is one 100 to 200 ms task; it runs after the next frame has drawn,
  *  so a closing sheet or a tab change is never held by it. */
-const later = (m: MlMap | null) => { if (m) requestAnimationFrame(() => setTimeout(() => m.remove(), 0)); };
+export const later = (m: MlMap | null) => { if (m) requestAnimationFrame(() => setTimeout(() => m.remove(), 0)); };
 
 /** A circle of `metres` around a point, as a GeoJSON polygon (it keeps its size on the ground at every zoom). */
 function circle({ lat, lng }: LatLng, metres: number) {
@@ -53,7 +53,7 @@ function circle({ lat, lng }: LatLng, metres: number) {
 
 /** Arabic pages read `name:ar` where the tiles carry it (OpenFreeMap ships every name:* field), Latin pages keep the
  *  style's own choice. */
-function arabicLabels(map: MlMap) {
+export function arabicLabels(map: MlMap) {
   for (const layer of map.getStyle().layers ?? []) {
     if (layer.type !== 'symbol' || !map.getLayoutProperty(layer.id, 'text-field')) continue;
     map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:ar'], ['get', 'name:en'], ['get', 'name']]);

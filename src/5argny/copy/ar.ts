@@ -38,6 +38,7 @@ export const ar: Copy = {
       none: 'مفيش حاجة مناسبة دلوقتي. جرّب منطقة أو مزاج تاني.', everythingSheet: 'كل حاجة تتعمل',
     },
     nearYou: 'قريب منك', nearestFirst: 'الأقرب الأول', nearestFirstIn: 'الأقرب الأول في {place}', nearAsk: 'استخدم مكاني', nearAskBody: 'شوف أقرب الأماكن ليك، وكل مكان على بعد قد إيه.',
+    nearLive: { seeMap: 'شوف الخريطة', invite: 'شوف إيه حواليك، بعيد قد إيه وهتاخد قد إيه', show: 'وريني اللي قريب مني', min: '{n} دقيقة بالعربية', mapAria: 'افتح الخريطة', of: 'مكان {n} من {total}' },
     earned: 'اتكسب على {brand}', earnedAll: 'الـ {n} كلهم', teamCollections: 'قوايم من {brand}', social: 'سوشيال {brand}',
     loveHint: 'دوس مرتين عشان تحبه. دوس مرتين وسيب صباعك عشان تشارك',
   },

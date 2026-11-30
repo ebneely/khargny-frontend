@@ -19,12 +19,13 @@ import { L, Ic } from './icons';
 import { Brand, Btn, Tag, Bit } from './bits';
 import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from './rules';
 import { placeHref, photoMedium, toK, type KPlace } from './data';
-import { Post, PostSkel, Tile, TileSkel, Go5, StatePill, Meta, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
+import { Post, PostSkel, Tile, Go5, StatePill, Meta, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
 import { Shell, usePlaceName, useLocKeys } from './Shell';
 import { useK, useKS, haptic, reduce, spring } from './KProvider';
 import { ColCard, useGroupViews } from './collections';
 import { MarketCard } from './market';
-import { usePosition, useNearPlaces, useNearQuery, nearParam, NearAsk, KmAway, ApproxNote } from './near';
+import { usePosition, useNearPlaces, nearParam, KmAway } from './near';
+import { NearLive } from './near-live';
 import { useCatTotals, useEarned, useTileCounts } from './filters';
 import { CatTile, tileShown } from './cat-tile';
 import { Failed, Sk, StateBlock, useReveal } from './states';
@@ -128,22 +129,21 @@ export function HomeView({ data }: { data: HomeData }) {
   const pool = here.pool;
   const blended = useBlend(pool, here.city, here.areaKey);
   const stories = useFeed('stories', 8, blended.stories), social = useFeed('social', 14, blended.social);
-  const near = useNearPlaces(); // null until the person shares their location (a tap, never on load)
   return (
     <Shell cur="home" right={<><TrendCard list={data.trending} /><MarketCard /></>}>
       <Stories {...stories} />
       <TakeMe data={data} totalByCategory={here.totalByCategory} coverByCategory={here.coverByCategory} pool={pool} />
-      <NearYou list={near} />
+      <NearLive />
       <Earned />
       <TeamCollections list={data.collections} />
       <h1 className="t-display page-pad social-h" style={{ margin: '6px 0 10px' }}>{withBrand(c.home.social)}</h1>
-      <Social {...social} near={near} />
+      <Social {...social} />
     </Shell>
   );
 }
 
 // the feed after a city is picked: its skeleton, what failed, or a city with nothing yet and a way back to all of Egypt
-function Social({ list, marks, near }: { list: KPlace[]; marks: Record<string, FeedMark>; near: KPlace[] | null }) {
+function Social({ list, marks }: { list: KPlace[]; marks: Record<string, FeedMark> }) {
   const { c, setLoc } = useK();
   const where = usePlaceName();
   const st = usePoolState();
@@ -151,7 +151,7 @@ function Social({ list, marks, near }: { list: KPlace[]; marks: Record<string, F
   if (st.loading) return <><PostSkel /><PostSkel /></>;
   if (st.error) return <Failed error={st.error} retry={st.retry} busy={st.busy} />;
   if (st.empty) return <StateBlock icon="map-pin-off" title={fill(c.states.feed.empty, { place: where })} body={c.states.feed.emptyBody} action={<Btn label={c.states.feed.allEgypt} kind="primary" act="all-egypt" onClick={() => setLoc({ city: null, area: null })} />} />;
-  return <div className={reveal}>{list.map((p, i) => <Fragment key={p.id}><Post p={p} surface="social" position={i + 1} mark={marks[p.id]} />{i === 3 ? <div className="desk-only"><NearYou list={near} desk /></div> : null}</Fragment>)}</div>;
+  return <div className={reveal}>{list.map((p, i) => <Post key={p.id} p={p} surface="social" position={i + 1} mark={marks[p.id]} />)}</div>;
 }
 
 function Stories({ list, marks }: { list: KPlace[]; marks: Record<string, FeedMark> }) {
@@ -172,23 +172,6 @@ function Story({ p, position, mark }: { p: KPlace; position: number; mark: FeedM
   );
 }
 
-
-// Near you: on a phone right under Take me out, highlighted (proto NearYou); on desktop a rail inside the feed after the
-// 4th post (proto Rail(nearYou, ..., true)). Until the person shares their location it only offers to use it: the browser
-// asks on that tap, never on load, and no distance is shown that we don't know.
-function NearYou({ list, desk }: { list: KPlace[] | null; desk?: boolean }) {
-  const { c, lang } = useK();
-  const pos = usePosition();
-  const head = desk ? <h2 className="t-head">{c.home.nearYou}</h2> : <h2 className="t-title" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent)' }}><Ic n="near" />{c.home.nearYou}</h2>;
-  const cls = desk ? 'rail near' : 'near phone-only';
-  const { q } = useNearQuery(); // the same query as `list`: its loading, failed and empty states
-  if (!pos) return <section className={desk ? 'rail' : 'phone-only'} aria-label={c.home.nearYou}><NearAsk /></section>;
-  if (q.isPending) return <section className={cls} aria-label={c.home.nearYou} aria-busy="true"><div className="rail-head">{head}</div><div className="rail-row">{[0, 1, 2, 3].map((i) => <TileSkel key={i} />)}</div></section>;
-  if (q.isError) return <section className={cls} aria-label={c.home.nearYou}><div className="rail-head">{head}</div><Failed compact error={q.error} retry={q.refetch} busy={q.isFetching} /></section>;
-  if (!list?.length) return <section className={cls} aria-label={c.home.nearYou}><div className="rail-head">{head}</div><StateBlock compact icon="map-pin-off" title={c.states.near.empty} body={c.states.near.emptyBody} action={<Link className="btn secondary press" href={`${langPrefix(lang)}/explorer/`}>{c.states.near.seeEgypt}</Link>} /></section>;
-  return <section className={cls} aria-label={c.home.nearYou}><div className="rail-head">{head}<Link className="btn plain press" href={`${langPrefix(lang)}/explorer/?sort=near`}>{c.common.seeAll}</Link></div>
-    {desk ? null : <p className="t-small page-pad" style={{ margin: '-4px 0 8px' }}>{c.home.nearestFirst}</p>}<ApproxNote className="page-pad" /><div className="rail-row">{list.slice(0, desk ? 6 : 7).map((p, i) => <Tile key={p.id} p={p} surface="near" position={i + 1} />)}</div></section>;
-}
 
 // Earned on 5argny: the places holding a badge in the location bar (asked of the API: they are rarely in Home's pool)
 function Earned() {
