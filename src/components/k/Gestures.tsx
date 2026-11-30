@@ -87,12 +87,16 @@ export function Gestures() {
     document.addEventListener('touchstart', noZoom, { passive: false }); document.addEventListener('click', swallow, true);
     // teach it once
     // the tip waits for a page with posts: never over the Map tab, where there is nothing to love
-    const teach = setTimeout(() => { if (localStorage.getItem('kh.loveHint') || /\/map\/?$/.test(location.pathname)) return; localStorage.setItem('kh.loveHint', '1'); live.current.toast(live.current.hint); }, 2500);
+    // while the new-guest intro is open it waits, and comes 2.5 s after it closes
+    const tip = () => { if (localStorage.getItem('kh.loveHint') || /\/map\/?$/.test(location.pathname)) return; localStorage.setItem('kh.loveHint', '1'); live.current.toast(live.current.hint); };
+    let teach = setTimeout(() => { if (!document.documentElement.dataset.intro) tip(); }, 2500);
+    const afterIntro = () => { clearTimeout(teach); teach = setTimeout(tip, 2500); };
+    addEventListener('kh-intro-end', afterIntro);
     return () => {
       document.removeEventListener('pointerup', onUp); document.removeEventListener('pointerdown', onDown); document.removeEventListener('pointermove', onMove);
       ['pointerup', 'pointercancel'].forEach((n) => document.removeEventListener(n, stopHold));
       removeEventListener('scroll', onScroll); document.removeEventListener('contextmenu', noSelect); document.removeEventListener('selectstart', noSelect); document.removeEventListener('mousedown', noDblSelect);
-      document.removeEventListener('touchstart', noZoom); document.removeEventListener('click', swallow, true); clearTimeout(teach);
+      document.removeEventListener('touchstart', noZoom); document.removeEventListener('click', swallow, true); clearTimeout(teach); removeEventListener('kh-intro-end', afterIntro);
     };
   }, []);
   return null;

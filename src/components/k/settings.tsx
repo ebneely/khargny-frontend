@@ -20,6 +20,7 @@ import { toK, placeHref, type KPlace } from './data';
 import { Meta } from './place';
 import { ProofPicker, useProofBusy } from './proof';
 import { Shell } from './Shell';
+import { showOnboarding } from './onboarding';
 import { TrendCard } from './home';
 import { MarketCard } from './market';
 import { useK, haptic, reduce, spring, desk } from './KProvider';
@@ -58,7 +59,7 @@ export function SettingsView() {
       <div className="row"><span className="grow">{c.settings.appearance}</span><Seg opts={[['light', c.settings.light], ['dark', c.settings.dark], ['auto', c.settings.auto]]} val={theme} onPick={pickTheme} /></div>
       <div className="row"><span className="grow">{c.settings.language}</span><Seg opts={[['en', c.settings.english], ['ar', c.settings.arabic]]} val={lang} onPick={pickLang} /></div>
     </Group>
-    <Group title={c.settings.help}><Link className="row press" href={`${langPrefix(lang)}/settings/report/`} data-act="report-open" onClick={(e) => { if (desk()) return; e.preventDefault(); report(); }}><Ic n="flag" /><span className="grow">{c.settings.report}</span><L n="chevron-right" /></Link><Link className="row press" href={`${langPrefix(lang)}/privacy/`}><L n="lock" /><span className="grow">{c.settings.privacy}</span><L n="chevron-right" /></Link></Group>
+    <Group title={c.settings.help}><Link className="row press" href={`${langPrefix(lang)}/settings/report/`} data-act="report-open" onClick={(e) => { if (desk()) return; e.preventDefault(); report(); }}><Ic n="flag" /><span className="grow">{c.settings.report}</span><L n="chevron-right" /></Link><button className="row press" onClick={showOnboarding} style={{ width: '100%', textAlign: 'start' }}><L n="rotate-ccw" /><span className="grow">{c.onboarding.replay}</span><L n="chevron-right" /></button><Link className="row press" href={`${langPrefix(lang)}/privacy/`}><L n="lock" /><span className="grow">{c.settings.privacy}</span><L n="chevron-right" /></Link></Group>
     <Group title={c.sidebar.follow}><FootLinks cls="row press" skipPrivacy /></Group>
   </Shell>;
 }

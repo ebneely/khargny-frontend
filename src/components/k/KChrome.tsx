@@ -12,6 +12,7 @@ import { Gestures } from './Gestures';
 import { PageMotion } from './PageMotion';
 import { OfflineBar } from './states';
 import { GetAppSheet } from './getapp';
+import { Onboarding } from './onboarding';
 import type { Lang } from './rules';
 
 /**
@@ -39,6 +40,7 @@ export function KChrome({ lang, renderedAt, children }: { lang: Lang; renderedAt
       <PageMotion />
       <OfflineBar />
       <GetAppSheet />
+      <Onboarding />
     </KProvider>
   );
 }
