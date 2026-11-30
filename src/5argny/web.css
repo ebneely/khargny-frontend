@@ -831,6 +831,17 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .go5-n .lucide{width:12px;height:12px}
 .go5-n .n{color:#fff}
 .place-tools .icon-btn.filled{background:var(--fill)}
+/* row 67 (owner): love, saves, shares and views read at a glance. Each is one soft pill, the icon beside its number in the ink colour at 14 px (it was a faint 12.5 px number under a bare icon); the love animation is untouched (it moves the svg) */
+.place-tools{gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.place-tools::-webkit-scrollbar{display:none}
+.place-tools .act-btn,.place-tools .act-views{flex:none;display:inline-flex;flex-direction:row;align-items:center;gap:7px;height:40px;min-width:0;padding:0 14px 0 12px;border-radius:999px;background:var(--fill);color:var(--ink)}
+.place-tools .act-btn svg,.place-tools .act-views svg{width:20px;height:20px}
+.place-tools .act-btn .n,.place-tools .act-views .n{font-size:14px;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+.place-tools .act-btn.on{background:var(--accent-soft,rgba(217,98,42,.14));color:var(--accent)}
+.place-tools .act-btn.on .n{color:var(--accent)}
+.place-tools .act-views{color:var(--ink2);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.place-tools .icon-btn.filled{flex:none;width:40px;height:40px}
+@media (max-width:380px){ .place-tools{gap:6px} .place-tools .act-btn,.place-tools .act-views{padding:0 11px 0 9px;gap:5px} }
 
 .gesture-hint{float:right;display:grid;gap:3px;margin:4px 0 6px 10px;padding:6px 8px;border-radius:10px;background:var(--fill);font-size:11px;line-height:1.2;font-weight:650;color:var(--ink2)}
 .gesture-hint > span{display:flex;align-items:center;gap:5px;white-space:nowrap}
