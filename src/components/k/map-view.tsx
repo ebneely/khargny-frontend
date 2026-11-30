@@ -19,7 +19,7 @@ import { L } from './icons';
 import { LocBar } from './Shell';
 import { readF, useListQuery, useCatIds, useLocIds, type F } from './filters';
 import { useK, useKS, haptic } from './KProvider';
-import { usePosition, posAccuracy, askPosition, askFail, readPosition, nearParam, KmAway, ApproxNote } from './near';
+import { usePosition, posAccuracy, askPosition, askFail, readPosition, nearParam, KmAway, ApproxNote, exactPosition } from './near';
 import { NearbyMap, type MapApi, type MapPin } from './gl-map';
 import { haversineKm } from '@5argny/core/rules';
 
@@ -51,6 +51,19 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   const card = places.find((p) => p.id === shown);
 
   const api = useRef<MapApi | null>(null);
+  // row 77: the road to the tapped place, from the person's exact fix (memory only) or the coarse one; a failure leaves no line
+  // keyed by the place and the person's spot only: the camera move it causes refetches the pins and re-renders, and must
+  // not ask (and draw) the route again
+  const target = places.find((x) => x.id === picked), tLat = target?.lat, tLng = target?.lng, hLat = here?.lat, hLng = here?.lng;
+  useEffect(() => {
+    if (!picked || hLat == null || hLng == null || tLat == null || tLng == null) { api.current?.route(null); return; }
+    const from = exactPosition() ?? { lat: hLat, lng: hLng }, to: [number, number] = [tLng, tLat];
+    let live = true;
+    apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: picked } })
+      .then((r) => { if (live) api.current?.route(r?.line?.length ? r.line : [[from.lng, from.lat], to], !r?.line?.length); })
+      .catch(() => { if (live) api.current?.route(null); });
+    return () => { live = false; };
+  }, [picked, hLat, hLng, tLat, tLng]);
   const compass = useRef<HTMLButtonElement>(null);
   const [rotated, setRotated] = useState(false);
   // the angle goes straight to the compass element (no render per frame of a turn); only on/off is state

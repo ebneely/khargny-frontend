@@ -59,12 +59,17 @@ export const useAskFail = () => useSyncExternalStore(subscribe, askFail, () => n
  * accepted, which is the instant first paint after a reload; the accuracy the browser reports rides along, and a fix
  * worse than 1 km never prints a km figure (useApproxHere).
  */
+// the exact fix, kept in memory for this page only and never written anywhere (owner 2026-11-30, row 77): it goes to our own
+// road engine for a route, and is gone on reload; everything stored or shown keeps the coarse position
+let exact: { lat: number; lng: number } | null = null;
+export const exactPosition = () => exact;
 export function askPosition(): Promise<boolean> {
   const end = (done: (ok: boolean) => void, why: AskFail | null) => { fail = why; listeners.forEach((f) => f()); done(!why); };
   return new Promise((done) => {
     if (!navigator.geolocation) return end(done, 'unavailable');
     navigator.geolocation.getCurrentPosition((g) => {
       const pos: Pos = { ...coarse({ lat: g.coords.latitude, lng: g.coords.longitude }), acc: Number.isFinite(g.coords.accuracy) ? g.coords.accuracy : null };
+      exact = { lat: g.coords.latitude, lng: g.coords.longitude };
       setAnalyticsGeo(pos, g.coords.accuracy); // outside Egypt too: the dashboard counts it as outside Egypt
       if (!inEgypt(pos)) return end(done, 'outside'); // outside Egypt the API has no nearest; nothing changes
       markApprox(pos); // a Wi-Fi fix worse than 1 km: "Location is approximate" once this session, no km figures

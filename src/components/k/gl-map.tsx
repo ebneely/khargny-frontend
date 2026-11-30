@@ -26,7 +26,7 @@ const EGYPT = { lat: 30.0444, lng: 31.2357 };
 export type MapPin = { id: string; lat: number; lng: number; name: string };
 export type LatLng = { lat: number; lng: number };
 /** What the map sheet's floating buttons ask of the map. */
-export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void };
+export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void; route: (line: [number, number][] | null, straight?: boolean) => void };
 
 /** A critically damped spring as the camera's easing: it settles with no overshoot (nothing bounces). */
 const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) / 0.9988);
@@ -65,6 +65,42 @@ function pinElement(name: string, picked: boolean) {
 }
 
 /** The credit OpenStreetMap's ODbL asks for: quiet plain text in the corner of the reading direction. */
+/** Row 77 (owner, Uber style): the road from the person to the tapped place. A white casing under an accent line that draws
+ *  itself from the person to the place in 0.8 s (a moving end in line-gradient, set per frame for that short draw only),
+ *  then the camera frames both ends above the card. No road (engine off): a straight dashed line, no draw. Reduced motion:
+ *  the line appears whole. `null` clears it. */
+let routeRun = 0;
+function drawRoute(m: MlMap, line: [number, number][] | null, straight: boolean, ml: typeof import('maplibre-gl')) {
+  // the style may still be loading on a fresh map: draw once it is
+  if (!m.isStyleLoaded()) { m.once('idle', () => drawRoute(m, line, straight, ml)); return; }
+  const run = ++routeRun;
+  const ACCENT = '#D9622A';
+  const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: line ?? [] } };
+  const src = m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined;
+  if (!line) { if (src) src.setData({ ...data, geometry: { ...data.geometry, coordinates: [] } }); return; }
+  if (src) src.setData(data);
+  else {
+    m.addSource('route', { type: 'geojson', data, lineMetrics: true });
+    m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.92 } });
+    m.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ACCENT, 'line-width': 5 } });
+  }
+  m.setPaintProperty('route-line', 'line-dasharray', straight ? [1.2, 1.6] : undefined);
+  // stops must rise strictly: the drawn end sits between 0.0001 and 0.9998, and the last frame is the plain line
+  const grad = (p: number) => (p >= 0.9998 ? ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, 1, ACCENT]
+    : ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, Math.max(0.0001, p), ACCENT, Math.max(0.0001, p) + 0.0001, 'rgba(217,98,42,0)']) as unknown as import('maplibre-gl').ExpressionSpecification;
+  const box = line.reduce((b, c) => b.extend(c), new ml.LngLatBounds(line[0], line[0]));
+  m.fitBounds(box, { padding: { top: 120, bottom: 230, left: 48, right: 48 }, maxZoom: 16, ...motion(700) });
+  if (straight || matchMedia("(prefers-reduced-motion: reduce)").matches) { m.setPaintProperty('route-line', 'line-gradient', undefined); return; }
+  const t0 = performance.now(), dur = 800;
+  const step = (now: number) => {
+    if (run !== routeRun || !m.getLayer('route-line')) return;
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); // ease-out cubic: fast out of the person, settling on the place
+    m.setPaintProperty('route-line', 'line-gradient', grad(e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 // row 55 (owner): no credit text on the map. OpenStreetMap's licence still needs one, so it sits behind our own small
 // info button (allowed on small screens by the OSM attribution guidelines) and shows on tap
 function MapCredit() {
@@ -122,6 +158,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         zoomBy: (by) => m.easeTo({ zoom: m.getZoom() + by, ...motion(380) }),
         flyTo: (to) => m.easeTo({ center: [to.lng, to.lat], zoom: Math.max(m.getZoom(), 15), ...motion(720) }),
         resetNorth: () => m.easeTo({ bearing: 0, ...motion(420) }),
+        route: (line, straight) => drawRoute(m, line, !!straight, maplibre),
       };
       m.on('rotate', () => onBearingRef.current?.(m.getBearing()));
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
@@ -178,13 +215,15 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         if (!m.isMoving()) m.jumpTo({ center: [here.lng, here.lat] }); // never cut across a locate-me flight already under way
       } else dot.current.setLngLat([here.lng, here.lat]);
       const data = circle(here, Math.max(accuracy ?? 100, 100));
-      const src = m.getSource('me') as { setData?: (d: unknown) => void } | undefined;
-      if (src?.setData) src.setData(data);
-      else {
+      // the accuracy circle waits for the style: added on a fresh map it threw "Style is not done loading" and never drew
+      const ring = () => {
+        const src = m.getSource('me') as { setData?: (d: unknown) => void } | undefined;
+        if (src?.setData) return src.setData(data);
         m.addSource('me', { type: 'geojson', data: data as never });
         m.addLayer({ id: 'me-fill', type: 'fill', source: 'me', paint: { 'fill-color': '#2f7cf6', 'fill-opacity': 0.12 } });
         m.addLayer({ id: 'me-line', type: 'line', source: 'me', paint: { 'line-color': '#2f7cf6', 'line-opacity': 0.35, 'line-width': 1 } });
-      }
+      };
+      if (m.isStyleLoaded()) ring(); else m.once('idle', ring);
     })();
   }, [here, accuracy]);
 
