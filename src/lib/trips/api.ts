@@ -163,13 +163,9 @@ async function auth(path: string, body: unknown) {
   return json;
 }
 
-export async function signIn(email: string, password: string) {
-  const json = await auth('sign-in/email', { email, password });
-  if (json.user?.kind !== 'customer') {
-    await signOut(); // a lister account belongs on tourism.5argny.com, not here
-    throw new ApiError(403, { success: false, error: { code: 'WRONG_ACCOUNT_KIND', message: '' }, timestamp: '' });
-  }
-  return json;
+export function signIn(email: string, password: string) {
+  // One 5argny account (P1): `kind` is no longer a permission, so a lister signs in here too.
+  return auth('sign-in/email', { email, password });
 }
 export const signUp = (input: { name: string; email: string; phone: string; password: string }) =>
   auth('sign-up/email', { ...input, kind: 'customer' });

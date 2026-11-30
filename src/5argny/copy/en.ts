@@ -140,6 +140,23 @@ export const en = {
     notify: { near: 'New places near me', saved: 'Updates from my saved places', weekend: 'Weekend picks on Thursday' },
     help: 'Help', report: 'Report a problem', privacy: 'Privacy policy',
   },
+  // Account (rows 105 to 107): one 5argny sign-in, and the two applications. Same words on the website and in the app.
+  account: {
+    title: 'Your 5argny account', signedOut: 'Sign in to list your trips or your place',
+    signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', close: 'Close',
+    name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', passwordHint: 'At least 8 characters',
+    acceptTerms: 'I accept the terms: 5argny is a free marketplace and is not a party to any trip; the deal is between me and the organizer.', termsRequired: 'Accept the terms to continue',
+    haveAccount: 'I have an account', noAccount: "I'm new here",
+    signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again',
+    wantTrips: 'Want to list your trips?', wantTripsSub: 'Travel Manager', wantPlace: 'Want to list your place?', wantPlaceSub: 'Your place on 5argny',
+    openTrips: 'Open Travel Manager', openPlace: 'Open my place',
+    state: { pending: 'Waiting for 5argny approval', approved: 'Approved', rejected: 'Not approved', suspended: 'Paused' },
+    reason: 'Reason: {reason}',
+    applyTrips: 'List your trips', applyPlace: 'List your place', applyNote: '5argny reviews every application and agrees the details with you before anything goes live',
+    agencyName: 'Agency or guide name', placeName: 'Place name', city: 'City', area: 'Area or address', mapsLink: 'Google Maps link', activity: 'Activity', whatsapp: 'WhatsApp number', notes: 'Anything we should know', agencyNote: 'The phone on your account is used for your lister profile',
+    send: 'Send to 5argny', sendUpdate: 'Update my application', sent: 'Sent. We will review it and come back to you', required: 'Fill in the highlighted fields',
+    errors: { open: 'You already have an open application', decided: 'Your application was already decided', phone: 'Check the phone number', phoneTaken: 'That phone is already used by another place. Contact us', failed: 'That did not go through. Try again', email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password' },
+  },
   report: {
     title: 'Report a problem', whatHappened: 'What happened?',
     issues: { bug: 'Something is broken', wrong: 'Wrong information', slow: 'Slow or not loading', idea: 'An idea', other: 'Something else' },

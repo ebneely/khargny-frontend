@@ -1,7 +1,7 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is */
-// Settings (proto Profile): Appearance, Language, Help > Report a problem. No account, sign-in or notification switches
-// (owner rule: identity is the device). Plus the two forms that feed the dashboard Inbox, built once as proto corrBody/
+// Account (proto Profile): your 5argny sign-in and the two applications (rows 105 to 107), Saved, Appearance, Language,
+// Help > Report a problem. Plus the two forms that feed the dashboard Inbox, built once as proto corrBody/
 // reportBody: Suggest a correction (POST /v1/places/:id/corrections) and Report a problem (POST /v1/reports).
 // A page on desktop or when landed on; a sheet on a phone (the correction stacks over the place sheet).
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +22,7 @@ import { ProofPicker, useProofBusy } from './proof';
 import { Shell } from './Shell';
 import { showOnboarding } from './onboarding';
 import { TrendCard } from './home';
+import { AccountGroup } from './account';
 import { MarketCard } from './market';
 import { useK, haptic, reduce, spring, desk } from './KProvider';
 
@@ -53,6 +54,7 @@ export function SettingsView() {
   const report = useOpenReport();
   return <Shell cur="profile" right={<HomeRail />}>
     <h1 className="t-display page-pad" style={{ margin: '4px 0 12px' }}>{c.settings.title}</h1>
+    <AccountGroup />
     {/* row 119: Saved left the tab bar and lives here, at the top of Account */}
     <section className="group"><Link className="row press" href={`${langPrefix(lang)}/saved/`}><Ic n="saved" /><span className="grow"><b>{c.nav.saved}</b></span><L n="chevron-right" /></Link></section>
     <Group title={c.settings.preferences}>

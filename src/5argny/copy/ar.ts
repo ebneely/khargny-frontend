@@ -141,6 +141,23 @@ export const ar: Copy = {
     notify: { near: 'أماكن جديدة قريبة مني', saved: 'جديد الأماكن اللي حفظتها', weekend: 'اقتراحات الويك إند يوم الخميس' },
     help: 'المساعدة', report: 'بلغ عن مشكلة', privacy: 'سياسة الخصوصية',
   },
+  // Account (rows 105 to 107): one 5argny sign-in, and the two applications. Same words on the website and in the app.
+  account: {
+    title: 'حسابك على خرجني', signedOut: 'سجّل دخول علشان تضيف رحلاتك أو مكانك',
+    signIn: 'تسجيل الدخول', signUp: 'حساب جديد', signOut: 'خروج', close: 'قفل',
+    name: 'الاسم بالكامل', email: 'الإيميل', phone: 'رقم الموبايل', password: 'كلمة السر', passwordHint: '8 حروف على الأقل',
+    acceptTerms: 'موافق على الشروط: خرجني سوق مجاني ومش طرف في أي رحلة، والاتفاق بيني وبين المنظّم.', termsRequired: 'وافق على الشروط علشان تكمّل',
+    haveAccount: 'عندي حساب', noAccount: 'أنا جديد',
+    signedInAs: 'مسجّل دخول', loadFailed: 'مقدرناش نفتح حسابك. جرّب تاني', retry: 'حاول تاني',
+    wantTrips: 'عايز تضيف رحلاتك؟', wantTripsSub: 'مدير الرحلات', wantPlace: 'عايز تضيف مكانك؟', wantPlaceSub: 'مكانك على خرجني',
+    openTrips: 'افتح مدير الرحلات', openPlace: 'افتح مكاني',
+    state: { pending: 'مستني موافقة 5argny', approved: 'اتوافق عليه', rejected: 'اترفض', suspended: 'موقوف' },
+    reason: 'السبب: {reason}',
+    applyTrips: 'أضف رحلاتك', applyPlace: 'أضف مكانك', applyNote: 'فريق خرجني بيراجع كل طلب ويتفق معاك على التفاصيل قبل ما أي حاجة تظهر',
+    agencyName: 'اسم الشركة أو المرشد', placeName: 'اسم المكان', city: 'المدينة', area: 'المنطقة أو العنوان', mapsLink: 'لينك جوجل ماب', activity: 'النشاط', whatsapp: 'رقم الواتساب', notes: 'أي حاجة تحب نعرفها', agencyNote: 'رقم الموبايل اللي على حسابك هو اللي هيتحط على ملفك',
+    send: 'ابعت لخرجني', sendUpdate: 'حدّث طلبي', sent: 'اتبعت. هنراجعه ونرجعلك', required: 'اكمل الخانات المعلّمة',
+    errors: { open: 'عندك طلب مفتوح بالفعل', decided: 'طلبك اتقرّر فيه بالفعل', phone: 'راجع رقم الموبايل', phoneTaken: 'الرقم ده مستخدم في مكان تاني. كلّمنا', failed: 'مانفعش. جرّب تاني', email: 'الإيميل ده مستخدم. سجّل دخول', credentials: 'الإيميل أو كلمة السر غلط' },
+  },
   report: {
     title: 'بلغ عن مشكلة', whatHappened: 'إيه اللي حصل؟',
     issues: { bug: 'حاجة بايظة', wrong: 'معلومة غلط', slow: 'بطيء أو مش بيحمل', idea: 'فكرة', other: 'حاجة تانية' },
