@@ -1608,7 +1608,6 @@ html.off-layer #app{will-change:auto!important}
 .map-page .map-sheet-q{inset-inline:12px;max-width:none}
 .map-page .map-sheet-map{--edge:calc(max(12px,env(safe-area-inset-bottom)) + 78px)}
 body:has(.map-page){overflow:hidden}
-}
 
 /* row 126: the page-change animation leaves a transform on main.page, which would make the fixed map page fixed to main (scrolled up out of view) */
 body:has(.map-page) main.page{transform:none!important;animation:none!important}
