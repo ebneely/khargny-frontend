@@ -1179,6 +1179,12 @@ a,button,[role="button"],[role="link"],.press,.btn,.chip,.icon-btn,.option,.nav-
 .tm-pick-n{font-size:11.5px;color:var(--ink3);margin-top:-3px;font-variant-numeric:tabular-nums}
 /* a category's photo that changes now and then (cycle.tsx): two stacked layers, the new one fades in over the old one (opacity only), the old one hides after the fade; the parent holds the size */
 .cyc{position:absolute;inset:0;display:block;transition:transform .5s cubic-bezier(.2,.9,.3,1)}
+/* row 86: Safari doesn't clip fading (composited) layers to a rounded overflow box, and lets them bleed through the turning card; the tile clips them on its own layer, and the front face is hidden once it has turned away (half the .6 s turn) */
+.tm-pick-img{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
+.tm-front{transition:visibility 0s .3s}
+.tm.flipped .tm-front{visibility:hidden}
+.tm-back{visibility:hidden;transition:visibility 0s .3s}
+.tm.flipped .tm-back{visibility:visible}
 .cyc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0s .7s}
 .cyc img.on{opacity:1;z-index:1;transition:opacity .7s ease}
 .tm-pick:hover .tm-pick-img .cyc img{transform:none}
