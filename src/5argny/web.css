@@ -1767,3 +1767,16 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 .tile-win svg{flex:none;width:13px;height:13px}
 .tile-win span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container (max-width:150px){ .tile-win{font-size:10.5px;padding:0 7px;gap:4px} }
+/* place card v3 (owner 2026-11-30, row 148): the achievement rides ON the photo as the Open pill's twin (same glass, bottom corner,
+   a gold trophy), never a row that grows the card; every card body is one height so rails and grids line up */
+.tm-win{position:absolute;bottom:7px;left:7px;z-index:1;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 14px);height:20px;padding:0 8px 0 6px;border-radius:999px;background:rgba(20,14,10,.5);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18);color:#fff;font-size:10.5px;font-weight:750;letter-spacing:.01em;transform-origin:left center;animation:pillGrow .42s cubic-bezier(.2,.9,.25,1) both}
+[dir=rtl] .tm-win{left:auto;right:7px;transform-origin:right center}
+.tm-win svg{flex:none;width:12px;height:12px;color:#F5C451}
+.tm-win span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (prefers-reduced-motion: reduce){ .tm-win{animation:none} }
+@media (prefers-reduced-transparency: reduce){ .tm-win{background:rgba(20,14,10,.82);-webkit-backdrop-filter:none;backdrop-filter:none} }
+.tile{align-self:stretch}
+.rail-row{align-items:stretch}
+.tile{display:flex;flex-direction:column}.tile .tile-body,.tile.with-extra .tile-body,.rail-row > .tile .tile-body{height:auto;flex:1} /* equal in a row: the row's tallest card sets it */
+
+.tile:active{transform:scale(.98);transition:transform .1s ease-out}
