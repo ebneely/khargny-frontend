@@ -94,7 +94,7 @@ export const ar: Copy = {
   filters: { title: 'فلاتر', sort: 'مفتوح الأول', when: 'إمتى', category: 'النوع', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الأنواع', allCats: 'كل الأنواع', findCat: 'دوّر على نوع', noCat: 'مفيش نوع اسمه “{q}”' },
   market: {
     title: 'السوق', all: 'الكل', verifiedOnly: 'الموثّقين بس', verified: 'موثّق', notVerified: 'مش موثّق', trips: '{n} رحلة', seatsLeft: 'فاضل {n} مكان',
-    perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'شركة سياحة' },
+    perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'مدير رحلات' },
     host: 'صاحب الرحلة', hostLine: '{kind}، {n} رحلة على {brand}', checkedId: 'إحنا اتأكدنا من هوية صاحب الرحلة.', checkedIdLicence: 'إحنا اتأكدنا من هوية صاحب الرحلة ورخصة السياحة.',
     notChecked: 'لسه ما اتأكدناش من صاحب الرحلة. اتقابلوا في مكان عام وما تدفعش قبل ما تشوف الرحلة.', included: 'متضمن',
     messageHost: 'كلم صاحب الرحلة', openingWhatsApp: 'بنفتح WhatsApp', reportTrip: 'بلغ عن الرحلة دي', whatWrong: 'إيه المشكلة؟',

@@ -93,7 +93,7 @@ export const en = {
   filters: { title: 'Filters', sort: 'Open first', when: 'When', category: 'Category', price: 'Price per person', mustHave: 'Must have', all: 'Show all {n}', fewer: 'Show fewer', clear: 'Clear', show: 'Show {n} places', showPlaces: 'Show places', seeAllCats: 'See all categories', allCats: 'All categories', findCat: 'Find a category', noCat: 'No category called “{q}”' },
   market: {
     title: 'Marketplace', all: 'All', verifiedOnly: 'Verified only', verified: 'Verified', notVerified: 'Not verified', trips: '{n} trips', seatsLeft: '{n} seats left',
-    perPerson: 'per person', hostKinds: { guide: 'Guide', individual: 'Individual', office: 'Travel office' },
+    perPerson: 'per person', hostKinds: { guide: 'Guide', individual: 'Individual', office: 'Travel Manager' },
     host: 'Your host', hostLine: '{kind}, {n} trips on {brand}', checkedId: "We checked this host's ID.", checkedIdLicence: "We checked this host's ID and tourism licence.",
     notChecked: "We haven't checked this host. Meet in public places and don't pay before you see the trip.", included: 'Included',
     messageHost: 'Message the host', openingWhatsApp: 'Opening WhatsApp', reportTrip: 'Report this trip', whatWrong: 'What is wrong?',

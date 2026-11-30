@@ -9,16 +9,16 @@ export async function generateMetadata(): Promise<Metadata> {
     ? pageMetadata({
         path: '/trips',
         locale,
-        title: 'رحلات المكاتب السياحية',
+        title: 'رحلات من مديري الرحلات',
         description:
-          'رحلات من مكاتب سياحية موثّقة من خرجني: دهب، سيوة، الفيوم وأكتر. احجز بدري وخد ٢٥٠ جنيه كاش من المكتب.',
+          'رحلات من مديري رحلات موثّقين من خرجني: دهب، سيوة، الفيوم وأكتر. احجز بدري وخد ٢٥٠ جنيه كاش من المكتب.',
       })
     : pageMetadata({
         path: '/trips',
         locale,
-        title: 'Trips from travel offices',
+        title: 'Trips from Travel Managers',
         description:
-          'Trips from travel offices verified by 5argny: Dahab, Siwa, Fayoum and more. Book early and collect 250 EGP cash at the office.',
+          'Trips from Travel Managers verified by 5argny: Dahab, Siwa, Fayoum and more. Book early and collect 250 EGP cash at the office.',
       });
 }
 

@@ -269,8 +269,8 @@ const en = {
   trips: {
     nav: "Trips",
     marketNav: "Marketplace",
-    hero: "Trips from travel offices",
-    heroSub: "Licensed travel offices verified by 5argny, with every trip approved. Book early and collect 250 EGP cash at the office.",
+    hero: "Trips from Travel Managers",
+    heroSub: "Licensed Travel Managers verified by 5argny, with every trip approved. Book early and collect 250 EGP cash at the office.",
     marketHero: "5argny free marketplace",
     marketHeroSub: "Trips and events from anyone, listed for free. Not supervised by 5argny: the deal is between you and the organizer.",
     marketEmpty: "Nothing listed yet. Organizing something? List it for free on host.5argny.com.",
@@ -683,8 +683,8 @@ const ar: typeof en = {
   trips: {
     nav: "رحلات",
     marketNav: "السوق",
-    hero: "رحلات المكاتب السياحية",
-    heroSub: "مكاتب سياحية مرخّصة وموثّقة من خرجني، وكل رحلة متراجعة. احجز بدري وخد ٢٥٠ جنيه كاش من المكتب.",
+    hero: "رحلات من مديري الرحلات",
+    heroSub: "مديري رحلات مرخّصين وموثّقين من خرجني، وكل رحلة متراجعة. احجز بدري وخد ٢٥٠ جنيه كاش من المكتب.",
     marketHero: "سوق خرجني المجاني",
     marketHeroSub: "رحلات وفعاليات من أي حد، معروضة ببلاش. مش تحت إشراف خرجني: الاتفاق بينك وبين المنظّم.",
     marketEmpty: "لسه مفيش حاجة معروضة. بتنظّم حاجة؟ اعرضها ببلاش على host.5argny.com.",
