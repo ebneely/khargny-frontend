@@ -1662,6 +1662,16 @@ button.gl-cell{border:0;cursor:pointer}
    collapse, nothing reacts to scroll. The page starts under it through .chrome-space, whose height is --chrome-h, measured
    by a ResizeObserver (Shell.tsx), never on scroll. The fallbacks are the measured heights, for the first paint. */
 .chrome-top{position:fixed;top:0;left:0;right:0}
+/* row 73: the location row hides on scroll down and returns on scroll up, as in the app. Each row carries its own glass so the row can slide up behind the top bar and the page shows through where it was; the top bar itself never moves */
+.chrome-top{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.chrome-top .topbar{position:relative;z-index:2;background:rgba(251,246,238,.86);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
+.chrome-top .locbar-wrap{position:relative;z-index:1;background:rgba(251,246,238,.86);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);transition:transform .38s cubic-bezier(.2,.9,.3,1),opacity .24s ease;will-change:transform}
+.chrome-top.loc-away .locbar-wrap{transform:translateY(-100%);opacity:0;pointer-events:none}
+.chrome-top.loc-away::after{opacity:0}
+.chrome-top.loc-away .topbar{box-shadow:0 6px 14px -10px rgba(36,28,22,.35)}
+[data-theme=dark] .chrome-top .topbar{background:rgba(20,16,13,.84)}
+@media (prefers-reduced-motion: reduce){ .chrome-top .locbar-wrap{transition:opacity .15s} .chrome-top.loc-away .locbar-wrap{transform:none} }
+@media (prefers-reduced-transparency: reduce){ .chrome-top .topbar,.chrome-top .locbar-wrap{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none} }
 .chrome-space{height:var(--chrome-h,calc(46px + env(safe-area-inset-top,0px)))}
 .chrome-space.loc{height:var(--chrome-h,calc(86px + env(safe-area-inset-top,0px)))}
 

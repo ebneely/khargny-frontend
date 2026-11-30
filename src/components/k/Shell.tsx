@@ -117,6 +117,22 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
     const put = () => document.documentElement.style.setProperty('--chrome-h', `${top.getBoundingClientRect().height}px`);
     put(); const ro = new ResizeObserver(put); ro.observe(top); return () => ro.disconnect();
   }, []);
+  // row 73 (owner, like the app): the City / Area / Category row slides away on scroll down and back on scroll up; the logo +
+  // search row never moves. Only a class flips (once per change, read in a frame), the slide is a transform, and the page
+  // height (--chrome-h) never changes, so nothing under it jumps
+  useEffect(() => {
+    const top = document.querySelector('.chrome-top'); if (!top) return;
+    let last = scrollY, away = false, queued = false;
+    const tick = () => {
+      queued = false;
+      const y = scrollY, dy = y - last; last = y;
+      const next = y < 80 ? false : dy > 6 ? true : dy < -6 ? false : away;
+      if (next !== away) { away = next; top.classList.toggle('loc-away', away); }
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); top.classList.remove('loc-away'); };
+  }, []);
   // one showing tracker for the frame (search results in the top bar); each page opens its own inside (one visit = one scope)
   return <FrameCtx.Provider value={set}><ShowingScope>
     {/* FIXED, like the tab bar (owner 2026-11-29, row 52): outside #app, because #app carries will-change: transform on touch
