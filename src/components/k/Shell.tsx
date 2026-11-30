@@ -393,14 +393,16 @@ function useGo(q: string) {
   return { key: it.key, icon: INTENTS.find((x) => x.key === it.key)!.icon, total: total ?? null, open: open ? cats.reduce((a, cat) => a + (open.byCategory[cat.slug] ?? 0), 0) : null };
 }
 
-function SearchRow({ p, q, position, onGo, hl }: { p: KPlace; q: string; position: number; onGo: (term: string) => void; hl: (text: string) => ReactNode }) {
+function SearchRow({ p, q, position, onGo, hl, onPick }: { p: KPlace; q: string; position: number; onGo: (term: string) => void; hl: (text: string) => ReactNode; onPick?: (x: MapPick) => void }) {
   const { lang } = useK();
   const ref = useRef<HTMLAnchorElement>(null);
   useShowing(ref, 'search', p.id, position);
-  return <Link ref={ref} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={() => { trackSearchTap(q, p.id, position); onGo(q); }}><span className="tile-media sg-thumb"><img decoding="async" src={p.photos[0]?.s} alt="" /></span><span className="grow"><b dir="auto">{hl(p.name)}</b><Meta p={p} /></span><Stats p={p} /></Link>;
+  return <Link ref={ref} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={(e) => { trackSearchTap(q, p.id, position); if (onPick) { e.preventDefault(); onPick({ place: p }); return; } onGo(q); }}><span className="tile-media sg-thumb"><img decoding="async" src={p.photos[0]?.s} alt="" /></span><span className="grow"><b dir="auto">{hl(p.name)}</b><Meta p={p} /></span><Stats p={p} /></Link>;
 }
 
-function Results({ q, onGo }: { q: string; onGo: (term: string) => void }) {
+/** Row 94: on the map the same rows act in the map instead of leaving it: a place, an area, or a list address (intent / see everything). */
+export type MapPick = { place?: KPlace; area?: { city: string; key: string }; href?: string };
+export function Results({ q, onGo, onPick }: { q: string; onGo: (term: string) => void; onPick?: (x: MapPick) => void }) {
   const { c, lang, setLoc } = useK(), loc = useKS((s) => s.loc);
   const sug = useSearchSettings(), sugCity = useSuggestionCity();
   const go = useGo(q);
@@ -424,12 +426,12 @@ function Results({ q, onGo }: { q: string; onGo: (term: string) => void }) {
   if (!data && isFetching) return <><div className="sg-sec skel" aria-hidden="true"><span className="sk">{c.search.results.places}</span></div>{[0, 1, 2].map((i) => <div key={i} className="sg-row skel" aria-hidden="true"><span className="tile-media sg-thumb"><Sk w={36} h={36} r={9} /></span><span className="grow"><b><span className="sk">Place name here</span></b><span className="meta"><span className="cat-bubble sk">Restaurants</span><span className="cat-bubble sk">Area name here</span></span></span><span className="stats">{(['eye', 'heart', 'saved'] as const).map((n) => <span key={n} className="views sk"><Ic n={n} /><span className="n">00</span></span>)}</span></div>)}</>;
   if (!data && isError) return <Failed compact error={error} retry={refetch} />;
   return <>
-    {comp.length ? <><div className="sg-sec"><L n="navigation" /> {c.search.results.go}</div>{comp.map(([l, h, i, n]) => <Link key={h} className="sg-row sg-comp press" href={h} data-act="sg-go" onClick={() => { onGo(q); if (sugCity && loc.city !== sugCity.slug) setLoc({ city: sugCity.slug, area: null }); }}><span className="sg-ic"><L n={i} /></span><b className="grow">{l}</b><em className="sg-n"><i className="live" />{n}</em></Link>)}</> : null}
-    {places.length && sug.suggestPlaces ? <><div className="sg-sec"><L n="map-pin" /> {c.search.results.places}</div>{places.map((p, i) => <SearchRow key={p.id} p={p} q={q} position={i + 1} onGo={onGo} hl={hl} />)}</> : null}
-    {areas.length ? <><div className="sg-sec"><L n="map" /> {c.search.results.areas}</div>{areas.map((a) => <Link key={a.city.id + a.key} className="sg-row press" href={`${langPrefix(lang)}/explorer/`} data-act="sg-area" onClick={() => { onGo(a.n); setLoc({ city: a.city.slug, area: a.n }); }}><span className="sg-ic"><Gov name={a.city.slug} fallback={<L n="map-pin" />} /></span><span className="grow"><b>{hl(a.n)}</b><span className="t-small">{lang === 'ar' ? a.city.name : a.city.nameEn || a.city.name}</span></span></Link>)}</> : null}
+    {comp.length ? <><div className="sg-sec"><L n="navigation" /> {c.search.results.go}</div>{comp.map(([l, h, i, n]) => <Link key={h} className="sg-row sg-comp press" href={h} data-act="sg-go" onClick={(e) => { if (sugCity && loc.city !== sugCity.slug) setLoc({ city: sugCity.slug, area: null }); if (onPick) { e.preventDefault(); onPick({ href: h }); return; } onGo(q); }}><span className="sg-ic"><L n={i} /></span><b className="grow">{l}</b><em className="sg-n"><i className="live" />{n}</em></Link>)}</> : null}
+    {places.length && sug.suggestPlaces ? <><div className="sg-sec"><L n="map-pin" /> {c.search.results.places}</div>{places.map((p, i) => <SearchRow key={p.id} p={p} q={q} position={i + 1} onGo={onGo} hl={hl} onPick={onPick} />)}</> : null}
+    {areas.length ? <><div className="sg-sec"><L n="map" /> {c.search.results.areas}</div>{areas.map((a) => <Link key={a.city.id + a.key} className="sg-row press" href={`${langPrefix(lang)}/explorer/`} data-act="sg-area" onClick={(e) => { if (onPick) { e.preventDefault(); onPick({ area: { city: a.city.slug, key: a.key } }); return; } onGo(a.n); setLoc({ city: a.city.slug, area: a.n }); }}><span className="sg-ic"><Gov name={a.city.slug} fallback={<L n="map-pin" />} /></span><span className="grow"><b>{hl(a.n)}</b><span className="t-small">{lang === 'ar' ? a.city.name : a.city.nameEn || a.city.name}</span></span></Link>)}</> : null}
     {places.length || areas.length || comp.length
-      ? <Link className="sg-row sg-all press" href={`${langPrefix(lang)}/explorer/?q=${encodeURIComponent(q.trim())}`} data-act="sg-go" onClick={() => onGo(q)}><L n="search" /><span className="grow">{fill(c.search.results.seeEverything, { q: q.trim() })}</span><L n="arrow-right" /></Link>
-      : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.search.results.nothing, { q: q.trim() })}</p><Link className="btn secondary press" href={`${langPrefix(lang)}/explorer/`} data-act="sg-go" onClick={() => onGo('')}>{c.states.search.action}</Link></div>}
+      ? <Link className="sg-row sg-all press" href={`${langPrefix(lang)}/explorer/?q=${encodeURIComponent(q.trim())}`} data-act="sg-go" onClick={(e) => { if (onPick) { e.preventDefault(); onPick({ href: `/explorer/?q=${encodeURIComponent(q.trim())}` }); return; } onGo(q); }}><L n="search" /><span className="grow">{fill(c.search.results.seeEverything, { q: q.trim() })}</span><L n="arrow-right" /></Link>
+      : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.search.results.nothing, { q: q.trim() })}</p><Link className="btn secondary press" href={`${langPrefix(lang)}/explorer/`} data-act="sg-go" onClick={(e) => { if (onPick) { e.preventDefault(); onPick({ href: '/explorer/' }); return; } onGo(''); }}>{c.states.search.action}</Link></div>}
   </>;
 }
 

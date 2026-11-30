@@ -111,7 +111,7 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
 .mark-chip.over{position:absolute;top:7px;inset-inline-start:7px;z-index:1}
 .story .mark-chip.over .tag{height:18px;padding:0 6px;font-size:10px}
 .mark-chip.over .tag{background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.2)}
-.media{position:relative;aspect-ratio:4/5;background:var(--fill)}
+.media{position:relative;aspect-ratio:1/1;background:var(--fill)} /* row 92 (owner): shorter post cards; was 4/5 */
 .carousel{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .carousel::-webkit-scrollbar{display:none}
 .carousel img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always}
@@ -622,6 +622,9 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 #search-scrim{position:fixed;inset:0;z-index:29;background:rgba(20,14,10,.18);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #suggest{z-index:46}
 #suggest mark{background:none;color:var(--accent);font-weight:800}
+/* row 94: the map's search shows the top bar's suggestions under its field, inside the map sheet */
+.map-sug{position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 64px);inset-inline:10px;max-height:min(60vh,460px);overflow:auto;padding:6px;border-radius:16px;background:var(--card);box-shadow:var(--sh2);overscroll-behavior:contain}
+.map-sug mark{background:none;color:var(--accent);font-weight:800}
 .sg-sec{display:flex;align-items:center;gap:6px}
 .sg-sec .lucide{width:13px;height:13px}
 .sg-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 6px}
@@ -1203,12 +1206,16 @@ a,button,[role="button"],[role="link"],.press,.btn,.chip,.icon-btn,.option,.nav-
 .tm-pick-img{position:relative;display:grid;place-items:center;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:var(--fill)}
 .tm-pick-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.9,.3,1)}
 .tm-pick:hover .tm-pick-img img{transform:scale(1.04)}
+/* row 99: the category a cycling photo shows, a small glass chip at its bottom start, fading in with each photo */
+.cyc-cap{position:absolute;z-index:3;inset-inline-start:6px;bottom:6px;max-width:calc(100% - 12px);padding:2px 7px;border-radius:999px;background:rgba(20,16,13,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font:650 10.5px/1.4 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:cycCap .35s ease-out}
+@keyframes cycCap{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ .cyc-cap{animation:none} }
 .tm-pick-name{display:flex;align-items:center;gap:5px;min-width:0}
 .tm-pick-name .lucide{width:15px;height:15px;color:var(--accent);flex:none}
 .tm-pick-name b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-pick-n{font-size:11.5px;color:var(--ink3);margin-top:-3px;font-variant-numeric:tabular-nums}
 /* a category's photo that changes now and then (cycle.tsx): two stacked layers, the new one fades in over the old one (opacity only), the old one hides after the fade; the parent holds the size */
-.cyc{position:absolute;inset:0;display:block;transition:transform .5s cubic-bezier(.2,.9,.3,1)}
+.cyc{position:absolute;inset:0;z-index:0;display:block;transition:transform .5s cubic-bezier(.2,.9,.3,1)} /* row 99: its own layer, so the photo on top (z-index 1) stays under the tile's fade and name */
 /* row 86: Safari doesn't clip fading (composited) layers to a rounded overflow box, and lets them bleed through the turning card; the tile clips them on its own layer, and the front face is hidden once it has turned away (half the .6 s turn) */
 .tm-pick-img{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
 .tm-front{transition:visibility 0s .3s}
@@ -1305,7 +1312,7 @@ html{scrollbar-gutter:stable}
 
 /* desktop cards never fill the screen (owner 2026-11-14): photos are 16:10, at most 420 px tall; phones keep the prototype's tall photos */
 @media (min-width:700px){
-  .post .media{width:100%;aspect-ratio:16/10;max-height:420px}
+  .post .media{width:100%;aspect-ratio:16/9;max-height:360px} /* row 92: was 16/10, 420 px */
   .place-media{width:100%;max-height:420px}
 }
 
@@ -1544,6 +1551,10 @@ html.off-layer #app{will-change:auto!important}
 .map-road .lucide{width:15px;height:15px;color:var(--accent)}
 .place-map-view{position:relative}
 .place-map-tap{position:absolute;inset:0;z-index:1;border:0;background:transparent;cursor:pointer}
+/* row 101: the still map's own zoom, smaller than the map sheet's, above the tap layer */
+.place-map-zoom{z-index:2;inset-inline-end:10px;gap:8px}
+.place-map-zoom button{width:36px;height:36px}
+.place-map-zoom .lucide{width:18px;height:18px}
 .map-pin.on .pin-name{opacity:1;background:var(--accent);color:#fff}
 [data-theme=dark] .map-pin .pin-name{background:rgba(30,24,20,.86);color:#f4ece4}
 /* on the dot, not the marker: MapLibre writes its own inline opacity on the marker element */

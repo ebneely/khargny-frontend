@@ -135,10 +135,11 @@ export function ExploreView() {
     const fit = (pg: KPlace[]) => (q && f.when ? pg.filter((p) => matchesWhen(p.hours, f.when as When, now.date)) : pg);
     // Open first (Filters' switch) rides on top of the row's order: a STABLE reorder, so the places open now rise to the
     // top of their page keeping their order, and loading more never reshuffles what is on screen
-    const lift = (pg: KPlace[]) => { if (!f.open) return pg; const open: KPlace[] = [], shut: KPlace[] = []; for (const p of pg) (openState(p, now, lang)?.open ? open : shut).push(p); return open.length ? [...open, ...shut] : pg; };
+    // row 96: always on (open places first by default); the Filters switch now narrows to Open now instead
+    const lift = (pg: KPlace[]) => { const open: KPlace[] = [], shut: KPlace[] = []; for (const p of pg) (openState(p, now, lang)?.open ? open : shut).push(p); return open.length ? [...open, ...shut] : pg; };
     // shortcut: each page is ordered on its own and appended, so loading more never reshuffles what is on screen
     return res0.pages.flatMap((pg) => lift([...fit(pg)].sort((a, b) => Number(b.promoted) - Number(a.promoted) || score(b) - score(a)))); // paid places first inside a match, looking like any other
-  }, [res0.pages, q, f.when, f.open, sort, here, now, lang]);
+  }, [res0.pages, q, f.when, sort, here, now, lang]);
   const total = q && f.when ? (res0.more ? null : res.length) : res0.total;
   // a search answer is shown (its first page, in the order listed)
   const listed = q && !res0.loading ? res.slice(0, 20).map((p) => p.id).join() : '';

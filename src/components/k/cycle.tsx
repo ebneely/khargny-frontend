@@ -19,7 +19,7 @@ function run() {
 }
 
 /** Fills its (positioned) parent; the parent holds the size, so nothing moves while photos change. */
-export function CycleImg({ urls, w = 320, h = 200 }: { urls: string[]; w?: number; h?: number }) {
+export function CycleImg({ urls, w = 320, h = 200, captions }: { urls: string[]; w?: number; h?: number; captions?: Record<string, string> }) {
   const [st, setSt] = useState({ src: [urls[0] ?? '', ''], top: 0 });
   const ref = useRef<HTMLSpanElement>(null);
   const ok = urls.includes(st.src[st.top]), view = ok ? st : { src: [urls[0] ?? '', ''], top: 0 };
@@ -47,5 +47,7 @@ export function CycleImg({ urls, w = 320, h = 200 }: { urls: string[]; w?: numbe
     slots.add(slot); timer ??= setInterval(run, TICK);
     return () => { dead = true; io?.disconnect(); slots.delete(slot); if (!slots.size) { clearInterval(timer); timer = undefined; } };
   }, [key]);
-  return <span ref={ref} className="cyc" aria-hidden="true">{view.src.map((u, i) => u ? <img key={i} className={i === view.top ? 'on' : undefined} decoding="async" src={u} alt="" width={w} height={h} loading={i ? undefined : 'lazy'} /> : null)}</span>;
+  // row 99: the photo can name what it shows (All on the Surprise block: which kind of place); the caption follows the photo
+  const cap = captions?.[view.src[view.top]];
+  return <span ref={ref} className="cyc" aria-hidden="true">{cap ? <b key={cap} className="cyc-cap">{cap}</b> : null}{view.src.map((u, i) => u ? <img key={i} className={i === view.top ? 'on' : undefined} decoding="async" src={u} alt="" width={w} height={h} loading={i ? undefined : 'lazy'} /> : null)}</span>;
 }

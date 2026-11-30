@@ -16,7 +16,7 @@ import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { placeHref, toK, type KPlace } from './data';
 import { L } from './icons';
-import { LocBar } from './Shell';
+import { LocBar, Results, type MapPick } from './Shell';
 import { readF, useListQuery, useCatIds, useLocIds, type F } from './filters';
 import { useK, useKS, haptic } from './KProvider';
 import { usePosition, posAccuracy, askPosition, askFail, readPosition, nearParam, KmAway, ApproxNote, exactPosition } from './near';
@@ -120,7 +120,9 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
                 : here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
             <L n="chevron-right" />
           </Link>
-          {go ? <Go5 p={card} small /> : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => pick(null)}><L n="x" /></button>}
+          {/* row 93: every pin's card hands off with 5argny!, as the place's own route sheet does; the map keeps its X */}
+          <Go5 p={card} small />
+          {go ? null : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => pick(null)}><L n="x" /></button>}
         </div>
       ) : null}
       <div className="map-bottom">{bar}</div>
@@ -233,10 +235,14 @@ function MapChosen({ f, q: word, bar }: { f: F; q: string; bar: ReactNode }) {
  * The three pills under it are the page's own choices (the loc store and the address), stacked over this sheet.
  */
 export function MapSheet() {
-  const { c } = useK();
+  const { c, setLoc } = useK();
   const loc = useKS((s) => s.loc), tab = useKS((s) => s.tab);
   const sp = useSearchParams();
-  const f = readF(sp);
+  // row 94: a suggestion picked on the map narrows the map (an intent or a list address), never the page under it
+  const [over, setOver] = useState<URLSearchParams | null>(null);
+  const f = readF(over ?? sp);
+  const [focus, setFocus] = useState<KPlace | null>(null);
+  const [open, setOpen] = useState(false);
   // the page's own search word opens the sheet already applied (?q=), so the sheet shows the pins the list shows
   const [q, setQ] = useState(() => (sp.get('q') || '').trim());
   const [word, setWord] = useState(() => (sp.get('q') || '').trim());
@@ -253,11 +259,23 @@ export function MapSheet() {
   }, [tab]);
   const bar = <LocBar withFilters={tab === 'explore'} inMap />;
   const chosen = !!(loc.city || loc.area || f.intent || f.cat || word);
+  // the top bar's own suggestions (places, areas, intents), restricted to the map: a place shows its road, km and 5argny!;
+  // an area or an intent shows its pins; "see everything" shows the search's pins
+  const pick = (x: MapPick) => {
+    haptic(); setOpen(false); (document.activeElement as HTMLElement | null)?.blur();
+    if (x.place) { setFocus(x.place); return; }
+    setFocus(null);
+    if (x.area) { setLoc({ city: x.area.city, area: x.area.key }); setQ(''); setWord(''); return; }
+    if (x.href) { const u = new URL(x.href, location.origin); const w = (u.searchParams.get('q') || '').trim(); u.searchParams.delete('q'); setOver(u.searchParams); setQ(w); setWord(w); }
+  };
+  const showSug = open && q.trim().length > 0 && !focus;
   return (
     <div className="map-sheet">
-      {chosen ? <MapChosen f={f} q={word} bar={bar} /> : <MapNear bar={bar} />}
-      <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)}
-        placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search" /></label>
+      {focus ? <PlaceRouteSheet key={focus.id} p={focus} /> : chosen ? <MapChosen f={f} q={word} bar={bar} /> : <MapNear bar={bar} />}
+      <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); if (focus) setFocus(null); }}
+        onFocus={() => setOpen(true)} placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search"
+        onKeyDown={(e) => { if (e.key === 'Enter') { setOpen(false); (e.target as HTMLInputElement).blur(); } }} /></label>
+      {showSug ? <div className="map-sug" role="listbox" data-in-map><Results q={q} onGo={() => setOpen(false)} onPick={pick} /></div> : null}
     </div>
   );
 }

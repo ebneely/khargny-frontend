@@ -167,6 +167,7 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || desk()) return;
       const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null; if (!a || a.target) return;
+      if (a.closest('[data-in-map]')) return; // row 94: the map's own suggestions act inside the map
       const url = new URL(a.href, location.href); if (url.origin !== location.origin || !isSheetPath(url.pathname)) return;
       e.preventDefault(); go(url.href);
     };
@@ -216,8 +217,24 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
     return () => { document.removeEventListener('pointerdown', on, true); ['pointerup', 'pointercancel', 'scroll', 'dragstart'].forEach((n) => document.removeEventListener(n, off, true)); document.removeEventListener('keydown', key); };
   }, [closeTop]);
 
+  // row 95: a tab left open across a deploy kept the old JavaScript (the old Filters sheet until a refresh). The tab asks
+  // for the server's build when it comes back into view and every 10 minutes; when it changed, the next return to the tab
+  // or the next page change loads the new build (never in the middle of what the person is doing)
+  const stale = useRef(false);
+  useEffect(() => {
+    const mine = process.env.SEO_BUILD_DATE;
+    if (!mine) return;
+    const check = () => { void fetch('/api/build/', { cache: 'no-store' }).then((r) => r.json()).then((x: { build?: string | null }) => { if (x.build && x.build !== mine) stale.current = true; }).catch(() => {}); };
+    const onShow = () => { if (document.visibilityState !== 'visible') return; if (stale.current && !sheetsRef.current.length) location.reload(); else check(); };
+    const t = setInterval(check, 10 * 60_000);
+    document.addEventListener('visibilitychange', onShow);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); };
+  }, [sheetsRef]);
+
   // the top chrome's scroll behaviour lives in its own component now (Shell.tsx useChromeFold)
   const pathname = usePathname();
+  const lastPath = useRef(pathname);
+  useEffect(() => { if (lastPath.current !== pathname && stale.current) location.reload(); lastPath.current = pathname; }, [pathname]);
   useEffect(() => {
     const cur = contentRef.current;
     if (cur && !cur.keys.includes(pathname) && !cur.keys.includes(pathname + '/') && !isSheetPath(pathname)) { setContent(null); contentRef.current = null; closeAll(); }

@@ -31,8 +31,10 @@ export const WHENS: When[] = ['', 'now', 'tonight', 'weekend'];
 
 export function readF(q: URLSearchParams): F {
   const when = q.get('when') as When, sort = q.get('sort');
-  // an old ?sort=open address is the new switch (owner 2026-11-26, round 3): Popular with Open first on
-  return { intent: q.get('intent') || '', cat: q.get('cat') || '', when: WHENS.includes(when) ? when : '', filters: new Set((q.get('f') || '').split(',').filter(Boolean)), sort: sort === 'near' ? 'near' : 'popular', open: q.get('open') === '1' || sort === 'open' };
+  // row 96 (owner): the switch is "Open now" (only open places, the server's when=now); open places are always listed
+  // first anyway. Old ?open=1 and ?sort=open addresses mean Open now
+  const openNow = q.get('open') === '1' || sort === 'open';
+  return { intent: q.get('intent') || '', cat: q.get('cat') || '', when: WHENS.includes(when) && when ? when : openNow ? 'now' : '', filters: new Set((q.get('f') || '').split(',').filter(Boolean)), sort: sort === 'near' ? 'near' : 'popular', open: false };
 }
 /** The Filters badge counts only what lives inside the sheet (owner 2026-11-26, round 2): the category is the Mood pill's, and the row's order never counts here. */
 export const nF = (f: F) => (f.when ? 1 : 0) + f.filters.size + (f.open ? 1 : 0);
@@ -152,7 +154,7 @@ function FiltersBody({ f, onChange }: { f: F; onChange: (f: F) => void }) {
     {/* Open first lives inside Filters (owner 2026-11-26, round 3): ONE switch; the row's Popular or Nearest order stays on the Explore row */}
     <label className="fl-open press">
       <span className="fl-ic"><L n="clock" /></span><b className="grow">{c.filters.sort}</b>
-      <button className="switch press" role="switch" aria-checked={f.open} aria-label={c.filters.sort} data-act="f-open" onClick={(e) => { e.preventDefault(); haptic(); onChange({ ...f, open: !f.open }); }}><i /></button>
+      <button className="switch press" role="switch" aria-checked={f.when === 'now'} aria-label={c.filters.sort} data-act="f-open" onClick={(e) => { e.preventDefault(); haptic(); onChange({ ...f, when: f.when === 'now' ? '' : 'now' }); }}><i /></button>
     </label>
     {bands.length ? <section><h3 className="fl-title">{c.filters.price}</h3>
       <div className="fl-bands">{bands.map((b) => <button key={b.level} className="fl-band press" aria-pressed={f.filters.has('band:' + b.level)} onClick={() => toggle('band:' + b.level)}>{b.label}</button>)}</div></section> : null}

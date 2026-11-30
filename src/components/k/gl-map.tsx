@@ -247,6 +247,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
  */
 export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: number; lng: number; name: string; address: string | null; lang: 'en' | 'ar'; onOpen?: (origin: { x: number; y: number }) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
   // this component is only ever mounted in the browser (next/dynamic, ssr: false), so the platform is known here
   const [href] = useState(() => openMapsHref({ lat, lng }, name));
   useEffect(() => {
@@ -261,7 +262,7 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
         container: box.current, style: MAP_STYLE, center: [lng, lat], zoom: 14,
         attributionControl: false, interactive: false,
       });
-      own = m;
+      own = m; mapRef.current = m;
       const el = document.createElement('div');
       el.className = 'map-pin big on';
       el.innerHTML = '<i></i>';
@@ -269,13 +270,20 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
       new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(m);
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
     })();
-    return () => { alive = false; own?.remove(); };
+    return () => { alive = false; own?.remove(); mapRef.current = null; };
   }, [lat, lng, lang, name]);
+  // row 101 (owner): + / − on the still map, so the place can be seen closer or wider without opening the map; the
+  // zoom stays on the place (the map does not pan), between 10 and 18
+  const zoom = (by: number) => { const m = mapRef.current; if (!m) return; m.easeTo({ center: [lng, lat], zoom: Math.min(18, Math.max(10, m.getZoom() + by)), ...motion(380) }); };
   const label = onOpen ? (lang === 'ar' ? 'شوف الطريق' : 'See the route') : lang === 'ar' ? 'افتح في الخرايط' : 'Open in Maps';
   return (
     <section className="place-map" aria-label={address ?? name}>
       <div className="place-map-view">
         <div ref={box} className="gl-map-canvas" role="img" aria-label={name} />
+        <div className="map-ctl place-map-zoom">
+          <button className="press" aria-label={lang === 'ar' ? 'قرّب' : 'Zoom in'} data-act="place-map-zoom-in" onClick={() => zoom(1)}><L n="plus" /></button>
+          <button className="press" aria-label={lang === 'ar' ? 'بعّد' : 'Zoom out'} data-act="place-map-zoom-out" onClick={() => zoom(-1)}><L n="minus" /></button>
+        </div>
         {onOpen ? <button className="place-map-tap" aria-label={label} data-act="place-map-open" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onOpen({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }} /> : null}
         <MapCredit />
       </div>

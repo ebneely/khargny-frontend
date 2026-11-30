@@ -17,9 +17,9 @@ export function FootLinks({ cls, skipPrivacy }: { cls: string; skipPrivacy?: boo
   const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
   const socials = [
     { k: 'instagram', href: s?.instagram, label: 'Instagram', icon: <Ic n="insta" /> },
-    { k: 'facebook', href: s?.facebook, label: 'Facebook', icon: <L n="globe" /> },
+    { k: 'facebook', href: s?.facebook, label: 'Facebook', icon: <Ic n="fb" /> },
     { k: 'tiktok', href: s?.tiktok, label: 'TikTok', icon: <L n="music" /> },
-    { k: 'youtube', href: s?.youtube, label: 'YouTube', icon: <L n="globe" /> },
+    { k: 'youtube', href: s?.youtube, label: 'YouTube', icon: <Ic n="yt" /> },
   ].filter((x) => x.href);
   return (
     <>
