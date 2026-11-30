@@ -107,15 +107,17 @@ export function createLikeStore(request: typeof apiRequest = apiRequest, storage
     }
   };
 
+  const MINE_PAGE = 50;
   const prepare = async (apply: boolean) => {
     const ids = new Set<string>();
     let skip = 0;
     for (;;) {
-      const result = await request<Mine>('GET', '/v1/likes/mine', { params: { fields: 'ids', limit: 100, skip } });
+      // pages of 50: the backend refuses more (PUBLIC_PAGE_MAX); at 100 it answered 400 for every visitor and no heart showed as loved
+      const result = await request<Mine>('GET', '/v1/likes/mine', { params: { fields: 'ids', limit: MINE_PAGE, skip } });
       if (result.degraded) throw { status: 503, code: 'likes_unavailable', retryAfter: 2 };
       result.data.forEach(identifier => ids.add(identifier));
       if (!result.meta.has_more) break;
-      skip += 100;
+      skip += MINE_PAGE;
     }
     if (apply) {
       likedIds.clear(); ids.forEach(identifier => likedIds.add(identifier));

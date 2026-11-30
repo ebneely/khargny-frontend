@@ -76,3 +76,23 @@ describe('likes feedback (#33)', () => {
     expect(store.feedback()?.seconds).toBe(2);
   });
 });
+
+describe('liked ids on start', () => {
+  it('pages /v1/likes/mine by 50, the backend cap, and keeps every page', async () => {
+    const asked: { limit: unknown; skip: unknown }[] = [];
+    const request = (async (_method: string, path: string, opts?: { params?: Record<string, unknown> }) => {
+      if (path === '/v1/likes/mine') {
+        const { limit, skip } = opts?.params ?? {};
+        asked.push({ limit, skip });
+        if (Number(limit) > 50) throw Object.assign(new Error('limit must not be greater than 50'), { status: 400 });
+        return skip === 0 ? { data: ['a', PLACE], meta: { skip: 0, limit: 50, has_more: true } } : { data: ['b'], meta: { skip: 50, limit: 50, has_more: false } };
+      }
+      return state;
+    }) as unknown as typeof apiRequest;
+    const store = createLikeStore(request, memory());
+    store.seed(PLACE, 4);
+    await store.start(PLACE);
+    expect(asked).toEqual([{ limit: 50, skip: 0 }, { limit: 50, skip: 50 }]);
+    expect(store.liked(PLACE)).toBe(true);
+  });
+});
