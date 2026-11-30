@@ -61,6 +61,9 @@ function pinElement(name: string, picked: boolean) {
   el.className = `map-pin press${picked ? ' on' : ''}`;
   el.setAttribute('aria-label', name);
   el.innerHTML = '<i></i>';
+  // row 64 (owner): the place's name over its pin; hidden while zoomed out (the map box carries .far), so names never pile up
+  const label = document.createElement('b'); label.className = 'pin-name'; label.dir = 'auto'; label.textContent = name; label.setAttribute('aria-hidden', 'true');
+  el.appendChild(label);
   return el;
 }
 
@@ -163,6 +166,9 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       m.on('rotate', () => onBearingRef.current?.(m.getBearing()));
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
       m.on('moveend', () => { const c = m.getCenter(); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
+      // names show from zoom 13; toggled when a zoom ends, never per frame (row 65: no work while the map moves)
+      const far = () => box.current?.classList.toggle('far', m.getZoom() < 13);
+      m.on('zoomend', far); m.once('load', far);
     })();
     return () => { alive = false; markers.current.clear(); dot.current = null; map.current?.remove(); map.current = null; };
   }, [lang, api]);

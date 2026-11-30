@@ -1507,6 +1507,11 @@ html.off-layer #app{will-change:auto!important}
 /* the picked pin scales up (transform only), the others step back */
 .map-pin.on i{transform:scale(1.45);box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .map-pin.on{z-index:1}
+/* row 64: each pin's name above it, a small glass label (one line, 120 px max); hidden while zoomed out (.far) */
+.map-pin .pin-name{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:120px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#2a211b;font:650 11px/1.35 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;transition:opacity .2s ease-out}
+.far .map-pin .pin-name{opacity:0}
+.map-pin.on .pin-name{opacity:1;background:var(--accent);color:#fff}
+[data-theme=dark] .map-pin .pin-name{background:rgba(30,24,20,.86);color:#f4ece4}
 /* on the dot, not the marker: MapLibre writes its own inline opacity on the marker element */
 .map-pin i{transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .25s ease-out}
 .gl-map.has-pick .map-pin:not(.on) i{opacity:.55}
