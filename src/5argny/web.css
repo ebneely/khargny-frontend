@@ -143,6 +143,25 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
 .row .grow{min-width:0}
 .row.today{font-weight:700}
 .amen{display:flex;flex-wrap:wrap;gap:6px}
+/* row 62: the Filters sheet, calm and legible: 15 px section titles, 44 px targets, no dots, picked = accent tint */
+.fl{display:flex;flex-direction:column;gap:22px;padding-bottom:6px}
+.fl-title{font:750 15px/1.2 var(--text);color:var(--ink);letter-spacing:-.005em;margin:0 0 10px}
+.fl-open{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px 0 10px;border-radius:16px;background:var(--fill);cursor:pointer}
+.fl-open b{font-size:15px;font-weight:650;color:var(--ink)}
+.fl-ic{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--card);color:var(--ink)}
+.fl-ic .lucide{width:18px;height:18px}
+.fl-bands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fl-band{height:46px;border-radius:14px;background:var(--fill);font-size:14.5px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1.5px transparent;transition:background .2s,color .2s,box-shadow .2s}
+.fl-amen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fl-opt{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--fill);text-align:start;box-shadow:inset 0 0 0 1.5px transparent;transition:background .2s,box-shadow .2s}
+.fl-name{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.25;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fl-opt em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;color:var(--ink3,var(--ink2));font-variant-numeric:tabular-nums}
+.fl-band[aria-pressed=true],.fl-opt[aria-pressed=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+.fl-opt[aria-pressed=true] .fl-ic{background:var(--accent);color:#fff}
+.fl-opt[aria-pressed=true] .fl-name{color:var(--ink)}
+.fl-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;margin-top:8px;border-radius:14px;font-size:14px;font-weight:650;color:var(--accent)}
+.fl-more .lucide{width:16px;height:16px}
+@media (max-width:359px){ .fl-amen{grid-template-columns:1fr} }
 
 .empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:28px 20px}
 .empty .t-head{max-width:280px}

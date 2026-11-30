@@ -142,20 +142,28 @@ function FiltersBody({ f, onChange }: { f: F; onChange: (f: F) => void }) {
   // while the counts load or if they fail, every amenity, so nothing the person could pick is hidden
   const must = counts ? amenities.filter((a) => (counts[a.id] ?? 0) > 0).sort((x, y) => (counts[y.id] ?? 0) - (counts[x.id] ?? 0)) : amenities;
   const toggle = (v: string) => { const s = new Set(f.filters); if (s.has(v)) s.delete(v); else s.add(v); onChange({ ...f, filters: s }); };
-  const chip = (key: string, on: boolean, label: string, icon: string | null, n: number | null | undefined, onClick: () => void) =>
-    <button key={key} className="chip press" aria-pressed={on} onClick={onClick}>{icon ? <L n={icon} /> : null}{label}{n != null ? <em><i className={`live ${n ? '' : 'off'}`} />{n}</em> : null}</button>;
-  return <>
+  // row 62 (owner: "more comfort for eyes"): equal price tiles, then the amenities as a calm two-column list (icon, name, a
+  // muted count; the top 8 first, the rest behind "Show all"), and Open first as its own card row. A picked amenity always
+  // stays visible, even when the list is folded
+  const [all, setAll] = useState(false);
+  const shown = all ? must : must.filter((a, i) => i < 8 || f.filters.has(a.id));
+  return <div className="fl">
     {/* the category is the Mood pill's own dropdown now (owner 2026-11-26, round 2): Filters holds no Category section */}
-    {bands.length ? <><h3 className="group-title"><L n="banknote" /> {c.filters.price}</h3>
-      <div className="amen" style={{ marginBottom: 16 }}>{bands.map((b) => chip('b' + b.level, f.filters.has('band:' + b.level), b.label, null, null, () => toggle('band:' + b.level)))}</div></> : null}
-    {must.length ? <><h3 className="group-title"><L n="list-checks" /> {c.filters.mustHave}</h3>
-      <div className="amen" style={{ marginBottom: 16 }}>{must.map((a) => chip(a.id, f.filters.has(a.id), (lang === 'ar' ? a.name : a.nameEn) || a.name, amenityIcons[a.nameEn || ''] || amenityIconFallback, counts?.[a.id] ?? null, () => toggle(a.id)))}</div></> : null}
     {/* Open first lives inside Filters (owner 2026-11-26, round 3): ONE switch; the row's Popular or Nearest order stays on the Explore row */}
-    <div className="row" style={{ marginBottom: 8 }}>
-      <span className="grow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><L n="arrow-down-wide-narrow" />{c.filters.sort}</span>
-      <button className="switch press" role="switch" aria-checked={f.open} data-act="f-open" onClick={() => { haptic(); onChange({ ...f, open: !f.open }); }}><i /></button>
-    </div>
-  </>;
+    <label className="fl-open press">
+      <span className="fl-ic"><L n="clock" /></span><b className="grow">{c.filters.sort}</b>
+      <button className="switch press" role="switch" aria-checked={f.open} aria-label={c.filters.sort} data-act="f-open" onClick={(e) => { e.preventDefault(); haptic(); onChange({ ...f, open: !f.open }); }}><i /></button>
+    </label>
+    {bands.length ? <section><h3 className="fl-title">{c.filters.price}</h3>
+      <div className="fl-bands">{bands.map((b) => <button key={b.level} className="fl-band press" aria-pressed={f.filters.has('band:' + b.level)} onClick={() => toggle('band:' + b.level)}>{b.label}</button>)}</div></section> : null}
+    {must.length ? <section><h3 className="fl-title">{c.filters.mustHave}</h3>
+      <div className="fl-amen">{shown.map((a) => { const on = f.filters.has(a.id), n = counts?.[a.id];
+        return <button key={a.id} className="fl-opt press" aria-pressed={on} onClick={() => toggle(a.id)}>
+          <span className="fl-ic"><L n={on ? 'check' : amenityIcons[a.nameEn || ''] || amenityIconFallback} /></span>
+          <span className="fl-name" dir="auto">{(lang === 'ar' ? a.name : a.nameEn) || a.name}</span>{n != null ? <em>{n}</em> : null}</button>; })}</div>
+      {must.length > 8 ? <button className="fl-more press" data-act="f-more" aria-expanded={all} onClick={() => setAll((x) => !x)}>{all ? c.filters.fewer : fill(c.filters.all, { n: must.length })}<L n={all ? 'chevron-up' : 'chevron-down'} /></button> : null}
+    </section> : null}
+  </div>;
 }
 
 /** The /v1/places question a filter state asks: one request per category of an intent (the route takes one categoryId). */
