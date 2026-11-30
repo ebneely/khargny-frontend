@@ -79,13 +79,25 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   const [note, setNote] = useState<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (noteTimer.current) clearTimeout(noteTimer.current); }, []);
+  // row 109: each tap moves to the next view: me; me from further out; with a place picked, the whole route, then the place.
+  // A new pick starts the cycle again.
+  const step = useRef(0);
+  useEffect(() => { step.current = 0; }, [picked]);
   const locate = async () => {
     if (locating) return;
-    haptic(); setLocating(true); setNote(null);
+    haptic(); setNote(null);
+    const spot = tLat != null && tLng != null ? { lat: tLat, lng: tLng } : null;
+    const views = spot ? ['me', 'far', 'route', 'place'] as const : ['me', 'far'] as const;
+    const v = views[step.current % views.length];
+    step.current += 1;
+    if (v === 'route' && api.current?.frameRoute()) return;
+    if (v === 'route') step.current += 1; // no line drawn (no position yet): straight to the place
+    if ((v === 'route' || v === 'place') && spot) return api.current?.view(spot, 16);
+    setLocating(true);
     const ok = await askPosition();
     setLocating(false);
     const at = ok ? readPosition() : null;
-    if (at) return api.current?.flyTo(at);
+    if (at) return api.current?.view(at, v === 'far' ? 12.5 : 15.5);
     const why = askFail();
     if (!why) return;
     setNote(c.states.near[why]);
@@ -93,8 +105,16 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     noteTimer.current = setTimeout(() => setNote(null), 5000);
   };
   const m = c.explore.mapCtl;
+  const wrap = useRef<HTMLDivElement>(null);
+  const ro = useRef<ResizeObserver | null>(null);
+  const cardRef = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect(); ro.current = null;
+    if (!el) return;
+    const set = () => wrap.current?.style.setProperty('--lift', `${Math.ceil(el.getBoundingClientRect().height) + 12}px`);
+    set(); ro.current = new ResizeObserver(set); ro.current.observe(el);
+  }, []);
   return (
-    <div className={`map-sheet-map${picked ? ' has-card' : ''}`}>
+    <div ref={wrap} className={`map-sheet-map${picked ? ' has-card' : ''}`}>
       <NearbyMap pins={pins} here={here} accuracy={accuracy} picked={picked} lang={lang} onMove={onMove} refit={refit}
         api={api} onBearing={onBearing} onPick={(id) => { haptic(); pick(id); }} />
       {error ? <div className="map-fail" role="alert"><L n="map-pin-off" /><span className="grow">{c.common.failed}</span><button className="btn secondary press" onClick={retry}>{c.states.retry}</button></div> : null}
@@ -111,7 +131,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
         <button className="press" aria-label={m.zoomOut} data-act="map-zoom-out" onClick={() => api.current?.zoomBy(-1)}><L n="minus" /></button>
       </div>
       {card ? (
-        <div className={`map-card card${picked ? '' : ' out'}`}>
+        <div ref={cardRef} className={`map-card card${picked ? '' : ' out'}`}>
           <Link className="map-card-main press" href={placeHref(card, lang)}>
             {card.photos[0] ? <img decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
             <span className="grow"><b dir="auto">{card.name}</b><span className="t-small">{card.area || card.city}</span>

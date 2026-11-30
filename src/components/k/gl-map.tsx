@@ -26,7 +26,9 @@ const EGYPT = { lat: 30.0444, lng: 31.2357 };
 export type MapPin = { id: string; lat: number; lng: number; name: string };
 export type LatLng = { lat: number; lng: number };
 /** What the map sheet's floating buttons ask of the map. */
-export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void; route: (line: [number, number][] | null, straight?: boolean) => void };
+export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void; route: (line: [number, number][] | null, straight?: boolean) => void;
+  /** row 109: the locate button's views: a point at an exact zoom, and the whole drawn route again (false when there is none) */
+  view: (to: LatLng, zoom: number) => void; frameRoute: () => boolean };
 
 /** A critically damped spring as the camera's easing: it settles with no overshoot (nothing bounces). */
 const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) / 0.9988);
@@ -73,6 +75,7 @@ function pinElement(name: string, picked: boolean) {
  *  then the camera frames both ends above the card. No road (engine off): a straight dashed line, no draw. Reduced motion:
  *  the line appears whole. `null` clears it. */
 let routeRun = 0;
+const ROUTE_PAD = { top: 120, bottom: 230, left: 48, right: 48 };
 function drawRoute(m: MlMap, line: [number, number][] | null, straight: boolean, ml: typeof import('maplibre-gl')) {
   // the style may still be loading on a fresh map: draw once it is
   if (!m.isStyleLoaded()) { m.once('idle', () => drawRoute(m, line, straight, ml)); return; }
@@ -92,7 +95,7 @@ function drawRoute(m: MlMap, line: [number, number][] | null, straight: boolean,
   const grad = (p: number) => (p >= 0.9998 ? ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, 1, ACCENT]
     : ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, Math.max(0.0001, p), ACCENT, Math.max(0.0001, p) + 0.0001, 'rgba(217,98,42,0)']) as unknown as import('maplibre-gl').ExpressionSpecification;
   const box = line.reduce((b, c) => b.extend(c), new ml.LngLatBounds(line[0], line[0]));
-  m.fitBounds(box, { padding: { top: 120, bottom: 230, left: 48, right: 48 }, maxZoom: 16, ...motion(700) });
+  m.fitBounds(box, { padding: ROUTE_PAD, maxZoom: 16, ...motion(700) });
   if (straight || matchMedia("(prefers-reduced-motion: reduce)").matches) { m.setPaintProperty('route-line', 'line-gradient', undefined); return; }
   const t0 = performance.now(), dur = 800;
   const step = (now: number) => {
@@ -162,6 +165,14 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         flyTo: (to) => m.easeTo({ center: [to.lng, to.lat], zoom: Math.max(m.getZoom(), 15), ...motion(720) }),
         resetNorth: () => m.easeTo({ bearing: 0, ...motion(420) }),
         route: (line, straight) => drawRoute(m, line, !!straight, maplibre),
+        view: (to, zoom) => m.easeTo({ center: [to.lng, to.lat], zoom, ...motion(720) }),
+        frameRoute: () => {
+          const d = (m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined)?.serialize().data as { geometry?: { coordinates?: [number, number][] } } | undefined;
+          const line = d?.geometry?.coordinates;
+          if (!line?.length) return false;
+          m.fitBounds(line.reduce((b, c) => b.extend(c), new maplibre.LngLatBounds(line[0], line[0])), { padding: ROUTE_PAD, maxZoom: 16, ...motion(720) });
+          return true;
+        },
       };
       m.on('rotate', () => onBearingRef.current?.(m.getBearing()));
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
