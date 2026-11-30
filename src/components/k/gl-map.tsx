@@ -69,7 +69,6 @@ function pinElement(name: string, picked: boolean) {
   return el;
 }
 
-/** The credit OpenStreetMap's ODbL asks for: quiet plain text in the corner of the reading direction. */
 /** Row 77 (owner, Uber style): the road from the person to the tapped place. A white casing under an accent line that draws
  *  itself from the person to the place in 0.8 s (a moving end in line-gradient, set per frame for that short draw only),
  *  then the camera frames both ends above the card. No road (engine off): a straight dashed line, no draw. Reduced motion:
@@ -105,18 +104,6 @@ function drawRoute(m: MlMap, line: [number, number][] | null, straight: boolean,
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-}
-
-// row 55 (owner): no credit text on the map. OpenStreetMap's licence still needs one, so it sits behind our own small
-// info button (allowed on small screens by the OSM attribution guidelines) and shows on tap
-function MapCredit() {
-  const [open, setOpen] = useState(false);
-  return <span className="map-credit">
-    {open ? <small className="map-credit-text"><bdi dir="ltr">© OpenFreeMap · © OpenStreetMap</bdi></small> : null}
-    <button type="button" className="map-info press" aria-label="Map data: OpenFreeMap, OpenStreetMap" aria-expanded={open} data-act="map-credit" onClick={() => setOpen((o) => !o)}>
-      <L n="info" />
-    </button>
-  </span>;
 }
 
 /**
@@ -156,7 +143,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       if (lang === 'ar') shapeArabic(maplibre);
       const m = new maplibre.Map({
         container: box.current, style: MAP_STYLE, center: [EGYPT.lng, EGYPT.lat], zoom: 11,
-        attributionControl: false, // the credit is our own plain text (MapCredit): MapLibre's compact ⓘ draws from maplibre-gl.css, not loaded
+        attributionControl: false, // row 144: no on-map credit; the OSM credit line lives on the Account page (settings.tsx)
         dragRotate: false, pitchWithRotate: false,
       });
       map.current = m;
@@ -247,7 +234,6 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   return (
     <div className={`gl-map${picked ? ' has-pick' : ''}`}>
       <div ref={box} className="gl-map-canvas" role="application" aria-label={lang === 'ar' ? 'خريطة الأماكن القريبة' : 'Map of nearby places'} />
-      <MapCredit />
     </div>
   );
 }
@@ -296,8 +282,7 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
           <button className="press" aria-label={lang === 'ar' ? 'بعّد' : 'Zoom out'} data-act="place-map-zoom-out" onClick={() => zoom(-1)}><L n="minus" /></button>
         </div>
         {onOpen ? <button className="place-map-tap" aria-label={label} data-act="place-map-open" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onOpen({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }} /> : null}
-        <MapCredit />
-      </div>
+        </div>
       <div className="place-map-foot">
         {address ? <span className="t-small grow" dir="auto">{address}</span> : <span className="grow" />}
         {onOpen ? <button className="btn secondary press" data-act="open-maps" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onOpen({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}><L n="route" />{label}</button>

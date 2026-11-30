@@ -61,6 +61,8 @@ export function SettingsView() {
     </Group>
     <Group title={c.settings.help}><Link className="row press" href={`${langPrefix(lang)}/settings/report/`} data-act="report-open" onClick={(e) => { if (desk()) return; e.preventDefault(); report(); }}><Ic n="flag" /><span className="grow">{c.settings.report}</span><L n="chevron-right" /></Link><button className="row press" onClick={showOnboarding} style={{ width: '100%', textAlign: 'start' }}><L n="rotate-ccw" /><span className="grow">{c.onboarding.replay}</span><L n="chevron-right" /></button><Link className="row press" href={`${langPrefix(lang)}/privacy/`}><L n="lock" /><span className="grow">{c.settings.privacy}</span><L n="chevron-right" /></Link></Group>
     <Group title={c.sidebar.follow}><FootLinks cls="row press" skipPrivacy /></Group>
+    {/* row 144: the map credit OpenStreetMap's licence asks for, off the maps and here */}
+    <p className="t-small page-pad" style={{ textAlign: 'center', margin: '4px 0 16px', opacity: 0.7 }}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{lang === 'ar' ? 'الخرايط © مساهمي OpenStreetMap' : 'Maps © OpenStreetMap contributors'}</a></p>
   </Shell>;
 }
 

@@ -1567,7 +1567,6 @@ html.off-layer #app{will-change:auto!important}
 .map-me i{display:block;width:14px;height:14px;border-radius:999px;background:#2f7cf6;border:2px solid #fff;box-shadow:0 0 0 1px rgba(47,124,246,.4),0 1px 4px rgba(0,0,0,.3)}
 /* The credit OpenStreetMap's ODbL asks for (row 47): plain 10px text at 55% on a soft translucent pill, in the corner of the
    reading direction. MapLibre's own compact ⓘ draws from maplibre-gl.css, which is not loaded, so it was a broken dot. */
-.map-credit{position:absolute;inset-inline-start:8px;bottom:8px;z-index:2;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.6);color:rgba(0,0,0,.55);font:600 10px/1.5 var(--text);white-space:nowrap;pointer-events:none}
 .map-note{margin:0;padding:5px 10px;border-radius:999px;background:var(--bar);box-shadow:var(--sh1)}
 .map-fail{position:absolute;top:10px;inset-inline:10px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:var(--card);box-shadow:var(--sh1);z-index:3}
 .map-card{position:absolute;inset-inline:10px;bottom:12px;display:flex;align-items:center;gap:8px;padding:8px;z-index:3;box-shadow:var(--sh2)}
@@ -1634,8 +1633,7 @@ body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-
 .map-sheet-map{--lift:84px;--edge:max(12px,env(safe-area-inset-bottom));--spring:cubic-bezier(.2,.9,.3,1)}
 .map-bottom{position:absolute;z-index:4;inset-inline:12px;bottom:var(--edge);display:flex;justify-content:center;transition:transform .45s var(--spring);will-change:transform}
 .map-bottom .locbar{flex:1;max-width:520px}
-.map-sheet .map-credit{bottom:calc(var(--edge) + 58px);transition:transform .45s var(--spring);will-change:transform}
-.map-sheet-map.has-card .map-bottom,.map-sheet-map.has-card .map-credit{transform:translateY(calc(-1 * var(--lift)))}
+.map-sheet-map.has-card .map-bottom{transform:translateY(calc(-1 * var(--lift)))}
 .map-card{inset-inline:12px;bottom:var(--edge);min-height:72px;max-width:520px;margin-inline:auto;animation:map-card-in .45s var(--spring) both}
 /* it leaves along the path it came in by: the same frames, the curve mirrored */
 .map-card.out{animation:map-card-out .3s cubic-bezier(.7,0,.8,.1) both;pointer-events:none}
@@ -1656,7 +1654,7 @@ body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-
 .map-ctl .map-compass.show{opacity:1;transform:none;pointer-events:auto}
 .map-ctl .map-compass.show.press.down{transform:scale(.88)}
 .map-compass svg{width:24px;height:24px;transform:rotate(var(--rot,0deg))}
-@media (prefers-reduced-motion: reduce){ .map-bottom,.map-credit,.map-ctl button,.map-ctl .map-compass{transition:none!important} .map-card{animation:none} .map-card.out{animation:none;opacity:0} .map-locate[aria-busy=true] .lucide{animation:none} .map-pin i{transition:none} }
+@media (prefers-reduced-motion: reduce){ .map-bottom,.map-ctl button,.map-ctl .map-compass{transition:none!important} .map-card{animation:none} .map-card.out{animation:none;opacity:0} .map-locate[aria-busy=true] .lucide{animation:none} .map-pin i{transition:none} }
 @media (prefers-reduced-transparency: reduce){ .map-ctl button{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} }
 html.sheet-abs .sheet.map{height:calc(100dvh + var(--sheet-under));max-height:none}
 @media (min-width:1024px){ .sheet.map{width:auto;max-height:none;height:100dvh} }
@@ -1666,6 +1664,14 @@ html.sheet-abs .sheet.map{height:calc(100dvh + var(--sheet-under));max-height:no
 .sp-title{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;font-weight:750;color:var(--ink2);letter-spacing:.01em}
 .sp-title .lucide{width:15px;height:15px}
 .sp-go{position:sticky;bottom:0;padding:10px 0 calc(6px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--sheet,var(--card)) 70%,transparent)}
+.sp-rows{border-radius:14px;background:var(--bg);overflow:hidden}
+.sp-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 14px;text-align:start;font-weight:600}
+.sp-row+.sp-row{border-top:1px solid var(--line)}
+.sp-row>.lucide{width:18px;height:18px;color:var(--ink2)}
+.sp-row .sp-val{color:var(--ink2);font-weight:500;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-row .chev{width:16px;height:16px;color:var(--ink3)}
+.cat-pick .mp-any{display:block;margin:0 0 10px;padding:6px 4px;border:0;background:none;font:inherit;font-weight:700;color:var(--ink2)}
+.cat-pick .mp-any.on{color:var(--accent)}
 .tm-where{display:inline-flex;align-items:center;gap:5px;max-width:62%;height:28px;padding:0 10px;margin-inline-start:auto;margin-inline-end:8px;border-radius:999px;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font-size:12px;font-weight:650}
 .tm-where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm-where .lucide{width:13px;height:13px;flex:none}
@@ -1713,11 +1719,6 @@ button.gl-cell{border:0;cursor:pointer}
 .chrome-space.loc{height:var(--chrome-h,calc(86px + env(safe-area-inset-top,0px)))}
 
 /* the map credit behind its own info button (row 55): a 22 px glass circle; the credit opens beside it on tap */
-.map-credit{display:inline-flex;align-items:center;gap:6px;flex-direction:row-reverse;padding:0;background:none;pointer-events:auto}
-.map-info{width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:rgba(36,28,22,.62);box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer}
-.map-info .lucide{width:15px;height:15px;stroke-width:2.2}
-.map-credit-text{padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.85);color:rgba(0,0,0,.6);font:600 10px/1.5 var(--text);white-space:nowrap}
-[data-theme=dark] .map-info{background:rgba(30,24,20,.7);color:rgba(255,255,255,.75)}
 
 /* the old animated route, back (row 53): the line draws from "Can't pick?" to the button, rests, then its tail follows it
    in; the end dot pops; the dice rolls as it lands. No calc() in the dash values (Safari, row 23): pathLength is 100. */
@@ -1754,8 +1755,6 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 .map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
 body:has(.map-sheet.immersive) .gbar{display:none}
 /* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */
-.map-sheet .map-credit{inset-inline-start:auto;inset-inline-end:8px}
-@media (min-width:1024px){ .map-sheet .map-credit{bottom:10px} .map-sheet-map.has-card .map-credit{transform:none} }
 
 /* place card v2 (owner 2026-11-30, row 102): a lifted card with a hairline edge, height by content, one achievement row only when the place has one */
 .tile{position:relative;align-self:start;box-shadow:0 1px 2px rgba(36,28,22,.08),0 6px 16px rgba(36,28,22,.09)}
