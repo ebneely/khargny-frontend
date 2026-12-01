@@ -108,11 +108,11 @@ function useErr() {
   };
 }
 
-function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, autoComplete, prefix }: { prefix?: string; label: string; value: string; onChange: (v: string) => void; bad?: boolean; type?: string; ltr?: boolean; rows?: number; hint?: string; autoComplete?: string }) {
+function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, autoComplete, prefix, name }: { name?: string; prefix?: string; label: string; value: string; onChange: (v: string) => void; bad?: boolean; type?: string; ltr?: boolean; rows?: number; hint?: string; autoComplete?: string }) {
   return <label className="corr-field"><span>{label}</span>
     {rows ? <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
-      : prefix ? <span className="corr-pre" dir="ltr"><b>{prefix}</b><input type={type} inputMode="numeric" value={value} autoComplete={autoComplete} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value)} /></span>
-      : <input type={type} value={value} dir={ltr ? 'ltr' : undefined} autoComplete={autoComplete} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value)} />}
+      : prefix ? <span className="corr-pre" dir="ltr"><b>{prefix}</b><input type={type} inputMode="numeric" name={name} id={name} value={value} autoComplete={autoComplete} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value)} /></span>
+      : <input type={type} name={name} id={name} value={value} dir={ltr ? 'ltr' : undefined} autoComplete={autoComplete} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value)} />}
     {hint ? <span className="t-small" style={{ fontWeight: 500 }}>{hint}</span> : null}</label>;
 }
 
@@ -125,7 +125,8 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  // functional updates: autofill sets the email and the password in the same tick, and a stale `f` made the second write erase the first
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const up = mode === 'up';
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,12 +146,12 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
       closeTop();
     } catch (x) { setError(err(x)); toast(err(x)); } finally { setBusy(false); }
   };
-  return <form className="corr" noValidate onSubmit={(e) => void submit(e)} style={{ padding: '4px 16px 16px' }} data-form="auth">
-    {up ? <Field label={a.name} value={f.name} onChange={set('name')} bad={bad.includes('name')} autoComplete="name" /> : null}
-    <Field label={a.email} value={f.email} onChange={set('email')} bad={bad.includes('email')} type="email" ltr autoComplete="email" />
-    {up ? <Field label={a.phone} value={f.phone} onChange={(v) => setF({ ...f, phone: phoneDigits(v) })} bad={bad.includes('phone')} type="tel" prefix="+20" autoComplete="tel-national" /> : null}
-    <Field label={a.password} value={f.password} onChange={set('password')} bad={bad.includes('password')} type="password" ltr autoComplete={up ? 'new-password' : 'current-password'} hint={up ? a.passwordHint : undefined} />
-    {up ? <Field label={a.confirm} value={f.confirm} onChange={set('confirm')} bad={bad.includes('confirm')} type="password" ltr autoComplete="new-password" /> : null}
+  return <form className="corr" noValidate method="post" onSubmit={(e) => void submit(e)} style={{ padding: '4px 16px 16px' }} data-form="auth">
+    {up ? <Field label={a.name} value={f.name} onChange={set('name')} name="name" bad={bad.includes('name')} autoComplete="name" /> : null}
+    <Field label={a.email} value={f.email} onChange={set('email')} name="email" bad={bad.includes('email')} type="email" ltr autoComplete="username" />
+    {up ? <Field label={a.phone} value={f.phone} onChange={(v) => setF((s) => ({ ...s, phone: phoneDigits(v) }))} name="phone" bad={bad.includes('phone')} type="tel" prefix="+20" autoComplete="tel-national" /> : null}
+    <Field label={a.password} value={f.password} onChange={set('password')} name="password" bad={bad.includes('password')} type="password" ltr autoComplete={up ? 'new-password' : 'current-password'} hint={up ? a.passwordHint : undefined} />
+    {up ? <Field label={a.confirm} value={f.confirm} onChange={set('confirm')} name="confirm-password" bad={bad.includes('confirm')} type="password" ltr autoComplete="new-password" /> : null}
     {up ? <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} style={{ marginTop: 4 }} /><span className="t-small grow">{a.acceptTerms}</span></label> : null}
     {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
     <div className="row" style={{ gap: 8 }}>
