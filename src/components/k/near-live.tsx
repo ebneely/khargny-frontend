@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
 import { fill } from '@5argny/core/copy';
 import { langPrefix } from '@5argny/core/rules/locale';
-import { kmText } from '@5argny/core/rules';
+import { kmText, haversineKm, isFar } from '@5argny/core/rules';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 import { useCities } from '@/lib/api/hooks/use-cities';
@@ -138,17 +138,23 @@ export function NearLive() {
     const ac = new AbortController();
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, to: [number, number] = [s.lng!, s.lat!], key = `${near}|${s.id}`;
     const show = (r: Road) => {
-      const line = r.line?.length ? r.line : [[from.lng, from.lat], to] as [number, number][];
+      const line = r.line?.length ? r.line : null; // row 186: no straight placeholder; far or no road: the camera rests on the place
       if (!target.current) target.current = new ml.Marker({ element: pinEl(), anchor: 'bottom' }).setLngLat(to).addTo(m);
       else target.current.setLngLat(to);
       const tag = target.current.getElement().querySelector('.pin-name'); if (tag) tag.textContent = s.name;
-      drawRoad(m, line, !r.line?.length);
-      m.fitBounds(line.reduce((b, p) => b.extend(p), new ml.LngLatBounds(line[0], line[0])), { padding: { top: 50, bottom: 22, left: 40, right: 40 }, maxZoom: 15, ...motion(900) });
+      if (line) {
+        drawRoad(m, line, false);
+        m.fitBounds(line.reduce((b, p) => b.extend(p), new ml.LngLatBounds(line[0], line[0])), { padding: { top: 50, bottom: 22, left: 40, right: 40 }, maxZoom: 15, ...motion(900) });
+      } else {
+        drawRun++; (m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } });
+        m.easeTo({ center: to, zoom: 13, ...motion(900) });
+      }
       setRoad({ ...r, id: s.id });
       timer = setTimeout(() => setIdx((i) => (i + 1) % stops.length), HOLD_MS);
     };
     const hit = roads.get(key);
-    if (hit) show(hit);
+    if (isFar(haversineKm(from, { lat: s.lat!, lng: s.lng! }))) show({ km: null, min: null, line: null }); // row 186: no road is asked beyond FAR_KM
+    else if (hit) show(hit);
     else apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: s.id }, signal: ac.signal })
       .then((r) => { const v: Road = { km: r?.km ?? null, min: r?.line?.length ? r.min : null, line: r?.line ?? null }; roads.set(key, v); if (!ac.signal.aborted) show(v); })
       .catch(() => { if (ac.signal.aborted) return; const v: Road = { km: null, min: null, line: null }; roads.set(key, v); show(v); });
@@ -161,7 +167,7 @@ export function NearLive() {
   const st = s ? openState(s, now, lang) : null;
   const dist = (p: KPlace) => {
     if (road?.id === p.id && road.km != null) { const km = kmText(road.km); const k = fill(c.units.km, { km }); return road.min != null ? `${k} · ${fill(nl.min, { n: road.min })}` : k; }
-    return !approx && p.distanceKm != null ? fill(c.units.kmAway, { km: kmText(p.distanceKm) }) : '';
+    return !approx && p.distanceKm != null ? fill(c.units.kmAway, { km: isFar(p.distanceKm) ? Math.round(p.distanceKm) : kmText(p.distanceKm) }) : '';
   };
   const mapHref = `${langPrefix(lang)}/map/`;
   const ask = () => { haptic(); setAsking(true); void askPosition().finally(() => setAsking(false)); };
