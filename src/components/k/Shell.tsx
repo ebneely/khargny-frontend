@@ -167,18 +167,6 @@ function Sidebar({ cur }: { cur: Tab }) {
   const cols = useCollections([...mine.map((m) => m.slug), ...saved.map((x) => x.key)]);
   const nav = useRef<HTMLElement>(null);
   // 5 random shortcuts per visit: the same first 5 render on the server, the pick is made after mount and kept in sessionStorage
-  const [picked, setPicked] = useState<string[] | null>(null);
-  useEffect(() => {
-    let keys: string[] | null = null;
-    try { keys = JSON.parse(sessionStorage.getItem('k-shortcuts') || 'null'); } catch { /* storage blocked: pick without keeping */ }
-    if (!Array.isArray(keys) || keys.length !== 5 || !keys.every((x) => INTENTS.some((i) => i.key === x))) {
-      keys = INTENTS.map((x) => x.key).sort(() => Math.random() - 0.5).slice(0, 5);
-      try { sessionStorage.setItem('k-shortcuts', JSON.stringify(keys)); } catch { /* ignore */ }
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- issue #34 deferred: the five shortcuts are picked from sessionStorage after mount so server and client agree
-    setPicked(keys);
-  }, []);
-  const shortcuts = picked ? picked.map((key) => INTENTS.find((i) => i.key === key)!) : INTENTS.slice(0, 5);
   useLayoutEffect(() => {
     const el = nav.current; if (!el) return;
     const from = lastNavTab && lastNavTab !== cur ? el.querySelectorAll('.nav-item')[NAV.findIndex((n) => n[0] === lastNavTab)] : null;
@@ -186,7 +174,6 @@ function Sidebar({ cur }: { cur: Tab }) {
   }, [cur]);
   return (
     <aside className="sidebar"><nav data-slider="nav" ref={nav}><span className="pill" /><NavItems cur={cur} /></nav>
-      <div className="side-section"><div className="t-micro">{c.sidebar.shortcuts}</div>{shortcuts.map((x) => <Link key={x.key} className="side-link press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><L n={x.icon} />{c.intents[x.key]}</Link>)}</div>
       {cols.length ? <div className="side-section"><div className="t-micro">{c.sidebar.collections}</div>{cols.map((col) => <Link key={col.id} className="side-link press" href={`${langPrefix(lang)}/c/${col.slug}/`}>{col.places[0] ? <img decoding="async" src={col.places[0].photos[0]?.s} alt="" /> : <L n="library" />}{col.title}</Link>)}</div> : null}
       <div className="side-section side-quiet"><FootLinks cls="side-link press" /></div>
     </aside>
