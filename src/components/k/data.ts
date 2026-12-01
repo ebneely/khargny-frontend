@@ -7,7 +7,7 @@ import type { Category, CityWithAreas } from '@/lib/api/types';
 import type { Lang } from './rules';
 
 export type KHour = { d: number; o: string | null; c: string | null; x: boolean };
-export type KBadge = { key: string; rank?: number; scope?: { city?: { name?: string; nameEn?: string | null } } };
+export type KBadge = { key: string; rank?: number; windowDays?: number | null; scope?: { city?: { name?: string; nameEn?: string | null } } };
 export type KPlace = {
   id: string; slug: string; citySlug: string; cityId: string; catId: string;
   name: string; region: string | null; cat: string; catLabel: string; city: string; area: string;

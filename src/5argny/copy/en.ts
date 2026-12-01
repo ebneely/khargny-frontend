@@ -141,6 +141,19 @@ export const en = {
     help: 'Help', report: 'Report a problem', privacy: 'Privacy policy',
   },
   // Account (rows 105 to 107): one 5argny sign-in, and the two applications. Same words on the website and in the app.
+  badgesPage: {
+    title: 'Badges on 5argny', whatAre: 'What are badges?', intro: 'Badges are earned, never bought: 5argny gives them from what people actually do on 5argny.',
+    means: 'What it means', how: 'How it is earned', lasts: 'How long it lasts', holders: 'Places holding it now', none: 'No place holds it right now', back: 'Back',
+    kinds: {
+      most_viewed: { name: '#1 views', means: 'The place people open the most in its city.', how: 'The three most viewed places of each city win #1, #2 and #3. Views that came from a paid ad do not count, and a place needs at least 20 views to qualify. If two tie, the one with more views overall wins.', lasts: 'Counted over the last 30 days and refreshed every day.' },
+      most_saved: { name: '#1 saves', means: 'The place people save the most in its city.', how: 'The three most saved places of each city win #1, #2 and #3. A place needs at least 20 saves to qualify. If two tie, the one with more saves overall wins.', lasts: 'Counted over the last 30 days and refreshed every day.' },
+      most_5argnyd: { name: 'Trending', means: 'The place people head to the most: the most 5argny! taps in its city.', how: 'Every time someone taps 5argny! to get there, it counts. The three places with the most taps in each city win. Taps from a paid ad do not count, and a place needs at least 20 taps to qualify.', lasts: 'Counted over the last 30 days and refreshed every day.' },
+      pricing: { name: 'Prices listed', means: 'The place shows its prices on 5argny.', how: 'The place has a menu or price list on its page.', lasts: 'As long as the prices stay listed.' },
+      price_match: { name: 'Prices checked by us', means: 'We compared the listed prices with the real ones.', how: 'Our team checked the prices at the place and they matched.', lasts: 'Until the next check.' },
+      visited: { name: 'Visited by our team', means: 'Someone from 5argny has been there.', how: 'Our team visited the place and recorded the visit.', lasts: 'It stays once earned.' },
+    },
+    explain: { most_viewed: 'the most viewed place in {city}, last {days} days', most_saved: 'the most saved place in {city}, last {days} days', most_5argnyd: 'the place people head to most in {city}, last {days} days' },
+  },
   account: {
     title: 'Your 5argny account', signedOut: 'Sign in to list your trips or your place',
     signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', close: 'Close',

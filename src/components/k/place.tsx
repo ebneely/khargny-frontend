@@ -81,12 +81,15 @@ const RANK_ICON: Record<string, string> = { most_viewed: 'trophy', most_saved: '
 export function useBestBadge() {
   const { c, lang } = useK();
   const label = useBadgeLabel();
-  return (p: KPlace): { icon: string; text: string; city?: string } | null => {
+  return (p: KPlace): { icon: string; text: string; city?: string; key: string; why?: string } | null => {
     const short = c.badges.short as Record<string, string>;
     const b = ['most_viewed', 'most_saved', 'most_5argnyd'].map((k) => p.badges.find((x) => x.key === k)).find(Boolean) ?? p.badges[0];
     if (!b) return null;
+    const cityName = (lang === 'ar' ? b.scope?.city?.name || b.scope?.city?.nameEn : b.scope?.city?.nameEn || b.scope?.city?.name) || c.location.egypt;
+    const why = (c.badgesPage.explain as Record<string, string>)[b.key];
     // a ranked badge names its scope (row 164): two #1s in two cities were indistinguishable
-    return short[b.key] ? { icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }), ...(b.rank != null ? { city: fill(c.badges.inCity, { city: (lang === 'ar' ? b.scope?.city?.name || b.scope?.city?.nameEn : b.scope?.city?.nameEn || b.scope?.city?.name) || c.location.egypt }) } : null) } : { icon: badgeIcon(b), text: label(b) };
+    // row 176: `why` is the one line the chip expands into, from the badge's own key, scope and window
+    return short[b.key] ? { key: b.key, why: why ? fill(why, { city: cityName, days: b.windowDays ?? 30 }) : undefined, icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }), ...(b.rank != null ? { city: fill(c.badges.inCity, { city: (lang === 'ar' ? b.scope?.city?.name || b.scope?.city?.nameEn : b.scope?.city?.nameEn || b.scope?.city?.name) || c.location.egypt }) } : null) } : { key: b.key, icon: badgeIcon(b), text: label(b) };
   };
 }
 
@@ -328,6 +331,8 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const first = useRef(true);
   const href = placeHref(p, lang);
   const open = useSyncExternalStore(subExp, () => expandedId === p.id, () => false);
+  const [chipOn, setChipOpen] = useState(false); // row 176: the achievement chip, expanded in place; one expanded thing per card
+  const chipOpen = chipOn && !open;
   const love = useLove(p), mine = useMyViews(p.id);
   const route = usePlateRoute(p);
   useShowing(ref, surface, p.id, position);
@@ -338,6 +343,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const onPlate = () => {
     if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); router.push(href); return; }
     haptic();
+    setChipOpen(false);
     from.current = plate.current?.getBoundingClientRect().height ?? 0; // the live size, so a tap mid-flight reverses from where it is
     setExpanded(p.id);
   };
@@ -371,7 +377,11 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
       <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>
       {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">
-        {best ? <span className="tile-chip tile-ach" title={[best.text, best.city].filter(Boolean).join(' ')}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span className="ach-t">{best.text}</span>{best.city ? <span className="ach-c">{best.city}</span> : null}</span> : null}
+        {best ? <button type="button" className={`tile-chip tile-ach${chipOpen ? ' on' : ''}`} aria-expanded={chipOpen} aria-label={[best.text, best.city].filter(Boolean).join(' ')} data-act="badge-chip"
+          onClick={() => { haptic(); if (chipOpen) { router.push(`${langPrefix(lang)}/badges/#${best.key}`); return; } if (open) setExpanded(null); setChipOpen(true); }}>
+          <span className="ach-row">{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span className="ach-t">{best.text}</span>{best.city ? <span className="ach-c">{best.city}</span> : null}</span>
+          {best.why ? <span className="ach-more"><span>{best.why}</span></span> : null}
+        </button> : null}
         <button type="button" ref={plate} className={`plate${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? undefined : c.open.showDetails} onClick={onPlate}>
           <b dir="auto">{p.name}</b>
           <span className="m k c-line">{where.length ? <><L n={route.km ? 'route' : 'map-pin'} /><span>{where.join(' · ')}</span></> : null}</span>
