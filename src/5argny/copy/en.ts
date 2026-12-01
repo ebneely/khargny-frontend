@@ -69,7 +69,7 @@ export const en = {
     swap: { what: 'What in {area}?', where: '{cat} where?' },
   },
   badges: {
-    mostViewed: '#{rank} most viewed in {city}', mostSaved: '#{rank} most saved in {city}', most5argnyd: '#{rank} most 5argny! in {city}', short: { most_viewed: '#{rank} views', most_saved: '#{rank} saves', most_5argnyd: 'Trending' }, theCity: 'the city', pricing: 'Prices listed', priceMatch: 'Prices checked by us', visited: 'Visited by our team',
+    mostViewed: '#{rank} most viewed in {city}', mostSaved: '#{rank} most saved in {city}', most5argnyd: '#{rank} most 5argny! in {city}', short: { most_viewed: '#{rank} views', most_saved: '#{rank} saves', most_5argnyd: 'Trending' }, theCity: 'the city', inCity: 'in {city}', pricing: 'Prices listed', priceMatch: 'Prices checked by us', visited: 'Visited by our team',
     meaning: {
       most_viewed: 'The place people opened most in its city over the last 30 days.',
       most_saved: 'The place people saved most in its city over the last 30 days.',
@@ -144,7 +144,7 @@ export const en = {
   account: {
     title: 'Your 5argny account', signedOut: 'Sign in to list your trips or your place',
     signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', close: 'Close',
-    name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', passwordHint: 'At least 8 characters',
+    name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', confirm: 'Confirm password', passwordHint: 'At least 8 characters',
     acceptTerms: 'I accept the terms: 5argny is a free marketplace and is not a party to any trip; the deal is between me and the organizer.', termsRequired: 'Accept the terms to continue',
     haveAccount: 'I have an account', noAccount: "I'm new here",
     signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again',
@@ -155,7 +155,7 @@ export const en = {
     applyTrips: 'List your trips', applyPlace: 'List your place', applyNote: '5argny reviews every application and agrees the details with you before anything goes live',
     agencyName: 'Agency or guide name', placeName: 'Place name', city: 'City', area: 'Area or address', mapsLink: 'Google Maps link', activity: 'Activity', whatsapp: 'WhatsApp number', notes: 'Anything we should know', agencyNote: 'The phone on your account is used for your lister profile',
     send: 'Send to 5argny', sendUpdate: 'Update my application', sent: 'Sent. We will review it and come back to you', required: 'Fill in the highlighted fields',
-    errors: { open: 'You already have an open application', decided: 'Your application was already decided', phone: 'Check the phone number', phoneTaken: 'That phone is already used by another place. Contact us', failed: 'That did not go through. Try again', switch: "Couldn't switch. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password' },
+    errors: { open: 'You already have an open application', decided: 'Your application was already decided', phone: 'Check the phone number', phoneTaken: 'That phone is already used by another place. Contact us', failed: 'That did not go through. Try again', switch: "Couldn't switch. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password', passwordShort: 'At least 8 characters', mismatch: "Passwords don't match", mobile: 'Egyptian mobile number, 11 digits starting with 01', emailBad: 'Check the email address', network: 'No connection. Try again' },
   },
   report: {
     title: 'Report a problem', whatHappened: 'What happened?',

@@ -70,7 +70,7 @@ export const ar: Copy = {
     swap: { what: 'إيه في {area}؟', where: '{cat} فين؟' },
   },
   badges: {
-    mostViewed: 'رقم {rank} في المشاهدات في {city}', mostSaved: 'رقم {rank} في الحفظ في {city}', most5argnyd: 'رقم {rank} في خرجني! في {city}', short: { most_viewed: '#{rank} مشاهدات', most_saved: '#{rank} حفظ', most_5argnyd: 'تريند' }, theCity: 'المدينة', pricing: 'الأسعار موجودة', priceMatch: 'إحنا راجعنا الأسعار', visited: 'فريقنا زاره',
+    mostViewed: 'رقم {rank} في المشاهدات في {city}', mostSaved: 'رقم {rank} في الحفظ في {city}', most5argnyd: 'رقم {rank} في خرجني! في {city}', short: { most_viewed: '#{rank} مشاهدات', most_saved: '#{rank} حفظ', most_5argnyd: 'تريند' }, theCity: 'المدينة', inCity: 'في {city}', pricing: 'الأسعار موجودة', priceMatch: 'إحنا راجعنا الأسعار', visited: 'فريقنا زاره',
     meaning: {
       most_viewed: 'أكتر مكان الناس فتحته في مدينته في آخر 30 يوم.',
       most_saved: 'أكتر مكان الناس حفظته في مدينته في آخر 30 يوم.',
@@ -145,7 +145,7 @@ export const ar: Copy = {
   account: {
     title: 'حسابك على خرجني', signedOut: 'سجّل دخول علشان تضيف رحلاتك أو مكانك',
     signIn: 'تسجيل الدخول', signUp: 'حساب جديد', signOut: 'خروج', close: 'قفل',
-    name: 'الاسم بالكامل', email: 'الإيميل', phone: 'رقم الموبايل', password: 'كلمة السر', passwordHint: '8 حروف على الأقل',
+    name: 'الاسم بالكامل', email: 'الإيميل', phone: 'رقم الموبايل', password: 'كلمة السر', confirm: 'تأكيد كلمة السر', passwordHint: '8 حروف على الأقل',
     acceptTerms: 'موافق على الشروط: خرجني سوق مجاني ومش طرف في أي رحلة، والاتفاق بيني وبين المنظّم.', termsRequired: 'وافق على الشروط علشان تكمّل',
     haveAccount: 'عندي حساب', noAccount: 'أنا جديد',
     signedInAs: 'مسجّل دخول', loadFailed: 'مقدرناش نفتح حسابك. جرّب تاني', retry: 'حاول تاني',
@@ -156,7 +156,7 @@ export const ar: Copy = {
     applyTrips: 'أضف رحلاتك', applyPlace: 'أضف مكانك', applyNote: 'فريق خرجني بيراجع كل طلب ويتفق معاك على التفاصيل قبل ما أي حاجة تظهر',
     agencyName: 'اسم الشركة أو المرشد', placeName: 'اسم المكان', city: 'المدينة', area: 'المنطقة أو العنوان', mapsLink: 'لينك جوجل ماب', activity: 'النشاط', whatsapp: 'رقم الواتساب', notes: 'أي حاجة تحب نعرفها', agencyNote: 'رقم الموبايل اللي على حسابك هو اللي هيتحط على ملفك',
     send: 'ابعت لخرجني', sendUpdate: 'حدّث طلبي', sent: 'اتبعت. هنراجعه ونرجعلك', required: 'اكمل الخانات المعلّمة',
-    errors: { open: 'عندك طلب مفتوح بالفعل', decided: 'طلبك اتقرّر فيه بالفعل', phone: 'راجع رقم الموبايل', phoneTaken: 'الرقم ده مستخدم في مكان تاني. كلّمنا', failed: 'مانفعش. جرّب تاني', switch: 'ماقدرناش نحوّلك. جرّب تاني', email: 'الإيميل ده مستخدم. سجّل دخول', credentials: 'الإيميل أو كلمة السر غلط' },
+    errors: { open: 'عندك طلب مفتوح بالفعل', decided: 'طلبك اتقرّر فيه بالفعل', phone: 'راجع رقم الموبايل', phoneTaken: 'الرقم ده مستخدم في مكان تاني. كلّمنا', failed: 'مانفعش. جرّب تاني', switch: 'ماقدرناش نحوّلك. جرّب تاني', email: 'الإيميل ده مستخدم. سجّل دخول', credentials: 'الإيميل أو كلمة السر غلط', passwordShort: '8 حروف على الأقل', mismatch: 'كلمة السر مش زي بعض', mobile: 'رقم موبايل مصري، 11 رقم يبدأ بـ 01', emailBad: 'اتأكد من الإيميل', network: 'مفيش اتصال، جرب تاني' },
   },
   report: {
     title: 'بلغ عن مشكلة', whatHappened: 'إيه اللي حصل؟',

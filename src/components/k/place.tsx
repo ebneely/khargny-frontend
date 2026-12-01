@@ -79,13 +79,14 @@ export function useBadgeLabel() {
 /** The one achievement a card shows (owner 2026-11-30): a ranked badge as an icon and a short name ("#1 views", "Trending"), else the best other badge by its own words. */
 const RANK_ICON: Record<string, string> = { most_viewed: 'trophy', most_saved: 'saved', most_5argnyd: 'flame' };
 export function useBestBadge() {
-  const { c } = useK();
+  const { c, lang } = useK();
   const label = useBadgeLabel();
-  return (p: KPlace): { icon: string; text: string } | null => {
+  return (p: KPlace): { icon: string; text: string; city?: string } | null => {
     const short = c.badges.short as Record<string, string>;
     const b = ['most_viewed', 'most_saved', 'most_5argnyd'].map((k) => p.badges.find((x) => x.key === k)).find(Boolean) ?? p.badges[0];
     if (!b) return null;
-    return short[b.key] ? { icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }) } : { icon: badgeIcon(b), text: label(b) };
+    // a ranked badge names its scope (row 164): two #1s in two cities were indistinguishable
+    return short[b.key] ? { icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }), ...(b.rank != null ? { city: fill(c.badges.inCity, { city: (lang === 'ar' ? b.scope?.city?.name || b.scope?.city?.nameEn : b.scope?.city?.nameEn || b.scope?.city?.name) || c.location.egypt }) } : null) } : { icon: badgeIcon(b), text: label(b) };
   };
 }
 
@@ -343,7 +344,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
       <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>
       {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">
-        {best ? <span className="tile-chip tile-ach" title={best.text}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span>{best.text}</span></span> : null}
+        {best ? <span className="tile-chip tile-ach" title={[best.text, best.city].filter(Boolean).join(' ')}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span className="ach-t">{best.text}</span>{best.city ? <span className="ach-c">{best.city}</span> : null}</span> : null}
         <button type="button" ref={plate} className={`plate${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? undefined : c.open.showDetails} onClick={onPlate}>
           <b dir="auto">{p.name}</b>
           <span className="m k c-line">{where.length ? <><L n={route.km ? 'route' : 'map-pin'} /><span>{where.join(' · ')}</span></> : null}</span>
