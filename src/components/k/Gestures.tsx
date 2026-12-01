@@ -36,13 +36,15 @@ export function Gestures() {
       const land = () => { h.remove(); const icon = btn.querySelector('svg'); if (liked) { if (icon) animate(icon, { transform: ['scale(1)', 'scale(1.35)', 'scale(1)'] }, spring(0.35, 0.4)); } else btn.click(); };
       if (reduce()) { // a jump to the love row instead of a glide (row 167), then the heart lands
         const r = btn.getBoundingClientRect(), top = document.querySelector('.chrome-top')?.getBoundingClientRect().bottom ?? 0;
-        if (r.top < top || r.bottom > innerHeight - 90) btn.scrollIntoView({ behavior: 'auto', block: 'center' });
-        setTimeout(land, 150); return;
+        setTimeout(land, 150); // row 202: the count updates first, then the page jumps to the love row
+        if (r.top < top || r.bottom > innerHeight - 90) setTimeout(() => btn.scrollIntoView({ behavior: 'auto', block: 'center' }), 250);
+        return;
       }
       const r0 = btn.getBoundingClientRect(), topEdge = document.querySelector('.chrome-top')?.getBoundingClientRect().bottom ?? 0;
-      const off = r0.top < topEdge || r0.bottom > innerHeight - 90; if (off) btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const off = r0.top < topEdge || r0.bottom > innerHeight - 90; // row 202: the heart shows under the finger first; the page scrolls when it leaves, and the arc follows the live button
       const icon = btn.querySelector('svg')!;
       animate(h, { transform: ['translate(-50%,-50%) scale(0)', 'translate(-50%,-50%) scale(1.25)', 'translate(-50%,-50%) scale(1)'] }, { duration: 0.38, ease: [0.3, 1.4, 0.5, 1] }).finished.then(() => setTimeout(() => {
+        if (off) btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const t0 = performance.now(), D = 560, ease = (f: number) => (f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2);
         const step = (now: number) => {
           const f = Math.min(1, (now - t0) / D), e = ease(f), r = icon.getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
@@ -52,7 +54,7 @@ export function Gestures() {
           if (f < 1) requestAnimationFrame(step); else land();
         };
         requestAnimationFrame(step);
-      }, off ? 380 : 40));
+      }, 40));
     }
     const stopHold = () => { document.documentElement.classList.remove('holding'); if (!hold) return; clearTimeout(hold.t1); clearTimeout(hold.t2); hold.ring?.remove(); hold = null; };
 
