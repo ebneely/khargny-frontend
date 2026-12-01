@@ -307,7 +307,7 @@ export function MapSheet() {
   const fresh = () => { setFocus(null); setOver(new URLSearchParams()); setQ(''); setWord(''); setOpen(false); setEpoch((e) => e + 1); };
   const again = useRef(fresh); again.current = fresh;
   useEffect(() => {
-    const on = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.('a[href]'); if (a && /\/map\/?$/.test(new URL((a as HTMLAnchorElement).href).pathname)) again.current(); };
+    const on = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.('a[href]'); if (a && !a.closest('.map-sug') && /\/map\/?$/.test(new URL((a as HTMLAnchorElement).href).pathname)) again.current(); };
     document.addEventListener('click', on, true); return () => document.removeEventListener('click', on, true);
   }, []);
   // the page's own search word opens the sheet already applied (?q=), so the sheet shows the pins the list shows
@@ -338,7 +338,7 @@ export function MapSheet() {
   const showSug = open && q.trim().length > 0 && !focus;
   return (
     <div className="map-sheet">
-      {focus ? <PlaceRouteSheet key={focus.id} p={focus} onClose={() => { setFocus(null); setEpoch((e) => e + 1); }} /> : chosen ? <MapChosen key={epoch} f={f} q={word} bar={bar} /> : <MapNear key={epoch} bar={bar} />}
+      {focus ? <PlaceRouteSheet key={focus.id} p={focus} onClose={() => { setFocus(null); setQ(''); setWord(''); setEpoch((e) => e + 1); }} /> : chosen ? <MapChosen key={epoch} f={f} q={word} bar={bar} /> : <MapNear key={epoch} bar={bar} />}
       <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); if (focus) setFocus(null); }}
         onFocus={() => setOpen(true)} placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search"
         onKeyDown={(e) => { if (e.key === 'Enter') { setOpen(false); (e.target as HTMLInputElement).blur(); } }} /></label>
