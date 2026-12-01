@@ -1,44 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { renderSVG } from 'uqr';
 import { CheckCircle2, Info } from 'lucide-react';
 import { useI18n } from '@/i18n/LocaleProvider';
-import { tripsRequest } from '@/lib/trips/api';
+import { useKhargnyId } from '@/components/k/account';
 import { AnswerButtons, rewardAgency } from '@/components/trips/Rewards';
 import { TripsShell, useCustomer, useTripText } from '@/components/trips/TripsUi';
 import s from '@/components/trips/Trips.module.css';
-
-type Qr = { token: string; expiresAt: string; refreshSeconds: number };
 
 export default function QrPage() {
   const { t } = useI18n();
   const { href, number } = useTripText();
   const me = useCustomer(3000); // the organizer's "Cash given" shows up here within 3 s
-  const qr = useQuery({
-    queryKey: ['trips', 'qr'],
-    queryFn: () => tripsRequest<Qr>('GET', '/customer/qr'),
-    enabled: Boolean(me.data?.profile),
-    gcTime: 0,
-  });
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, []);
-  const total = qr.data?.refreshSeconds ?? 30;
-  const left = qr.data ? Math.max(0, Math.ceil((Date.parse(qr.data.expiresAt) - now) / 1000)) : total;
-  const refetching = useRef(false);
-  useEffect(() => {
-    if (!qr.data || left > 0 || refetching.current) return;
-    refetching.current = true;
-    void qr.refetch().finally(() => {
-      refetching.current = false;
-    });
-  }, [left, qr]);
-  const svg = useMemo(() => (qr.data ? renderSVG(qr.data.token, { border: 1 }) : ''), [qr.data]);
+  // Row 204: the code is the person's own 5argny ID (the same one as in Account), no longer a rotating token.
+  const k = useKhargnyId(me.token);
+  const svg = useMemo(() => (k.data ? renderSVG(`5argny:${k.data.id}`, { border: 2, ecc: 'M' }) : ''), [k.data]);
 
   // The question stays open for the reward the visitor is answering, even after `me` moves on.
   const [answered, setAnswered] = useState<{ id: string; received: boolean; agency: string } | null>(null);
@@ -51,7 +29,6 @@ export default function QrPage() {
       </TripsShell>
     );
   const agencyOf = (reward: NonNullable<typeof pending>) => rewardAgency(reward, me.data!, t('tripsCash.anyOrganizer'));
-  const circumference = 2 * Math.PI * 24;
 
   return (
     <TripsShell active="cash">
@@ -64,32 +41,14 @@ export default function QrPage() {
           className={s.qrBox}
           role="img"
           aria-label={t('tripsQr.title')}
-          data-qr-token={qr.data?.token}
+          data-qr-token={k.data ? `5argny:${k.data.id}` : undefined}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
-        <div className={s.row} style={{ justifyContent: 'center' }} aria-live="off">
-          <span className={s.ring} aria-hidden="true">
-            <svg width="56" height="56" viewBox="0 0 56 56">
-              <circle cx="28" cy="28" r="24" fill="none" stroke="var(--gray-200)" strokeWidth="4" />
-              <circle
-                cx="28"
-                cy="28"
-                r="24"
-                fill="none"
-                stroke="var(--brand-600)"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={circumference * (1 - left / total)}
-                style={{ transition: 'stroke-dashoffset 250ms linear' }}
-              />
-            </svg>
-            <output>{number(left)}</output>
-          </span>
-          <span className={s.muted} data-qr-countdown>
-            {t('tripsQr.refresh', { seconds: number(left) })}
-          </span>
-        </div>
+        {k.data && (
+          <b dir="ltr" data-code style={{ textAlign: 'center', fontSize: 22, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums' }}>
+            {k.data.code}
+          </b>
+        )}
         <Link href={href('/trips/cash')} className={`${s.secondary} ${s.small}`}>
           {t('tripsQr.back')}
         </Link>

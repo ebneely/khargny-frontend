@@ -398,7 +398,7 @@ const en = {
   },
   tripsQr: {
     title: "Your QR code",
-    hint: "Show this to the organizer. It changes every 30 seconds.",
+    hint: "Show this to the organizer to get your reward.",
     refresh: "New code in {seconds} s",
     question: "Did you receive {amount} EGP cash from {agency}?",
     yes: "Yes, I got it",
@@ -812,7 +812,7 @@ const ar: typeof en = {
   },
   tripsQr: {
     title: "الـQR بتاعك",
-    hint: "وريه للمنظّم. بيتغير كل ٣٠ ثانية.",
+    hint: "وريه للمنظّم عشان تاخد مكافأتك.",
     refresh: "كود جديد بعد {seconds} ث",
     question: "استلمت {amount} جنيه كاش من {agency}؟",
     yes: "أيوه، استلمت",

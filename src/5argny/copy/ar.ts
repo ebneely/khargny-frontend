@@ -163,6 +163,7 @@ export const ar: Copy = {
     haveAccount: 'عندي حساب', noAccount: 'أنا جديد',
     signedInAs: 'مسجّل دخول', loadFailed: 'مقدرناش نفتح حسابك. جرّب تاني', retry: 'حاول تاني', required: 'اكمل الخانات المعلّمة',
     tripManager: 'مدير الرحلات', tripManagerSub: 'إدارة رحلاتك', placeManager: 'مدير المكان', placeManagerSub: 'إدارة مكانك',
+    code: { title: 'كود خرجني بتاعك', show: 'اعرض', copied: 'اتنسخ الكود', hint: 'ورّي الكود ده لمنظم الرحلة عشان تاخد مكافأتك', copyLabel: 'انسخ الكود', qrLabel: 'كود خرجني بتاعك' },
     monetize: {
       row: 'عايز تكسب مع 5argny؟', rowSub: 'اطلب مننا نفتحه لك', sentChip: 'الطلب اتبعت', declinedChip: 'مش موافق عليه', again: 'تقدر تطلب تاني يوم {date}', reason: 'السبب: {reason}',
       title: 'اكسب مع 5argny', intro: 'قولنا إنك عايز تكسب مع 5argny. بنراجع كل طلب، ولو اتوافق عليه مدير الرحلات أو مدير المكان بيتفتح لك.',

@@ -1,7 +1,9 @@
 'use client';
 // Account (rows 105 to 107, 157, 179, 185): one 5argny sign-in. Trip Manager / Place Manager show only when the team approved a monetize request
 // (Help > "Want to monetize with 5argny?"). No listing wording anywhere else: Marketplace and Explore stay clean for guests.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { renderSVG } from 'uqr';
+import { apiRequest } from '@/lib/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
 import { signIn, signOut, signUp, tripsRequest, useMe } from '@/lib/trips/api';
@@ -19,7 +21,60 @@ export function useOptions(token: string | null | undefined) {
   return useQuery({ queryKey: ['account', 'options', token], enabled: Boolean(token), retry: false, queryFn: () => tripsRequest<Options>('GET', '/me/options') });
 }
 
+type KhargnyId = { id: string; code: string; signedIn: boolean };
+
+/** Row 204: every session (guest or signed in) has one 5argny ID; the QR carries only `5argny:<id>`. */
+export function useKhargnyId(token: string | null | undefined) {
+  return useQuery({
+    queryKey: ['account', 'khargny-id', token ?? null],
+    enabled: token !== undefined,
+    retry: 1,
+    staleTime: 60_000,
+    queryFn: () => apiRequest<KhargnyId>('GET', '/v1/me/khargny-id', { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  });
+}
+
+function Qr({ id, size }: { id: string; size: number }) {
+  const { c } = useK();
+  const svg = useMemo(() => renderSVG(`5argny:${id}`, { border: 2, ecc: 'M' }), [id]);
+  // white quiet zone in both themes: a scanner needs dark modules on light
+  return <span role="img" aria-label={c.account.code.qrLabel} data-qr={`5argny:${id}`} style={{ display: 'block', width: size, height: size, background: '#fff', borderRadius: size > 100 ? 16 : 10, overflow: 'hidden', flex: 'none', lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg', '<svg style="display:block;width:100%;height:100%"') }} />;
+}
+
+function CodeSheet({ k }: { k: KhargnyId }) {
+  const { c } = useK();
+  return <div style={{ padding: '8px 16px 24px', display: 'grid', justifyItems: 'center', gap: 16, textAlign: 'center' }}>
+    <Qr id={k.id} size={240} />
+    <b dir="ltr" data-code style={{ fontSize: 22, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums' }}>{k.code}</b>
+    <p className="t-small" style={{ margin: 0 }}>{c.account.code.hint}</p>
+  </div>;
+}
+
+function CodeGroup({ token }: { token: string | null | undefined }) {
+  const { c, openSheet, toast } = useK();
+  const code = c.account.code;
+  const k = useKhargnyId(token);
+  if (!k.data) return <Group title={code.title}><div className="row sk" aria-busy={k.isPending} data-act="code-card"><span style={{ width: 72, height: 72, borderRadius: 10 }} /><span className="grow">{code.title}</span></div></Group>;
+  const data = k.data;
+  const copy = () => { void navigator.clipboard?.writeText(data.code).then(() => toast(code.copied), () => undefined); };
+  return <Group title={code.title}>
+    <div className="row" data-act="code-card" style={{ gap: 12 }}>
+      <Qr id={data.id} size={72} />
+      <button type="button" className="grow press" aria-label={`${code.copyLabel}: ${data.code}`} data-act="code-copy" onClick={copy} style={{ textAlign: 'start', background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit' }}>
+        <b dir="ltr" style={{ display: 'block', fontSize: 18, letterSpacing: '0.05em', fontVariantNumeric: 'tabular-nums' }}>{data.code}</b>
+        <span className="t-small">{code.hint}</span>
+      </button>
+      <Btn label={code.show} kind="secondary" act="code-show" onClick={() => openSheet(code.title, <CodeSheet k={data} />)} />
+    </div>
+  </Group>;
+}
+
 export function AccountGroup() {
+  const me = useMe();
+  return <><CodeGroup token={me.token} /><AccountBody /></>;
+}
+
+function AccountBody() {
   const { c, openSheet } = useK();
   const a = c.account;
   const me = useMe();
