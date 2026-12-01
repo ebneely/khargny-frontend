@@ -1754,6 +1754,9 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 }
 /* row 153: a place opened from the Map page on desktop: Explorer's place page in the map page's own column, full height, over the mounted map */
 @media (min-width:1024px){ .place-over{position:fixed;top:0;bottom:0;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 272px);inset-inline-end:calc(max(0px,(100vw - 1240px) / 2));overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 40px;background:var(--bg);--chrome-h:0px} }
+/* row 213: a place opened from the FULL-SCREEN map draws above it (the map sits at z 200), centred at a reading width; closing it
+   leaves the full-screen map exactly as it was */
+@media (min-width:1024px){ body:has(.map-sheet.immersive) .place-over{z-index:210!important;inset-inline-start:0;inset-inline-end:0;padding-inline:max(24px,calc((100vw - 980px) / 2))} }
 @media (min-width:1024px) and (prefers-reduced-motion: reduce){ .map-page{transition:none} }
 .map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
 body:has(.map-sheet.immersive) .gbar{display:none}
