@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { POLICY, type PolicyLocale } from "./policy-text";
+import { POLICY, type PolicyLocale, type PolicyText } from "./policy-text";
 
 /**
  * Privacy policy page. The text lives in policy-text.ts (English and Arabic); this file only lays it out.
  * Single light theme, tokens from the Khargny design system.
  */
-export function PrivacyPolicyContent({ locale = "en" }: { locale?: PolicyLocale }) {
-  const t = POLICY[locale];
+export function PrivacyPolicyContent({ locale = "en", doc }: { locale?: PolicyLocale; doc?: PolicyText }) {
+  const t = doc ?? POLICY[locale];
   const rtl = locale === "ar";
   const ink = "var(--text-primary, #241C16)";
   const soft = "var(--text-secondary, #4A3F37)";
