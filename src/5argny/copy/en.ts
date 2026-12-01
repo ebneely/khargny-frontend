@@ -89,7 +89,7 @@ export const en = {
     everything: 'Everything', earned: 'Earned on {brand}', in: 'in', results: '{n} places', empty: 'No places for {what} {when} in {place} yet',
     when: { any: 'Any time', now: 'Open now', tonight: 'Tonight', weekend: 'This weekend' },
     sort: { popular: 'Popular', near: 'Nearest', rising: 'Rising' }, map: 'Map', list: 'List',
-    mapCtl: { locate: 'Show where I am', zoomIn: 'Zoom in', zoomOut: 'Zoom out', north: 'Point north', full: 'Full screen', exitFull: 'Leave full screen' },
+    mapCtl: { locate: 'Show where I am', zoomIn: 'Zoom in', zoomOut: 'Zoom out', north: 'Point north', full: 'Full screen', exitFull: 'Leave full screen', roadOff: 'Road not available' },
   },
   filters: { title: 'Filters', sort: 'Open now', when: 'When', category: 'Activity', moods: 'Moods', categories: 'Activities', price: 'Price per person', mustHave: 'Must have', all: 'Show all {n}', fewer: 'Show fewer', clear: 'Clear', show: 'Show {n} places', showPlaces: 'Show places', seeAllCats: 'See all activities', allCats: 'All activities', findCat: 'Find an activity', noCat: 'No activity called “{q}”' },
   market: {

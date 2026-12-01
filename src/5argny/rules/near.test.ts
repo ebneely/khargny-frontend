@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kmText, coarse, pickNear, inEgypt, geoCell, haversineKm, isApproxFix } from './near.ts';
+import { kmText, coarse, pickNear, inEgypt, geoCell, haversineKm, isApproxFix, isFar, FAR_KM } from './near.ts';
 
 describe('haversineKm', () => {
   // The numbers are written out (not taken from the code), so a changed formula fails.
@@ -70,5 +70,12 @@ describe('near', () => {
     for (let n = 0; n < 50; n++) expect(pickNear(few, ['c', 'a', 'b'], Math.random)?.id).not.toBe('b'); // all seen: anything but the last
     expect(pickNear([{ id: 'a' }], ['a'], Math.random)?.id).toBe('a'); // one place: it is the pick again
     expect(pickNear([], [], Math.random)).toBeNull();
+  });
+});
+
+describe('isFar (row 186)', () => {
+  it('is far only beyond 60 km', () => {
+    expect(FAR_KM).toBe(60);
+    expect([59.9, 60, 60.1, 500].map(isFar)).toEqual([false, false, true, true]);
   });
 });

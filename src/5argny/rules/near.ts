@@ -17,6 +17,10 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
+/** Row 186: a place further than this in a straight line (km) is "far": no road is asked, none is drawn, the card says "~N km away". */
+export const FAR_KM = 60;
+export const isFar = (km: number) => km > FAR_KM;
+
 /**
  * A browser fix coarser than this (desktop browsers answer with Wi-Fi or IP positions, which can be kilometres off) is
  * not good enough for a km figure: the screen shows the area name instead and says once that location is approximate.

@@ -60,6 +60,12 @@ export function arabicLabels(map: MlMap) {
   }
 }
 
+const PINS = 'pins', ACCENT = '#D9622A';
+/** Every place but the picked one, as the clustered source's data. */
+function pinsData(pins: MapPin[], picked: string | null) {
+  return { type: 'FeatureCollection' as const, features: pins.filter((p) => p.id !== picked).map((p) => ({ type: 'Feature' as const, properties: { id: p.id, name: p.name }, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] } })) };
+}
+
 /** The pin element: a single dot, no animation, the picked one larger. */
 function pinElement(name: string, picked: boolean) {
   const el = document.createElement('button');
@@ -151,7 +157,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
-  const markers = useRef(new Map<string, MlMarker>());
+  const markers = useRef(new Map<string, MlMarker>()); // the dots drawn for places the clusters leave alone at this zoom
+  const pickMarker = useRef<MlMarker | null>(null); // the picked place: never inside the clustered source, so it never hides
+  const pinsRef = useRef(pins);
+  pinsRef.current = pins;
   const dot = useRef<MlMarker | null>(null);
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
@@ -162,6 +171,8 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   const onBearingRef = useRef(onBearing);
   onBearingRef.current = onBearing;
   const fits = useRef(false);
+  const hereRef = useRef(here);
+  hereRef.current = here;
 
   // Create the map once it is in the document; every later change is applied by the effects below.
   useEffect(() => {
@@ -193,46 +204,81 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       };
       m.on('rotate', () => onBearingRef.current?.(m.getBearing()));
       m.on('load', () => { if (lang === 'ar') arabicLabels(m); });
+      // row 187: every place is one clustered source; a group of places reads as a soft orange area with its count, and
+      // splits into the usual dot + name once zoomed in. Unclustered places are HTML pins, synced on moveend/sourcedata.
+      const sync = () => {
+        if (!alive || !m.getSource(PINS)) return;
+        const seen = new Set<string>();
+        for (const f of m.querySourceFeatures(PINS, { filter: ['!', ['has', 'point_count']] })) {
+          const id = String(f.properties?.id);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          if (markers.current.has(id)) continue;
+          const [lng, lat] = (f.geometry as unknown as { coordinates: [number, number] }).coordinates;
+          const el = pinElement(String(f.properties?.name), false);
+          el.addEventListener('click', (e) => { e.stopPropagation(); onPickRef.current(id); });
+          markers.current.set(id, new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(m));
+        }
+        for (const [id, mk] of markers.current) if (!seen.has(id)) { mk.remove(); markers.current.delete(id); }
+      };
+      const setup = () => {
+        if (m.getSource(PINS)) return;
+        m.addSource(PINS, { type: 'geojson', data: pinsData(pinsRef.current, pickedRef.current), cluster: true, clusterRadius: 50, clusterMaxZoom: 12 });
+        const big: import('maplibre-gl').FilterSpecification = ['has', 'point_count'];
+        m.addLayer({ id: 'cl-area', type: 'circle', source: PINS, filter: big, paint: { 'circle-color': ACCENT, 'circle-opacity': 0.28, 'circle-blur': 0.6,
+          'circle-radius': ['step', ['get', 'point_count'], 26, 5, 34, 15, 46, 40, 62] } });
+        m.addLayer({ id: 'cl-core', type: 'circle', source: PINS, filter: big, paint: { 'circle-color': ACCENT, 'circle-opacity': 0.9, 'circle-radius': 15, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } });
+        m.addLayer({ id: 'cl-count', type: 'symbol', source: PINS, filter: big, layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } });
+        m.on('click', 'cl-area', (e) => {
+          const f = m.queryRenderedFeatures(e.point, { layers: ['cl-area'] })[0];
+          const src = m.getSource(PINS) as import('maplibre-gl').GeoJSONSource | undefined;
+          if (!f || !src) return;
+          void src.getClusterExpansionZoom(Number(f.properties?.cluster_id)).then((z) => m.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom: z + 0.5, ...motion(520) })).catch(() => undefined);
+        });
+        m.on('mouseenter', 'cl-area', () => { m.getCanvas().style.cursor = 'pointer'; });
+        m.on('mouseleave', 'cl-area', () => { m.getCanvas().style.cursor = ''; });
+        sync();
+      };
+      m.once('load', setup);
+      m.on('moveend', sync);
+      m.on('sourcedata', (e) => { if (e.sourceId === PINS && e.isSourceLoaded) sync(); });
       m.on('moveend', () => { const c = m.getCenter(); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
       // names show from zoom 13; toggled when a zoom ends, never per frame (row 65: no work while the map moves)
       const far = () => box.current?.classList.toggle('far', m.getZoom() < 13);
       m.on('zoomend', far); m.once('load', far);
     })();
-    return () => { alive = false; markers.current.clear(); dot.current = null; later(map.current); map.current = null; };
+    return () => { alive = false; markers.current.clear(); pickMarker.current = null; dot.current = null; later(map.current); map.current = null; };
   }, [lang, api]);
 
-  // Pins: add, move and drop markers by id (no re-animation for the ones already on screen).
+  // Pins: the clustered source holds every place but the picked one; the picked one is its own always-on marker (row 187).
   useEffect(() => {
     (async () => {
       const maplibre = await import('maplibre-gl');
       const m = map.current;
       if (!m) return;
-      const seen = new Set<string>();
-      for (const p of pins) {
-        seen.add(p.id);
-        const have = markers.current.get(p.id);
-        if (have) { have.setLngLat([p.lng, p.lat]); continue; }
-        const el = pinElement(p.name, p.id === pickedRef.current);
-        el.addEventListener('click', (e) => { e.stopPropagation(); onPickRef.current(p.id); });
-        markers.current.set(p.id, new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(m));
+      (m.getSource(PINS) as import('maplibre-gl').GeoJSONSource | undefined)?.setData(pinsData(pins, picked));
+      const at = picked ? pins.find((p) => p.id === picked) : null;
+      if (!at) { pickMarker.current?.remove(); pickMarker.current = null; }
+      else if (pickMarker.current && pickMarker.current.getElement().getAttribute('aria-label') === at.name) pickMarker.current.setLngLat([at.lng, at.lat]);
+      else {
+        pickMarker.current?.remove();
+        pickMarker.current = new maplibre.Marker({ element: pinElement(at.name, true), anchor: 'bottom' }).setLngLat([at.lng, at.lat]).addTo(m);
       }
-      for (const [id, marker] of markers.current) if (!seen.has(id)) { marker.remove(); markers.current.delete(id); }
-      // the first list frames the places once; panning afterwards is the person's, never fought by a re-fit. A refit
-      // list (the map sheet's chosen pins) frames every answer, so each ask fits the map to what it found.
-      if ((refit || !fits.current) && pins.length) {
+      // the first list frames the places once (only when the person's own position is not the start); a refit list (the
+      // map sheet's chosen pins) frames every answer, so each ask fits the map to what it found.
+      if ((refit || (!fits.current && !hereRef.current)) && pins.length) {
         fits.current = true;
         const b = new maplibre.LngLatBounds();
         for (const p of pins) b.extend([p.lng, p.lat]);
         m.fitBounds(b, { padding: 48, maxZoom: 14, duration: 0 });
       }
     })();
-  }, [pins, refit]);
+  }, [pins, refit, picked]);
 
-  // Picking a pin scales it up and eases the map to it with a short spring; the framing above does not re-run for it.
+  // Picking a pin eases the map to it with a short spring; the framing above does not re-run for it.
   useEffect(() => {
-    for (const [id, marker] of markers.current) marker.getElement().classList.toggle('on', id === picked);
-    const at = picked ? markers.current.get(picked)?.getLngLat() : null;
-    if (at) map.current?.easeTo({ center: at, ...motion(520) });
+    const at = picked ? pinsRef.current.find((p) => p.id === picked) : null;
+    if (at) map.current?.easeTo({ center: [at.lng, at.lat], ...motion(520) });
   }, [picked]);
 
   // The person: a blue dot and the accuracy circle the browser reported (at least 100 m, the rounding of the position).
@@ -246,7 +292,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         el.className = 'map-me';
         el.innerHTML = '<i></i>';
         dot.current = new maplibre.Marker({ element: el }).setLngLat([here.lng, here.lat]).addTo(m);
-        if (!m.isMoving()) m.jumpTo({ center: [here.lng, here.lat] }); // never cut across a locate-me flight already under way
+        if (!m.isMoving() && !pickedRef.current) m.jumpTo({ center: [here.lng, here.lat], zoom: Math.max(m.getZoom(), 13) }); // a pick already framed (a far place) is never pulled back to the person // never cut across a locate-me flight already under way
       } else dot.current.setLngLat([here.lng, here.lat]);
       const data = circle(here, Math.max(accuracy ?? 100, 100));
       // the accuracy circle waits for the style: added on a fresh map it threw "Style is not done loading" and never drew
