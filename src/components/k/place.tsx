@@ -79,13 +79,17 @@ export function useBadgeLabel() {
 /** The one achievement a card shows (owner 2026-11-30): a ranked badge as an icon and a short name ("#1 views", "Trending"), else the best other badge by its own words. */
 const RANK_ICON: Record<string, string> = { most_viewed: 'trophy', most_saved: 'saved', most_5argnyd: 'flame' };
 export function useBestBadge() {
-  const { c } = useK();
+  const { c, lang } = useK();
   const label = useBadgeLabel();
-  return (p: KPlace): { icon: string; text: string } | null => {
+  return (p: KPlace): { icon: string; text: string; city?: string; key: string; why?: string } | null => {
     const short = c.badges.short as Record<string, string>;
     const b = ['most_viewed', 'most_saved', 'most_5argnyd'].map((k) => p.badges.find((x) => x.key === k)).find(Boolean) ?? p.badges[0];
     if (!b) return null;
-    return short[b.key] ? { icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }) } : { icon: badgeIcon(b), text: label(b) };
+    const cityName = (lang === 'ar' ? b.scope?.city?.name || b.scope?.city?.nameEn : b.scope?.city?.nameEn || b.scope?.city?.name) || c.location.egypt;
+    const why = (c.badgesPage.explain as Record<string, string>)[b.key];
+    // a ranked badge names its scope (row 164): two #1s in two cities were indistinguishable
+    // row 176: `why` is the one line the chip expands into, from the badge's own key, scope and window
+    return short[b.key] ? { key: b.key, why: why ? fill(why, { city: cityName, days: b.windowDays ?? 30 }) : undefined, icon: RANK_ICON[b.key], text: fill(short[b.key], { rank: b.rank ?? 1 }), ...(b.rank != null ? { city: fill(c.badges.inCity, { city: (lang === 'ar' ? b.scope?.city?.name || b.scope?.city?.nameEn : b.scope?.city?.nameEn || b.scope?.city?.name) || c.location.egypt }) } : null) } : { key: b.key, icon: badgeIcon(b), text: label(b) };
   };
 }
 
@@ -164,6 +168,33 @@ export function Carousel({ photos, name, area, city }: { photos: KPlace['photos'
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { c, lang } = useK();
+  // row 168: the name, the chips and the dots lie over the photo's bottom (siblings of the scroller, not inside it), so a swipe that began
+  // on them paged nothing. A touch drag that starts on them drives the carousel the same way (follows the finger, lands on the nearest
+  // photo); it starts after 10 px sideways, so a tap still reaches a chip or an arrow, and the click that ends a drag is swallowed.
+  useEffect(() => {
+    const car = ref.current, host = car?.parentElement;
+    if (!car || !host) return;
+    let s: { x: number; y: number; left: number; on: boolean } | null = null;
+    const down = (e: PointerEvent) => { s = e.pointerType !== 'mouse' && (e.target as Element).closest('.place-title, .dots') ? { x: e.clientX, y: e.clientY, left: car.scrollLeft, on: false } : null; };
+    const move = (e: PointerEvent) => {
+      if (!s) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (!s.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) s = null; else if (Math.abs(dx) > 10) { s.on = true; host.setPointerCapture(e.pointerId); } if (!s?.on) return; }
+      car.style.scrollSnapType = 'none'; car.scrollLeft = s.left - dx;
+    };
+    const up = (e: PointerEvent) => {
+      const d = s; s = null;
+      if (!d?.on) return;
+      const w = car.clientWidth, to = Math.max(0, Math.min(photos.length - 1, Math.round(Math.abs(d.left - (e.clientX - d.x)) / w)));
+      car.style.scrollSnapType = '';
+      car.scrollTo({ left: (car.scrollLeft < 0 ? -1 : 1) * to * w, behavior: reduce() ? 'auto' : 'smooth' });
+      const swallow = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
+      host.addEventListener('click', swallow, true);
+      setTimeout(() => host.removeEventListener('click', swallow, true), 60); // a click, if there is one, comes right after the lift
+    };
+    host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+    return () => { host.removeEventListener('pointerdown', down); host.removeEventListener('pointermove', move); host.removeEventListener('pointerup', up); host.removeEventListener('pointercancel', up); };
+  }, [photos.length]);
   const step = (e: MouseEvent, v: number) => { e.preventDefault(); e.stopPropagation(); const car = ref.current!; car.scrollBy({ left: v * (lang === 'ar' ? -1 : 1) * car.clientWidth, behavior: reduce() ? 'auto' : 'smooth' }); };
   return <>
     <div className="carousel" data-carousel ref={ref} onScroll={(e) => setAt(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}>
@@ -300,6 +331,8 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const first = useRef(true);
   const href = placeHref(p, lang);
   const open = useSyncExternalStore(subExp, () => expandedId === p.id, () => false);
+  const [chipOn, setChipOpen] = useState(false); // row 176: the achievement chip, expanded in place; one expanded thing per card
+  const chipOpen = chipOn && !open;
   const love = useLove(p), mine = useMyViews(p.id);
   const route = usePlateRoute(p);
   useShowing(ref, surface, p.id, position);
@@ -310,6 +343,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const onPlate = () => {
     if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); router.push(href); return; }
     haptic();
+    setChipOpen(false);
     from.current = plate.current?.getBoundingClientRect().height ?? 0; // the live size, so a tap mid-flight reverses from where it is
     setExpanded(p.id);
   };
@@ -343,7 +377,11 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
       <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>
       {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">
-        {best ? <span className="tile-chip tile-ach" title={best.text}>{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span>{best.text}</span></span> : null}
+        {best ? <button type="button" className={`tile-chip tile-ach${chipOpen ? ' on' : ''}`} aria-expanded={chipOpen} aria-label={[best.text, best.city].filter(Boolean).join(' ')} data-act="badge-chip"
+          onClick={() => { haptic(); if (chipOpen) { router.push(`${langPrefix(lang)}/badges/#${best.key}`); return; } if (open) setExpanded(null); setChipOpen(true); }}>
+          <span className="ach-row">{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span className="ach-t">{best.text}</span>{best.city ? <span className="ach-c">{best.city}</span> : null}</span>
+          {best.why ? <span className="ach-more"><span>{best.why}</span></span> : null}
+        </button> : null}
         <button type="button" ref={plate} className={`plate${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? undefined : c.open.showDetails} onClick={onPlate}>
           <b dir="auto">{p.name}</b>
           <span className="m k c-line">{where.length ? <><L n={route.km ? 'route' : 'map-pin'} /><span>{where.join(' · ')}</span></> : null}</span>

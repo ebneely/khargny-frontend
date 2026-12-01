@@ -151,15 +151,20 @@ async function auth(path: string, body: unknown) {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+  }).catch(() => {
+    // offline or unreachable: its own message, never "something went wrong"
+    throw new ApiError(0, { success: false, error: { code: 'NETWORK', message: '' }, timestamp: '' });
   });
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.token)
+  // the bearer plugin may send the token only as a header
+  const token: string | null = json?.token ?? res.headers.get('set-auth-token');
+  if (!res.ok || !token)
     throw new ApiError(res.status, {
       success: false,
       error: { code: json?.code ?? 'UNKNOWN_ERROR', message: json?.message ?? '' },
       timestamp: '',
     });
-  write(TOKEN_KEY, json.token);
+  write(TOKEN_KEY, token);
   return json;
 }
 

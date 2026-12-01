@@ -69,7 +69,7 @@ export const en = {
     swap: { what: 'What in {area}?', where: '{cat} where?' },
   },
   badges: {
-    mostViewed: '#{rank} most viewed in {city}', mostSaved: '#{rank} most saved in {city}', most5argnyd: '#{rank} most 5argny! in {city}', short: { most_viewed: '#{rank} views', most_saved: '#{rank} saves', most_5argnyd: 'Trending' }, theCity: 'the city', pricing: 'Prices listed', priceMatch: 'Prices checked by us', visited: 'Visited by our team',
+    mostViewed: '#{rank} most viewed in {city}', mostSaved: '#{rank} most saved in {city}', most5argnyd: '#{rank} most 5argny! in {city}', short: { most_viewed: '#{rank} views', most_saved: '#{rank} saves', most_5argnyd: 'Trending' }, theCity: 'the city', inCity: 'in {city}', pricing: 'Prices listed', priceMatch: 'Prices checked by us', visited: 'Visited by our team',
     meaning: {
       most_viewed: 'The place people opened most in its city over the last 30 days.',
       most_saved: 'The place people saved most in its city over the last 30 days.',
@@ -141,10 +141,23 @@ export const en = {
     help: 'Help', report: 'Report a problem', privacy: 'Privacy policy',
   },
   // Account (rows 105 to 107): one 5argny sign-in, and the two applications. Same words on the website and in the app.
+  badgesPage: {
+    title: 'Badges on 5argny', whatAre: 'What are badges?', intro: 'Badges are earned, never bought: 5argny gives them from what people actually do on 5argny.',
+    means: 'What it means', how: 'How it is earned', lasts: 'How long it lasts', holders: 'Places holding it now', none: 'No place holds it right now', back: 'Back',
+    kinds: {
+      most_viewed: { name: '#1 views', means: 'The place people open the most in its city.', how: 'The three most viewed places of each city win #1, #2 and #3. Views that came from a paid ad do not count, and a place needs at least 20 views to qualify. If two tie, the one with more views overall wins.', lasts: 'Counted over the last 30 days and refreshed every day.' },
+      most_saved: { name: '#1 saves', means: 'The place people save the most in its city.', how: 'The three most saved places of each city win #1, #2 and #3. A place needs at least 20 saves to qualify. If two tie, the one with more saves overall wins.', lasts: 'Counted over the last 30 days and refreshed every day.' },
+      most_5argnyd: { name: 'Trending', means: 'The place people head to the most: the most 5argny! taps in its city.', how: 'Every time someone taps 5argny! to get there, it counts. The three places with the most taps in each city win. Taps from a paid ad do not count, and a place needs at least 20 taps to qualify.', lasts: 'Counted over the last 30 days and refreshed every day.' },
+      pricing: { name: 'Prices listed', means: 'The place shows its prices on 5argny.', how: 'The place has a menu or price list on its page.', lasts: 'As long as the prices stay listed.' },
+      price_match: { name: 'Prices checked by us', means: 'We compared the listed prices with the real ones.', how: 'Our team checked the prices at the place and they matched.', lasts: 'Until the next check.' },
+      visited: { name: 'Visited by our team', means: 'Someone from 5argny has been there.', how: 'Our team visited the place and recorded the visit.', lasts: 'It stays once earned.' },
+    },
+    explain: { most_viewed: 'the most viewed place in {city}, last {days} days', most_saved: 'the most saved place in {city}, last {days} days', most_5argnyd: 'the place people head to most in {city}, last {days} days' },
+  },
   account: {
     title: 'Your 5argny account', signedOut: 'Sign in to list your trips or your place',
     signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', close: 'Close',
-    name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', passwordHint: 'At least 8 characters',
+    name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', confirm: 'Confirm password', passwordHint: 'At least 8 characters',
     acceptTerms: 'I accept the terms: 5argny is a free marketplace and is not a party to any trip; the deal is between me and the organizer.', termsRequired: 'Accept the terms to continue',
     haveAccount: 'I have an account', noAccount: "I'm new here",
     signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again',
@@ -155,7 +168,7 @@ export const en = {
     applyTrips: 'List your trips', applyPlace: 'List your place', applyNote: '5argny reviews every application and agrees the details with you before anything goes live',
     agencyName: 'Agency or guide name', placeName: 'Place name', city: 'City', area: 'Area or address', mapsLink: 'Google Maps link', activity: 'Activity', whatsapp: 'WhatsApp number', notes: 'Anything we should know', agencyNote: 'The phone on your account is used for your lister profile',
     send: 'Send to 5argny', sendUpdate: 'Update my application', sent: 'Sent. We will review it and come back to you', required: 'Fill in the highlighted fields',
-    errors: { open: 'You already have an open application', decided: 'Your application was already decided', phone: 'Check the phone number', phoneTaken: 'That phone is already used by another place. Contact us', failed: 'That did not go through. Try again', switch: "Couldn't switch. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password' },
+    errors: { open: 'You already have an open application', decided: 'Your application was already decided', phone: 'Check the phone number', phoneTaken: 'That phone is already used by another place. Contact us', failed: 'That did not go through. Try again', switch: "Couldn't switch. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password', passwordShort: 'At least 8 characters', mismatch: "Passwords don't match", mobile: 'Egyptian mobile number, 11 digits starting with 01', emailBad: 'Check the email address', network: 'No connection. Try again' },
   },
   report: {
     title: 'Report a problem', whatHappened: 'What happened?',
