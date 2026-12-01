@@ -83,7 +83,7 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
 .seg .pill{background:var(--card);border-radius:8px;box-shadow:0 1px 2px rgba(36,28,22,.12)}
 
 .search{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--ink3)}
-.search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:15px;line-height:1.85;color:var(--ink);outline:none}
+.search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:15px;line-height:normal;height:100%;color:var(--ink);outline:none}
 .search input::placeholder{color:var(--ink3)}
 
 .switch{position:relative;width:44px;height:26px;border-radius:999px;background:var(--fill2);transition:background .25s}
@@ -582,10 +582,11 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .corr-field{display:grid;gap:6px;margin-bottom:12px}
 .corr-field > span{font-size:12.5px;font-weight:700;color:var(--ink2)}
 .corr-field input,.corr-field textarea{font:inherit;font-size:16px;line-height:1.85;padding:4px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);outline:none;resize:vertical;max-width:520px}
+.corr-field input{height:40px;line-height:normal;padding-block:0}
 .corr-field input:focus,.corr-field textarea:focus{box-shadow:0 0 0 2px var(--accent-soft)}
 .corr-field input[aria-invalid]{box-shadow:0 0 0 1.5px var(--warn)}
 .corr-pre{display:flex;align-items:center;max-width:520px;border-radius:10px;background:var(--fill)}
-.corr-pre b{padding-inline-start:12px;font-size:16px;line-height:1.85;color:var(--ink2)}
+.corr-pre b{padding-inline-start:12px;font-size:16px;line-height:normal;color:var(--ink2)}
 .corr-pre input{flex:1;min-width:0;background:none;box-shadow:none;padding-inline-start:6px}
 .corr-pre:focus-within{box-shadow:0 0 0 2px var(--accent-soft)}
 .corr-field .corr-pre input[aria-invalid]{box-shadow:none}
