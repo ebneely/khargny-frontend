@@ -15,8 +15,6 @@ type Mp = { id: string; state: State; name: string; city: string; rejectionReaso
 type Subs = { id: string; state: State; name: string; phone: string; city: string | null; rejectionReason: string | null };
 type Apps = { mp: Mp | null; subs: Subs[] };
 
-const TRIPS_URL = 'https://mp.5argny.com';
-const PLACE_URL = 'https://subs.5argny.com';
 const TONE: Record<State, string> = { pending: 'warn', approved: 'good', rejected: '', suspended: '' };
 
 function useApps(token: string | null | undefined) {
@@ -50,19 +48,35 @@ export function AccountGroup() {
     <div className="row" data-act="account-me"><L n="user" /><span className="grow"><b dir="auto">{me.data!.user.name}</b><br /><span className="t-small" dir="ltr">{me.data!.user.email}</span></span><Btn label={a.signOut} kind="plain" act="account-out" onClick={() => void out()} /></div>
     {apps.isError ? <div className="row" role="alert"><span className="grow t-small">{a.loadFailed}</span><Btn label={a.retry} kind="secondary" onClick={() => void apps.refetch()} /></div> : <>
       <ApplyRow icon="briefcase" title={a.wantTrips} sub={a.wantTripsSub} app={apps.data ? apps.data.mp : undefined} loading={apps.isPending}
-        openLabel={a.openTrips} url={TRIPS_URL} act="apply-mp" onApply={() => openSheet(a.applyTrips, <ApplySheet kind="mp" />)} />
+        openLabel={a.switchTrips} target="mp" act="apply-mp" onApply={() => openSheet(a.applyTrips, <ApplySheet kind="mp" />)} />
       <ApplyRow icon="store" title={a.wantPlace} sub={a.wantPlaceSub} app={subs} loading={apps.isPending}
-        openLabel={a.openPlace} url={PLACE_URL} act="apply-subs" onApply={() => openSheet(a.applyPlace, <ApplySheet kind="subs" />)} />
+        openLabel={a.switchPlace} target="subs" act="apply-subs" onApply={() => openSheet(a.applyPlace, <ApplySheet kind="subs" />)} />
     </>}
   </Group>;
 }
 
-function ApplyRow({ icon, title, sub, app, loading, openLabel, url, act, onApply }: { icon: string; title: string; sub: string; app: { state: State; rejectionReason: string | null } | null | undefined; loading: boolean; openLabel: string; url: string; act: string; onApply: () => void }) {
+// One-time code, 60 seconds: the portal signs this person in on its own host (no cookie is shared between 5argny.com hosts).
+function useSwitch(target: 'mp' | 'subs') {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const go = async () => {
+    setBusy(true); setFailed(false);
+    try { const r = await tripsRequest<{ url: string }>('POST', '/me/handoff', { target }); location.assign(r.url); }
+    catch { setFailed(true); setBusy(false); }
+  };
+  return { busy, failed, go };
+}
+
+function ApplyRow({ icon, title, sub, app, loading, openLabel, target, act, onApply }: { icon: string; title: string; sub: string; app: { state: State; rejectionReason: string | null } | null | undefined; loading: boolean; openLabel: string; target: 'mp' | 'subs'; act: string; onApply: () => void }) {
   const { c } = useK();
   const a = c.account;
+  const sw = useSwitch(target);
   if (loading) return <div className="row sk" aria-busy="true" style={{ marginTop: 6 }}><L n={icon} /><span className="grow">{title}</span></div>;
   if (app?.state === 'approved')
-    return <a className="row press" style={{ marginTop: 6 }} data-act={act} href={url} target="_blank" rel="noopener noreferrer"><L n={icon} /><span className="grow"><b>{openLabel}</b><br /><span className="t-small">{a.state.approved}</span></span><Tag label={a.state.approved} tone="good" /><L n="arrow-right" /></a>;
+    return <>
+      <button className="row press" style={{ marginTop: 6, width: '100%', textAlign: 'start' }} data-act={act} disabled={sw.busy} aria-busy={sw.busy} onClick={() => void sw.go()}><L n={icon} /><span className="grow"><b>{openLabel}</b><br /><span className="t-small">{a.state.approved}</span></span><Tag label={a.state.approved} tone="good" /><L n="arrow-right" /></button>
+      {sw.failed ? <div className="row" role="alert"><span className="grow t-small">{a.errors.switch}</span></div> : null}
+    </>;
   const decided = app && app.state !== 'pending';
   // one open application per kind: pending waits for the team; a rejected place application can be sent again (a decided Travel Manager one cannot)
   const canOpen = !app || (app.state === 'rejected' && act === 'apply-subs');
