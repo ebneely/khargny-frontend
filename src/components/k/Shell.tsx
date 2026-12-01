@@ -27,6 +27,7 @@ import { FootLinks } from './footlinks';
 import { hasLocBar, hasMarketBar, type Frame } from './frame';
 import { MarketBar, TripResults, onMarket, marketUrl } from './market-bar';
 import { usePosition } from './near';
+import { SearchTrending } from './trend-data';
 import { useK, useKS, haptic, reduce, spring, type Tab } from './KProvider';
 import { useAreaCounts, CategoryPicker } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
@@ -48,7 +49,7 @@ function NavItems({ cur }: { cur: Tab }) {
  * a keyboard focus, or a phone tap and a pen press the arrow takes a short 5argny! flight and comes home (as the app's logo
  * does); reduced motion keeps it still.
  */
-function BrandMark({ href, label }: { href: string; label: string }) {
+export function BrandMark({ href, label }: { href: string; label: string }) {
   const go = useRef<HTMLSpanElement>(null);
   const run = useRef<{ stop: () => void } | null>(null);
   const fly = () => {
@@ -311,6 +312,7 @@ function SearchPanel({ q, onCancel, onGo }: { q: string; onCancel: () => void; o
   const body = market ? <TripResults q={q} onGo={onGo} /> : q.trim() ? <Results q={q} onGo={onGo} /> : <>
     <div className="sg-sec"><L n="sparkles" /> {c.search.zero.rightNow}</div>
     <div className="sg-chips">{chips.map(([l, h, i]) => <Link key={l} className="chip press" href={h} data-act="sg-go" onClick={() => onGo(l)}><L n={i} />{l}</Link>)}<button className="chip press" data-act="shuffle-search" onClick={() => { onGo(''); go(`${langPrefix(lang)}/`); setTimeout(() => document.querySelector<HTMLElement>('[data-act="shuffle"]')?.click(), 450); }}><L n="dices" />{c.search.zero.surprise}</button></div>
+    <SearchTrending onGo={() => onGo('')} />
     {recent.length ? <><div className="sg-sec"><L n="history" /> {c.search.zero.recent}</div>{recent.map((r) => <div key={r} className="sg-row"><Link className="grow press" href={`${langPrefix(lang)}/explorer/?q=${encodeURIComponent(r)}`} data-act="sg-go" onClick={() => onGo(r)} style={{ display: 'flex', alignItems: 'center', gap: 10 }}><L n="clock" /><b>{r}</b></Link><button className="icon-btn press" aria-label={c.search.remove} data-act="sg-forget" onClick={(e) => { const row = e.currentTarget.closest('.sg-row') as HTMLElement; localStorage.setItem(RECENT_KEY, JSON.stringify(getL<string>(RECENT_KEY).filter((x) => x !== r))); animate(row, { opacity: [1, 0], transform: ['translateX(0px)', 'translateX(-12px)'] }, spring(0, 0.25)).finished.then(() => setRecent((l) => l.filter((x) => x !== r))); }}><L n="x" /></button></div>)}</> : null}
     {trending.length ? <><div className="sg-sec"><L n="flame" /> {fill(c.search.zero.trendingIn, { place: where })}</div>{trending.map((x, n) => <Link key={x.term} className="sg-row press" href={`${langPrefix(lang)}/explorer/?q=${encodeURIComponent(x.term)}`} data-act="sg-go" onClick={() => onGo(x.term)}><span className="sg-rank">{n + 1}</span><b className="grow" dir="auto">{x.term}</b><em className="sg-n">{fill(x.searches === 1 ? c.search.zero.oneSearch : c.search.zero.searches, { n: x.searches })}</em></Link>)}</> : null}
     {opened.length ? <><div className="sg-sec"><L n="eye" /> {c.search.zero.youOpened}</div><div className="sg-opened">{opened.map((p) => <Link key={p.slug} className="press" href={placeHref(p, lang)} data-act="sg-go" onClick={() => onGo('')}><img decoding="async" src={p.s} alt="" /><b dir="auto">{p.name}</b></Link>)}</div></> : null}

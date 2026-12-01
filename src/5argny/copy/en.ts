@@ -42,8 +42,8 @@ export const en = {
     loveHint: 'Double-tap to love. Double-tap and hold to share',
   },
   trending: {
-    title: 'Trending', in: 'in {place}', hereNow: '{n} here now', market: 'Trending in {market}', marketRail: 'Marketplace', seeAllExperiences: 'See all experiences',
-    windows: { live: 'Live now', '24h': 'Last 24 h', '7d': 'Last 7 days', '30d': 'Last 30 days' },
+    title: 'Trending', in: 'in {place}', hereNow: '{n} here now', liveTaps: '{n} 5argny!', liveViews: '{n} views in 10 min', quiet: 'Quiet right now, showing the last 24 hours', market: 'Trending in {market}', marketRail: 'Marketplace', seeAllExperiences: 'See all experiences',
+    windows: { live: 'Last 10 min', '24h': 'Last 24 h', '7d': 'Last 7 days', '30d': 'Last 30 days' },
   },
   stats: {
     views30: 'views in the last 30 days', loves: 'people who love it', saves30: 'saves in the last 30 days', shares30: 'shares in the last 30 days',
@@ -158,7 +158,7 @@ export const en = {
     title: 'Your 5argny account', signedOut: 'Sign in or create an account',
     signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', close: 'Close',
     name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', confirm: 'Confirm password', passwordHint: 'At least 8 characters',
-    acceptTerms: 'I accept the terms and conditions', termsRequired: 'Accept the terms to continue',
+    acceptTerms: 'I accept the terms and conditions', termsWord: 'terms and conditions', termsRequired: 'Accept the terms to continue',
     haveAccount: 'I have an account', noAccount: "I'm new here",
     signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again', required: 'Fill in the highlighted fields',
     tripManager: 'Trip Manager', tripManagerSub: 'Manage your trips', placeManager: 'Place Manager', placeManagerSub: 'Manage your place',
@@ -167,7 +167,7 @@ export const en = {
       row: 'Want to monetize with 5argny?', rowSub: 'Ask us to open it for you', sentChip: 'Request sent', declinedChip: 'Not approved', again: 'You can ask again on {date}', reason: 'Reason: {reason}',
       title: 'Monetize with 5argny', intro: 'Tell us you want to earn with 5argny. We review every request, and if it is approved the Trip Manager or the Place Manager opens for you.',
       termsSummary: '5argny is a marketplace and is not a party to any deal between you and your customers. We may review, pause or remove a listing.', termsLink: 'Read the terms and conditions',
-      accept: 'I accept the terms and conditions', send: 'Send request', sent: 'Request sent. We will come back to you',
+      accept: 'I accept the terms and conditions', termsWord: 'terms and conditions', send: 'Send request', sent: 'Request sent. We will come back to you',
     },
     errors: { phone: 'Check the phone number', failed: 'That did not go through. Try again', switch: "Couldn't open it. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password', pending: 'Your request is already with us', tooSoon: 'You can ask again later', open: 'You already have an open application', decided: 'Your application was already decided', phoneTaken: 'That phone is already used by another place. Contact us', passwordShort: 'At least 8 characters', mismatch: "Passwords don't match", mobile: 'Egyptian mobile number, 11 digits starting with 01', emailBad: 'Check the email address', network: 'No connection. Try again' },
   },

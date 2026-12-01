@@ -13,6 +13,14 @@ import { Btn, Group, Tag } from './bits';
 import { L } from './icons';
 import { useK } from './KProvider';
 
+/** The words of the terms inside a checkbox label are a link to /terms/ (a new tab keeps what is typed); tapping it never toggles the box (row 221). */
+function TermsText({ text, word }: { text: string; word: string }) {
+  const { lang } = useK();
+  const i = text.indexOf(word);
+  if (i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)}<a className="terms-link" href={`${lang === 'ar' ? '/ar' : ''}/terms/`} target="_blank" rel="noopener noreferrer" data-act="terms-link" onClick={(e) => e.stopPropagation()}>{word}</a>{text.slice(i + word.length)}</>;
+}
+
 type State = 'pending' | 'approved' | 'declined';
 type Options = { canListTrips: boolean; canListPlace: boolean; monetize: { state: State; reason: string | null; resendAt: string | null } | null };
 
@@ -151,7 +159,7 @@ export function MonetizeRow() {
 }
 
 function MonetizeSheet() {
-  const { c, lang, closeTop, toast } = useK();
+  const { c, closeTop, toast } = useK();
   const m = c.account.monetize, x = c.account.errors, queries = useQueryClient();
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -170,8 +178,7 @@ function MonetizeSheet() {
   return <form className="corr" onSubmit={(e) => void send(e)} style={{ padding: '4px 16px 16px' }} data-form="monetize">
     <p className="t-small" style={{ margin: '0 0 12px' }}>{m.intro}</p>
     <p className="t-small" style={{ margin: '0 0 8px' }}>{m.termsSummary}</p>
-    <p className="t-small" style={{ margin: '0 0 12px' }}><a href={`${lang === 'ar' ? '/ar' : ''}/terms/`} target="_blank" rel="noopener noreferrer">{m.termsLink}</a></p>
-    <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} style={{ marginTop: 4 }} data-act="monetize-accept" /><span className="t-small grow">{m.accept}</span></label>
+    <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} style={{ marginTop: 4 }} data-act="monetize-accept" /><span className="t-small grow"><TermsText text={m.accept} word={m.termsWord} /></span></label>
     {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
     <button type="submit" className="btn primary wide press" disabled={!ok || busy} aria-busy={busy} data-act="monetize-send">{m.send}</button>
   </form>;
@@ -241,7 +248,7 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
     {up ? <Field label={a.phone} value={f.phone} onChange={(v) => setF((s) => ({ ...s, phone: phoneDigits(v) }))} name="phone" bad={bad.includes('phone')} type="tel" prefix="+20" autoComplete="tel-national" /> : null}
     <Field label={a.password} value={f.password} onChange={set('password')} name="password" bad={bad.includes('password')} type="password" ltr autoComplete={up ? 'new-password' : 'current-password'} hint={up ? a.passwordHint : undefined} />
     {up ? <Field label={a.confirm} value={f.confirm} onChange={set('confirm')} name="confirm-password" bad={bad.includes('confirm')} type="password" ltr autoComplete="new-password" /> : null}
-    {up ? <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} style={{ marginTop: 4 }} /><span className="t-small grow">{a.acceptTerms}</span></label> : null}
+    {up ? <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} style={{ marginTop: 4 }} /><span className="t-small grow"><TermsText text={a.acceptTerms} word={a.termsWord} /></span></label> : null}
     {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
     <div className="row" style={{ gap: 8 }}>
       <button type="submit" className="btn primary press" disabled={busy} aria-busy={busy} data-act="auth-submit">{up ? a.signUp : a.signIn}</button>

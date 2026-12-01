@@ -1845,3 +1845,29 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 .plate:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tile.skel .sk-img{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
 @media (prefers-reduced-transparency: reduce){ .plate{background:rgba(20,16,13,.88);-webkit-backdrop-filter:none;backdrop-filter:none} .tile-chip,.tile .tm-count{background:rgba(20,16,13,.82);-webkit-backdrop-filter:none;backdrop-filter:none} }
+
+/* rows 217-218: the Trending block of the search zero state (phones; desktop keeps the card), no layout jump while it loads */
+.sg-trend{animation:sgFade .18s ease-out}
+.sg-trend img{width:36px;height:36px;border-radius:9px;object-fit:cover;flex:none}
+.sg-trend .trend-stat{margin-top:1px}
+.sg-trend-skel{background:var(--fill);border-radius:10px;margin-block:2px;pointer-events:none}
+.sg-quiet{padding:2px 8px 6px}
+.trend-quiet{margin:-2px 0 2px}
+.trend-stat .live{width:6px;height:6px;box-shadow:none;margin-inline-end:4px;align-self:flex-start;margin-top:5px;flex:none}
+@keyframes sgFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){ .sg-trend{animation:none} }
+/* row 219: the map page fades in and scales from .98 over 220 ms; leaving is the reverse (class set by map-page.tsx). The page keeps var(--fill) under the canvas, so no white flash */
+.map-page{animation:mapIn .22s cubic-bezier(.2,.9,.3,1)}
+.map-page.map-leaving{animation:mapOut .22s cubic-bezier(.4,0,1,1) forwards}
+@keyframes mapIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+@keyframes mapOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes mapFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes mapFadeOut{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion: reduce){ .map-page{animation:mapFadeIn .12s linear} .map-page.map-leaving{animation:mapFadeOut .12s linear forwards} }
+/* row 220: the logo on the Map page (the top bar is hidden here): a glass chip left of the search on phones, the sidebar's top corner on desktop; the full-screen map hides it with everything else */
+.map-brand{position:fixed;z-index:11;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline-start:12px;width:44px;height:44px;display:grid;place-items:center;border-radius:16px;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--sh1)}
+.map-brand .brand-mark{padding:0;margin:0;max-width:none}
+@media (max-width:1023px){ .map-page .map-sheet-q{inset-inline-start:64px} }
+@media (min-width:1024px){ .map-brand{top:18px;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 24px);width:auto;height:auto;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none} }
+body:has(.map-sheet.immersive) .map-brand{display:none}
+.terms-link{color:var(--accent);font-weight:600;text-decoration:none}

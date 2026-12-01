@@ -21,6 +21,7 @@ import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from '
 import { placeHref, photoMedium, toK, type KPlace } from './data';
 import { Post, PostSkel, Tile, Go5, StatePill, Meta, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
 import { Shell, usePlaceName, useLocKeys } from './Shell';
+import { useTrendList } from './trend-data';
 import { useK, useKS, haptic, reduce, spring } from './KProvider';
 import { ColCard, useGroupViews } from './collections';
 import { MarketCard } from './market';
@@ -395,25 +396,21 @@ export function TrendCard({ list }: { list: KPlace[] }) {
   const [win, setWin] = useState<Win>('24h');
   // ranked for the chosen window in the chosen place: the trending route for 24 h and 7 days (Live reads the last 24 h),
   // the cards' 30-day views for 30 days; the Egypt-wide list only while those load
-  const { city, areaKey } = useLocKeys();
-  const { data: cities = [] } = useCities();
-  const { data: categories = [] } = useCategories();
-  const api = win === '30d' ? null : win === '7d' ? '7d' : '24h';
-  const { data: ranked } = useQuery({
-    queryKey: ['places', 'trending', api ?? '', city?.slug ?? '', areaKey ?? ''], enabled: !!api, staleTime: 60_000,
-    queryFn: () => apiRequest<{ places: unknown[] }>('GET', '/v1/places/trending', { params: { window: api, limit: 5, ...(city ? { city: city.slug } : {}), ...(areaKey ? { area: areaKey } : {}) } }).then((r) => r.places).catch(() => null),
-  });
+  const api = win === '30d' ? null : win === 'live' ? '10m' : win;
+  const { places: ranked, live, quiet } = useTrendList(api, 5);
   const here = list.filter((p) => (!loc.city || p.citySlug === loc.city) && (!loc.area || p.area === loc.area));
   const base = here.length >= 3 ? here : list;
-  const shown = (api && ranked?.length ? ranked.map((r) => toK(r as never, { cities, categories }, lang)) : win === '30d' ? [...base].sort((a, b) => (b.d30?.views ?? 0) - (a.d30?.views ?? 0)) : base).filter((p) => p.photos.length);
+  const shown = (api && ranked?.length ? ranked : win === '30d' ? [...base].sort((a, b) => (b.d30?.views ?? 0) - (a.d30?.views ?? 0)) : base).filter((p) => p.photos.length);
   const [menu, setMenu] = useState(false);
   const rows = useRef<HTMLDivElement>(null);
   useEffect(() => { rows.current?.querySelectorAll('.trend-row').forEach((r, n) => animate(r, { opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0)'] }, { ...spring(0, 0.35), delay: 0.03 * n })); }, [win]);
   if (!shown.length) return null;
+  const rowWin: Win = quiet ? '24h' : win;
   return <section className="card rail-card trend-card"><div className="trend-head"><h2 className="t-head"><L n="flame" /> {c.trending.title} <span className="t-small">{fill(c.trending.in, { place: where })}</span></h2>
     <span className="trend-pick"><button className="trend-win press" data-act="trend-win" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu((x) => !x)}>{win === 'live' ? <i className="live" /> : <L n="clock" />}{c.trending.windows[win]}<L n="chevron-down" /></button>
       {menu ? <TrendMenu win={win} onPick={(w) => { haptic(); setWin(w); setMenu(false); }} /> : null}</span></div>
-    <div ref={rows} style={{ display: 'contents' }}>{shown.slice(0, 5).map((p, i) => <TrendRow key={p.id} p={p} i={i} win={win} href={placeHref(p, lang)} />)}</div></section>;
+    {win === 'live' && quiet ? <p className="t-small trend-quiet">{c.trending.quiet}</p> : null}
+    <div ref={rows} style={{ display: 'contents' }}>{shown.slice(0, 5).map((p, i) => <TrendRow key={p.id} p={p} i={i} win={rowWin} live={live.get(p.id)} href={placeHref(p, lang)} />)}</div></section>;
 }
 function TrendMenu({ win, onPick }: { win: Win; onPick: (w: Win) => void }) {
   const { c } = useK();
@@ -422,13 +419,13 @@ function TrendMenu({ win, onPick }: { win: Win; onPick: (w: Win) => void }) {
   return <div className="trend-menu" role="menu" ref={ref}>{WINDOWS.map((v) => <button key={v} className="option press" role="menuitemradio" aria-checked={v === win} data-act="trend-set" onClick={() => onPick(v)}>{v === 'live' ? <i className="live" /> : <L n="clock" />}<span className="grow">{c.trending.windows[v]}</span><Ic n="check" cls="check" /></button>)}</div>;
 }
 // views in the window and growth against the window before it (viewsPrev) come from the stats route; hidden until it answers
-function TrendRow({ p, i, win, href }: { p: KPlace; i: number; win: Win; href: string }) {
+function TrendRow({ p, i, win, live, href }: { p: KPlace; i: number; win: Win; live?: { taps: number; views: number }; href: string }) {
   const { c } = useK();
   const s = usePlaceStats(p.id);
-  const w = win === 'live' ? s?.live : win === '24h' ? s?.d1 : win === '7d' ? s?.d7 : s?.d30;
+  const w = win === 'live' ? undefined : win === '24h' ? s?.d1 : win === '7d' ? s?.d7 : s?.d30;
   const n = w?.views, g = w?.viewsPrev ? w.views / w.viewsPrev - 1 : 0; // nothing before: no growth figure (proto)
   return <div className="trend-row" data-item><span className="trend-n">{i + 1}</span><Link className="trend-main press" href={href}><img decoding="async" src={p.photos[0]?.s} alt="" /><span className="grow"><b dir="auto">{p.name}</b>
-    <span className="trend-stat">{n == null ? null : win === 'live' ? <span className="live-pill"><i className="live" />{fill(c.trending.hereNow, { n })}</span> : <><span><Ic n="eye" />{k(n)}</span>
+    <span className="trend-stat">{win === 'live' ? (live ? <span><i className="live" />{fill(c.trending.liveTaps, { n: live.taps })} · {fill(c.trending.liveViews, { n: live.views })}</span> : null) : n == null ? null : <><span><Ic n="eye" />{k(n)}</span>
       {g > 0.02 ? <span className="up"><L n="trending-up" />{Math.round(g * 100)}%</span> : g < -0.02 ? <span className="down"><L n="trending-down" />{Math.round(-g * 100)}%</span> : null}</>}</span></span></Link><Go5 p={p} small /></div>;
 }
 
