@@ -1,6 +1,6 @@
 'use client';
-// Account (rows 105 to 107, 157): one 5argny sign-in, and the two applications (list your trips / list your place).
-// The entry lives only here: Marketplace and Explore stay clean for guests (owner, 2026-11-30). Approval is the team's, from the dashboard.
+// Account (rows 105 to 107, 157, 179, 185): one 5argny sign-in. Trip Manager / Place Manager show only when the team approved a monetize request
+// (Help > "Want to monetize with 5argny?"). No listing wording anywhere else: Marketplace and Explore stay clean for guests.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
@@ -11,24 +11,22 @@ import { Btn, Group, Tag } from './bits';
 import { L } from './icons';
 import { useK } from './KProvider';
 
-type State = 'pending' | 'approved' | 'rejected' | 'suspended';
-type Mp = { id: string; state: State; name: string; city: string; rejectionReason: string | null };
-type Subs = { id: string; state: State; name: string; phone: string; city: string | null; rejectionReason: string | null };
-type Apps = { mp: Mp | null; subs: Subs[] };
+type State = 'pending' | 'approved' | 'declined';
+type Options = { canListTrips: boolean; canListPlace: boolean; monetize: { state: State; reason: string | null; resendAt: string | null } | null };
 
-const TONE: Record<State, string> = { pending: 'warn', approved: 'good', rejected: '', suspended: '' };
-
-function useApps(token: string | null | undefined) {
-  return useQuery({ queryKey: ['account', 'apps', token], enabled: Boolean(token), retry: false, queryFn: () => tripsRequest<Apps>('GET', '/me/applications') });
+/** What the team enabled for this account (row 179/185): the server decides, the page never guesses. */
+export function useOptions(token: string | null | undefined) {
+  return useQuery({ queryKey: ['account', 'options', token], enabled: Boolean(token), retry: false, queryFn: () => tripsRequest<Options>('GET', '/me/options') });
 }
 
 export function AccountGroup() {
   const { c, openSheet } = useK();
   const a = c.account;
   const me = useMe();
-  const apps = useApps(me.token);
+  const options = useOptions(me.token);
   const queries = useQueryClient();
   const signed = Boolean(me.token && me.data);
+  // Sign-out clears the token only: saved places, recent searches, location and the device id stay for the next account (row 180).
   const out = async () => { await signOut(); await queries.invalidateQueries({ queryKey: ['account'] }); };
 
   if (me.token === undefined || (me.token && me.isPending))
@@ -44,19 +42,16 @@ export function AccountGroup() {
       </div>
     </Group>;
 
-  const subs = apps.data?.subs.find((x) => x.state !== 'rejected') ?? apps.data?.subs[0];
   return <Group title={a.title}>
     <div className="row" data-act="account-me"><L n="user" /><span className="grow"><b dir="auto">{me.data!.user.name}</b><br /><span className="t-small" dir="ltr">{me.data!.user.email}</span></span><Btn label={a.signOut} kind="plain" act="account-out" onClick={() => void out()} /></div>
-    {apps.isError ? <div className="row" role="alert"><span className="grow t-small">{a.loadFailed}</span><Btn label={a.retry} kind="secondary" onClick={() => void apps.refetch()} /></div> : <>
-      <ApplyRow icon="briefcase" title={a.wantTrips} sub={a.wantTripsSub} app={apps.data ? apps.data.mp : undefined} loading={apps.isPending}
-        openLabel={a.switchTrips} target="mp" act="apply-mp" onApply={() => openSheet(a.applyTrips, <ApplySheet kind="mp" />)} />
-      <ApplyRow icon="store" title={a.wantPlace} sub={a.wantPlaceSub} app={subs} loading={apps.isPending}
-        openLabel={a.switchPlace} target="subs" act="apply-subs" onApply={() => openSheet(a.applyPlace, <ApplySheet kind="subs" />)} />
+    {options.isError ? <div className="row" role="alert"><span className="grow t-small">{a.loadFailed}</span><Btn label={a.retry} kind="secondary" onClick={() => void options.refetch()} /></div> : <>
+      {options.data?.canListTrips ? <ManagerRow icon="briefcase" title={a.tripManager} sub={a.tripManagerSub} target="mp" act="open-mp" /> : null}
+      {options.data?.canListPlace ? <ManagerRow icon="store" title={a.placeManager} sub={a.placeManagerSub} target="subs" act="open-subs" /> : null}
     </>}
   </Group>;
 }
 
-// One-time code, 60 seconds: the portal signs this person in on its own host (no cookie is shared between 5argny.com hosts).
+// One-time code, 60 seconds: the manager opens already signed in, on its own host (no cookie is shared between 5argny.com hosts).
 function useSwitch(target: 'mp' | 'subs') {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -68,26 +63,63 @@ function useSwitch(target: 'mp' | 'subs') {
   return { busy, failed, go };
 }
 
-function ApplyRow({ icon, title, sub, app, loading, openLabel, target, act, onApply }: { icon: string; title: string; sub: string; app: { state: State; rejectionReason: string | null } | null | undefined; loading: boolean; openLabel: string; target: 'mp' | 'subs'; act: string; onApply: () => void }) {
+function ManagerRow({ icon, title, sub, target, act }: { icon: string; title: string; sub: string; target: 'mp' | 'subs'; act: string }) {
   const { c } = useK();
-  const a = c.account;
   const sw = useSwitch(target);
-  if (loading) return <div className="row sk" aria-busy="true" style={{ marginTop: 6 }}><L n={icon} /><span className="grow">{title}</span></div>;
-  if (app?.state === 'approved')
-    return <>
-      <button className="row press" style={{ marginTop: 6, width: '100%', textAlign: 'start' }} data-act={act} disabled={sw.busy} aria-busy={sw.busy} onClick={() => void sw.go()}><L n={icon} /><span className="grow"><b>{openLabel}</b><br /><span className="t-small">{a.state.approved}</span></span><Tag label={a.state.approved} tone="good" /><L n="arrow-right" /></button>
-      {sw.failed ? <div className="row" role="alert"><span className="grow t-small">{a.errors.switch}</span></div> : null}
-    </>;
-  const decided = app && app.state !== 'pending';
-  // one open application per kind: pending waits for the team; a rejected place application can be sent again (a decided Travel Manager one cannot)
-  const canOpen = !app || (app.state === 'rejected' && act === 'apply-subs');
-  const body = <>
-    <L n={icon} /><span className="grow"><b>{title}</b><br /><span className="t-small">{app ? (decided && app.rejectionReason ? fill(a.reason, { reason: app.rejectionReason }) : sub) : sub}</span>{app ? <><br /><Tag label={a.state[app.state]} tone={TONE[app.state]} /></> : null}</span>
-   {canOpen ? <L n="chevron-right" /> : null}
+  return <>
+    <button className="row press" style={{ marginTop: 6, width: '100%', textAlign: 'start' }} data-act={act} disabled={sw.busy} aria-busy={sw.busy} onClick={() => void sw.go()}><L n={icon} /><span className="grow"><b>{title}</b><br /><span className="t-small">{sub}</span></span><L n="arrow-right" /></button>
+    {sw.failed ? <div className="row" role="alert"><span className="grow t-small">{c.account.errors.switch}</span></div> : null}
   </>;
-  return canOpen
-    ? <button className="row press" style={{ marginTop: 6, width: '100%', textAlign: 'start' }} data-act={act} onClick={onApply}>{body}</button>
-    : <div className="row" style={{ marginTop: 6 }} data-act={act}>{body}</div>;
+}
+
+/** Help > "Want to monetize with 5argny?" (row 184): only for a signed-in account whose two options are still off. */
+export function MonetizeRow() {
+  const { c, lang, openSheet } = useK();
+  const m = c.account.monetize;
+  const me = useMe();
+  const options = useOptions(me.token);
+  const o = options.data;
+  const [now] = useState(() => Date.now());
+  if (!me.token || !me.data || !o || o.canListTrips || o.canListPlace) return null;
+  const req = o.monetize;
+  const resendAt = req?.state === 'declined' && req.resendAt ? new Date(req.resendAt) : null;
+  const waiting = resendAt !== null && resendAt.getTime() > now;
+  const body = <>
+    <L n="banknote" /><span className="grow"><b>{m.row}</b><br />
+      <span className="t-small">{req?.state === 'declined' ? (req.reason ? fill(m.reason, { reason: req.reason }) : m.rowSub) : m.rowSub}</span>
+      {waiting ? <><br /><span className="t-small">{fill(m.again, { date: resendAt.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' }) })}</span></> : null}</span>
+    {req?.state === 'pending' ? <Tag label={m.sentChip} tone="warn" /> : req?.state === 'declined' ? <Tag label={m.declinedChip} /> : <L n="chevron-right" />}
+  </>;
+  return req?.state === 'pending' || waiting
+    ? <div className="row" data-act="monetize-row">{body}</div>
+    : <button className="row press" style={{ width: '100%', textAlign: 'start' }} data-act="monetize-row" onClick={() => openSheet(m.title, <MonetizeSheet />)}>{body}</button>;
+}
+
+function MonetizeSheet() {
+  const { c, lang, closeTop, toast } = useK();
+  const m = c.account.monetize, x = c.account.errors, queries = useQueryClient();
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ok || busy) return;
+    setBusy(true); setError('');
+    try {
+      await tripsRequest('POST', '/me/monetize-request', { acceptTerms: true });
+      await queries.invalidateQueries({ queryKey: ['account'] });
+      toast(m.sent);
+      closeTop();
+    } catch (err) { setError(err instanceof ApiError && err.code === 'REQUEST_PENDING' ? x.pending : err instanceof ApiError && err.code === 'REQUEST_TOO_SOON' ? x.tooSoon : x.failed); } finally { setBusy(false); }
+  };
+  return <form className="corr" onSubmit={(e) => void send(e)} style={{ padding: '4px 16px 16px' }} data-form="monetize">
+    <p className="t-small" style={{ margin: '0 0 12px' }}>{m.intro}</p>
+    <p className="t-small" style={{ margin: '0 0 8px' }}>{m.termsSummary}</p>
+    <p className="t-small" style={{ margin: '0 0 12px' }}><a href={`${lang === 'ar' ? '/ar' : ''}/terms/`} target="_blank" rel="noopener noreferrer">{m.termsLink}</a></p>
+    <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} style={{ marginTop: 4 }} data-act="monetize-accept" /><span className="t-small grow">{m.accept}</span></label>
+    {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
+    <button type="submit" className="btn primary wide press" disabled={!ok || busy} aria-busy={busy} data-act="monetize-send">{m.send}</button>
+  </form>;
 }
 
 function useErr() {
@@ -141,6 +173,8 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
     setBusy(true);
     try {
       if (up) await signUp({ name: f.name.trim(), email: f.email.trim(), phone: egyptPhone(f.phone)!, password: f.password }); else await signIn(f.email, f.password);
+      // this device now belongs to the account that just signed in (row 178); its saved places and progress stay put
+      await tripsRequest('POST', '/me/device').catch(() => undefined);
       await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
       await queries.invalidateQueries({ queryKey: ['account'] });
       closeTop();
@@ -158,49 +192,5 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
       <button type="submit" className="btn primary press" disabled={busy} aria-busy={busy} data-act="auth-submit">{up ? a.signUp : a.signIn}</button>
       <Btn label={up ? a.haveAccount : a.noAccount} kind="plain" onClick={() => { setMode(up ? 'in' : 'up'); setError(''); }} />
     </div>
-  </form>;
-}
-
-function ApplySheet({ kind }: { kind: 'mp' | 'subs' }) {
-  const { c, closeTop, toast } = useK();
-  const a = c.account, err = useErr(), queries = useQueryClient(), me = useMe();
-  const [f, setF] = useState({ name: '', phone: '', whatsapp: '', city: '', address: '', mapsLink: '', activity: '', notes: '' });
-  const [bad, setBad] = useState<string[]>([]);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
-  const need = kind === 'mp' ? ['name', 'city'] : ['name', 'phone'];
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    const missing = need.filter((k) => !f[k as keyof typeof f].trim());
-    setBad(missing);
-    if (missing.length) return setError(a.required);
-    setError(''); setBusy(true);
-    const t = (v: string) => (v.trim() ? { v: v.trim() } : null);
-    try {
-      await tripsRequest('POST', '/me/applications', kind === 'mp'
-        ? { kind, listerKind: 'agency', acceptTerms: true, name: f.name.trim(), city: f.city.trim() }
-        : { kind, name: f.name.trim(), phone: f.phone.trim(), ...(t(f.whatsapp) && { whatsapp: f.whatsapp.trim() }), ...(t(f.city) && { city: f.city.trim() }), ...(t(f.address) && { address: f.address.trim() }), ...(t(f.mapsLink) && { googleMapsUrl: f.mapsLink.trim() }), ...(t(f.activity) && { category: f.activity.trim() }), ...(t(f.notes) && { notes: f.notes.trim() }) });
-      await queries.invalidateQueries({ queryKey: ['account'] });
-      toast(a.sent);
-      closeTop();
-    } catch (x) { setError(err(x)); } finally { setBusy(false); }
-  };
-  const B = (k: string) => bad.includes(k);
-  return <form className="corr" onSubmit={(e) => void send(e)} style={{ padding: '4px 16px 16px' }} data-form={`apply-${kind}`}>
-    <p className="t-small" style={{ margin: '0 0 12px' }}>{a.applyNote}</p>
-    <Field label={kind === 'mp' ? a.agencyName : a.placeName} value={f.name} onChange={set('name')} bad={B('name')} />
-    {kind === 'subs' ? <Field label={a.phone} value={f.phone} onChange={set('phone')} bad={B('phone')} type="tel" ltr /> : <p className="t-small" style={{ margin: '0 0 12px' }}>{a.agencyNote}{me.data ? ` (${me.data.user.phone})` : ''}</p>}
-    {kind === 'subs' ? <Field label={a.whatsapp} value={f.whatsapp} onChange={set('whatsapp')} type="tel" ltr /> : null}
-    <Field label={a.city} value={f.city} onChange={set('city')} bad={B('city')} />
-    {kind === 'subs' ? <>
-      <Field label={a.area} value={f.address} onChange={set('address')} />
-      <Field label={a.mapsLink} value={f.mapsLink} onChange={set('mapsLink')} type="url" ltr />
-      <Field label={a.activity} value={f.activity} onChange={set('activity')} />
-      <Field label={a.notes} value={f.notes} onChange={set('notes')} rows={3} />
-    </> : null}
-    {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
-    <button type="submit" className="btn primary wide press" disabled={busy} aria-busy={busy} data-act="apply-send">{a.send}</button>
   </form>;
 }
