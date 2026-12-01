@@ -222,7 +222,7 @@ export const en = {
       approximate: 'Location is approximate, so distances are hidden',
       outside: "You're outside Egypt, so nothing is near you yet", empty: 'Nothing listed near you yet', emptyBody: 'We add places every week. See all of Egypt for now.', seeEgypt: 'See all of Egypt',
     },
-    feed: { empty: 'No places in {place} yet', emptyBody: 'We add places every week. Try another area, or all of Egypt.', allEgypt: 'See all of Egypt' },
+    feed: { end: 'You are all caught up', empty: 'No places in {place} yet', emptyBody: 'We add places every week. Try another area, or all of Egypt.', allEgypt: 'See all of Egypt' },
     explore: { clear: 'Clear filters', everything: 'See everything' },
     market: { action: 'Find places instead' },
     search: { action: 'Browse every place' },

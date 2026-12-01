@@ -3,7 +3,7 @@
 // Home from proto/app.js Home(): Stories, TakeMe, Near you, Earned, Collections by 5argny, 5argny Social, and the right rail.
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { blend, pickNear, kmText, type BlendPlace } from '@5argny/core/rules';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
@@ -123,12 +123,46 @@ function useFeed(surface: 'stories' | 'social', limit: number, fallback: KPlace[
   }, [data, cities, categories, lang, fallback]);
 }
 
+/** Row 223: Social is endless, 10 a page; the server's cursor keeps the order (distance ranking, no repeats) across pages. */
+const SOCIAL_PAGE = 10;
+type SocialPage = { items: { place: unknown; mark?: FeedMark }[]; nextCursor?: string | null };
+function useSocial(fallback: KPlace[]) {
+  const { lang } = useK();
+  const { city, areaKey } = useLocKeys();
+  const { data: cities = [] } = useCities();
+  const { data: categories = [] } = useCategories();
+  const near = nearParam(usePosition());
+  const q = useInfiniteQuery({
+    queryKey: ['feed', 'social-pages', city?.id ?? '', areaKey ?? '', near ?? ''], staleTime: 60_000, retry: false,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => apiRequest<SocialPage>('GET', '/v1/feed', { params: { surface: 'social', limit: SOCIAL_PAGE, cityId: city?.id, region: areaKey, near, cursor: pageParam } }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const out = useMemo(() => {
+    // append only, deduped by id: loaded posts never move
+    const seen = new Set<string>();
+    const rows = (q.data?.pages ?? []).flatMap((pg) => pg.items ?? []).map((it) => ({ p: toK(it.place as never, { cities, categories }, lang), mark: it.mark ?? null }))
+      .filter((x) => x.p.photos.length && !seen.has(x.p.id) && (seen.add(x.p.id), true));
+    if (!rows.length) return { list: fallback, marks: {} as Record<string, FeedMark>, paged: false };
+    return { list: rows.map((x) => x.p), marks: Object.fromEntries(rows.map((x) => [x.p.id, x.mark])), paged: true };
+  }, [q.data, cities, categories, lang, fallback]);
+  const { list, paged } = out;
+  // the next page's first photos load before it is shown
+  const warmed = useRef(0);
+  useEffect(() => {
+    if (!paged) return;
+    for (const p of list.slice(warmed.current)) { const u = p.photos[0] && photoMedium(p.photos[0]); if (u) new Image().src = u; }
+    warmed.current = list.length;
+  }, [list, paged]);
+  return { ...out, more: paged && !!q.hasNextPage, busy: q.isFetchingNextPage, fetchMore: () => { if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage(); } };
+}
+
 export function HomeView({ data }: { data: HomeData }) {
   const { c, lang } = useK();
   const here = useHere(data);
   const pool = here.pool;
   const blended = useBlend(pool, here.city, here.areaKey);
-  const stories = useFeed('stories', 8, blended.stories), social = useFeed('social', 14, blended.social);
+  const stories = useFeed('stories', 8, blended.stories), social = useSocial(blended.social);
   return (
     <Shell cur="home" right={<><TrendCard list={data.trending} /><MarketCard /></>}>
       <Stories {...stories} />
@@ -143,7 +177,7 @@ export function HomeView({ data }: { data: HomeData }) {
 }
 
 // the feed after a city is picked: its skeleton, what failed, or a city with nothing yet and a way back to all of Egypt
-function Social({ list, marks }: { list: KPlace[]; marks: Record<string, FeedMark> }) {
+function Social({ list, marks, paged, more, busy, fetchMore }: { list: KPlace[]; marks: Record<string, FeedMark>; paged: boolean; more: boolean; busy: boolean; fetchMore: () => void }) {
   const { c, setLoc } = useK();
   const where = usePlaceName();
   const st = usePoolState();
@@ -151,7 +185,23 @@ function Social({ list, marks }: { list: KPlace[]; marks: Record<string, FeedMar
   if (st.loading) return <><PostSkel /><PostSkel /></>;
   if (st.error) return <Failed error={st.error} retry={st.retry} busy={st.busy} />;
   if (st.empty) return <StateBlock icon="map-pin-off" title={fill(c.states.feed.empty, { place: where })} body={c.states.feed.emptyBody} action={<Btn label={c.states.feed.allEgypt} kind="primary" act="all-egypt" onClick={() => setLoc({ city: null, area: null })} />} />;
-  return <div className={reveal}>{list.map((p, i) => <Post key={p.id} p={p} surface="social" position={i + 1} mark={marks[p.id]} />)}</div>;
+  // the sentinel sits 5 posts before the end, 1500px early: the next page lands before the person gets there
+  const at = Math.max(0, list.length - 5);
+  return <div className={reveal}>
+    {list.map((p, i) => <Fragment key={p.id}>{i === at && more ? <FeedSentinel key={list.length} onNear={fetchMore} /> : null}<Post p={p} surface="social" position={i + 1} mark={marks[p.id]} /></Fragment>)}
+    {busy ? <PostSkel /> : paged && !more && list.length > 0 ? <p className="t-body page-pad" style={{ textAlign: 'center', opacity: 0.6, margin: '24px 0 40px' }}>{c.states.feed.end}</p> : null}
+  </div>;
+}
+
+function FeedSentinel({ onNear }: { onNear: () => void }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = el.current; if (!node || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([en]) => { if (en?.isIntersecting) onNear(); }, { rootMargin: '1500px 0px' });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [onNear]);
+  return <div ref={el} aria-hidden="true" style={{ height: 1 }} />;
 }
 
 function Stories({ list, marks }: { list: KPlace[]; marks: Record<string, FeedMark> }) {
