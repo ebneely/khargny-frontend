@@ -34,7 +34,11 @@ export function Gestures() {
       fx().append(h);
       const liked = btn.classList.contains('on');
       const land = () => { h.remove(); const icon = btn.querySelector('svg'); if (liked) { if (icon) animate(icon, { transform: ['scale(1)', 'scale(1.35)', 'scale(1)'] }, spring(0.35, 0.4)); } else btn.click(); };
-      if (reduce()) { setTimeout(land, 150); return; }
+      if (reduce()) { // a jump to the love row instead of a glide (row 167), then the heart lands
+        const r = btn.getBoundingClientRect(), top = document.querySelector('.chrome-top')?.getBoundingClientRect().bottom ?? 0;
+        if (r.top < top || r.bottom > innerHeight - 90) btn.scrollIntoView({ behavior: 'auto', block: 'center' });
+        setTimeout(land, 150); return;
+      }
       const r0 = btn.getBoundingClientRect(), topEdge = document.querySelector('.chrome-top')?.getBoundingClientRect().bottom ?? 0;
       const off = r0.top < topEdge || r0.bottom > innerHeight - 90; if (off) btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const icon = btn.querySelector('svg')!;
