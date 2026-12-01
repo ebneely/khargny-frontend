@@ -280,7 +280,9 @@ function usePlateRoute(p: KPlace) {
   const pos = usePosition();
   const km = approx ? null : p.distanceKm;
   const { road } = useRoadState(km == null ? null : p.id, pos);
-  const kmTxt = km == null ? null : fill(road ? c.units.km : c.units.kmRough, { km: kmText(road ? road.km : km) });
+  // row 16: a coarse position still shows a rounded "~N km" (as KmAway and the app do), never nothing
+  const rough = approx && p.distanceKm != null ? fill(c.units.kmRough, { km: Math.round(p.distanceKm) }) : null;
+  const kmTxt = rough ?? (km == null ? null : fill(road ? c.units.km : c.units.kmRough, { km: kmText(road ? road.km : km) }));
   const min = road?.min != null ? `${road.min} ${c.units.minute}` : null;
   return { km: kmTxt, min, area: p.area || p.city };
 }
