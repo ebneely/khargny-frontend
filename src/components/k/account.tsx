@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
 import { signIn, signOut, signUp, tripsRequest, useMe } from '@/lib/trips/api';
+import { egyptPhone, phoneDigits, signUpIssue, type SignUpField } from '@/lib/trips/validate';
 import { fill } from '@5argny/core/copy';
 import { Btn, Group, Tag } from './bits';
 import { L } from './icons';
@@ -96,17 +97,21 @@ function useErr() {
     if (!(e instanceof ApiError)) return x.failed;
     if (e.code === 'APPLICATION_OPEN') return x.open;
     if (e.code === 'APPLICATION_DECIDED') return x.decided;
+    if (e.code === 'NETWORK') return x.network;
     if (e.code === 'PHONE_TAKEN') return x.phoneTaken;
-    if (e.code === 'INVALID_PHONE') return x.phone;
+    if (e.code === 'INVALID_PHONE' || e.code === 'FAILED_TO_CREATE_USER') return x.mobile; // the sign-up hook refuses a phone it cannot read with a 422 FAILED_TO_CREATE_USER
+    if (e.code === 'PASSWORD_TOO_SHORT') return x.passwordShort;
+    if (e.code === 'VALIDATION_ERROR' || e.code === 'INVALID_EMAIL') return x.emailBad;
     if (/INVALID_EMAIL_OR_PASSWORD|INVALID_PASSWORD/.test(e.code)) return x.credentials;
     if (/EXISTS|ALREADY/.test(e.code)) return x.email;
     return x.failed;
   };
 }
 
-function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, autoComplete }: { label: string; value: string; onChange: (v: string) => void; bad?: boolean; type?: string; ltr?: boolean; rows?: number; hint?: string; autoComplete?: string }) {
+function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, autoComplete, prefix }: { prefix?: string; label: string; value: string; onChange: (v: string) => void; bad?: boolean; type?: string; ltr?: boolean; rows?: number; hint?: string; autoComplete?: string }) {
   return <label className="corr-field"><span>{label}</span>
     {rows ? <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
+      : prefix ? <span className="corr-pre" dir="ltr"><b>{prefix}</b><input type={type} inputMode="numeric" value={value} autoComplete={autoComplete} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value)} /></span>
       : <input type={type} value={value} dir={ltr ? 'ltr' : undefined} autoComplete={autoComplete} aria-invalid={bad || undefined} onChange={(e) => onChange(e.target.value)} />}
     {hint ? <span className="t-small" style={{ fontWeight: 500 }}>{hint}</span> : null}</label>;
 }
@@ -115,7 +120,8 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
   const { c, closeTop, toast } = useK();
   const a = c.account, err = useErr(), queries = useQueryClient();
   const [mode, setMode] = useState(start);
-  const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
+  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
+  const [bad, setBad] = useState<SignUpField[]>([]);
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -124,21 +130,27 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    setError('');
-    if (up && !terms) return setError(a.termsRequired);
+    setError(''); setBad([]);
+    if (up) {
+      // checked here, in words, before anything is sent
+      const issue = signUpIssue(f);
+      if (issue) { setBad([issue.field]); return setError(issue.key === 'required' ? a.required : a.errors[issue.key]); }
+      if (!terms) return setError(a.termsRequired);
+    }
     setBusy(true);
     try {
-      if (up) await signUp(f); else await signIn(f.email, f.password);
+      if (up) await signUp({ name: f.name.trim(), email: f.email.trim(), phone: egyptPhone(f.phone)!, password: f.password }); else await signIn(f.email, f.password);
       await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
       await queries.invalidateQueries({ queryKey: ['account'] });
       closeTop();
     } catch (x) { setError(err(x)); toast(err(x)); } finally { setBusy(false); }
   };
-  return <form className="corr" onSubmit={(e) => void submit(e)} style={{ padding: '4px 16px 16px' }} data-form="auth">
-    {up ? <Field label={a.name} value={f.name} onChange={set('name')} autoComplete="name" /> : null}
-    <Field label={a.email} value={f.email} onChange={set('email')} type="email" ltr autoComplete="email" />
-    {up ? <Field label={a.phone} value={f.phone} onChange={set('phone')} type="tel" ltr autoComplete="tel" /> : null}
-    <Field label={a.password} value={f.password} onChange={set('password')} type="password" ltr autoComplete={up ? 'new-password' : 'current-password'} hint={up ? a.passwordHint : undefined} />
+  return <form className="corr" noValidate onSubmit={(e) => void submit(e)} style={{ padding: '4px 16px 16px' }} data-form="auth">
+    {up ? <Field label={a.name} value={f.name} onChange={set('name')} bad={bad.includes('name')} autoComplete="name" /> : null}
+    <Field label={a.email} value={f.email} onChange={set('email')} bad={bad.includes('email')} type="email" ltr autoComplete="email" />
+    {up ? <Field label={a.phone} value={f.phone} onChange={(v) => setF({ ...f, phone: phoneDigits(v) })} bad={bad.includes('phone')} type="tel" prefix="+20" autoComplete="tel-national" /> : null}
+    <Field label={a.password} value={f.password} onChange={set('password')} bad={bad.includes('password')} type="password" ltr autoComplete={up ? 'new-password' : 'current-password'} hint={up ? a.passwordHint : undefined} />
+    {up ? <Field label={a.confirm} value={f.confirm} onChange={set('confirm')} bad={bad.includes('confirm')} type="password" ltr autoComplete="new-password" /> : null}
     {up ? <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} style={{ marginTop: 4 }} /><span className="t-small grow">{a.acceptTerms}</span></label> : null}
     {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
     <div className="row" style={{ gap: 8 }}>

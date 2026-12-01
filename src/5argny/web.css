@@ -583,6 +583,13 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .corr-field > span{font-size:12.5px;font-weight:700;color:var(--ink2)}
 .corr-field input,.corr-field textarea{font:inherit;font-size:16px;line-height:1.85;padding:4px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);outline:none;resize:vertical;max-width:520px}
 .corr-field input:focus,.corr-field textarea:focus{box-shadow:0 0 0 2px var(--accent-soft)}
+.corr-field input[aria-invalid]{box-shadow:0 0 0 1.5px var(--warn)}
+.corr-pre{display:flex;align-items:center;max-width:520px;border-radius:10px;background:var(--fill)}
+.corr-pre b{padding-inline-start:12px;font-size:16px;line-height:1.85;color:var(--ink2)}
+.corr-pre input{flex:1;min-width:0;background:none;box-shadow:none;padding-inline-start:6px}
+.corr-pre:focus-within{box-shadow:0 0 0 2px var(--accent-soft)}
+.corr-field .corr-pre input[aria-invalid]{box-shadow:none}
+.corr-pre:has(input[aria-invalid]){box-shadow:0 0 0 1.5px var(--warn)}
 .corr-field .seg{justify-self:start}
 .corr-photo{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;background:var(--fill);font-weight:650;font-size:13px}
 .corr-photo .lucide{width:16px;height:16px}
