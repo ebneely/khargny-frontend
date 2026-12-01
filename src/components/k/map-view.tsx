@@ -43,11 +43,13 @@ const CARD_OUT_MS = 300;
 
 /** One shared pin surface: the map, the small card a pin opens (the distance from the person only, as today), the choice
  *  bar floating at the bottom (it rises with a spring while a card is open) and the map's own buttons. */
-function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar, focus, go }: {
+function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar, focus, go, onClose }: {
   pins: MapPin[]; places: KPlace[]; here: { lat: number; lng: number } | null; accuracy: number | null;
   refit: boolean; onMove: (centre: { lat: number; lng: number }) => void; error: unknown; retry: () => void; bar: ReactNode;
   /** row 89: open with this place's card up and its road drawn; `go` puts the 5argny! hand-off on the card */
   focus?: string; go?: boolean;
+  /** row 199: a focused card (`go`) with this gets an X that clears the focus, so the whole map is free again */
+  onClose?: () => void;
 }) {
   const { c, lang } = useK();
   const [picked, setPicked] = useState<string | null>(focus ?? null);
@@ -187,7 +189,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
           </Link>
           {/* row 93: every pin's card hands off with 5argny!, as the place's own route sheet does; the map keeps its X */}
           <Go5 p={card} small />
-          {go ? null : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => pick(null)}><L n="x" /></button>}
+          {go && !onClose ? null : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => (onClose ? onClose() : pick(null))}><L n="x" /></button>}
         </div>
       ) : null}
       <div className="map-bottom">{bar}</div>
@@ -207,7 +209,7 @@ function fmtRoad(r: { km: number; min: number | null; mode: 'road' | 'far' | 'of
 /** Row 89 (owner, /apple-design): a place's "Open in Maps" opens OUR map on that place: the person's position is asked
  *  here (their own tap), the road is drawn to the place with its km and minutes, and the card holds 5argny!, the hand-off
  *  to Google or Apple Maps, once the route has been seen. */
-export function PlaceRouteSheet({ p }: { p: KPlace }) {
+export function PlaceRouteSheet({ p, onClose }: { p: KPlace; onClose?: () => void }) {
   const pos = usePosition();
   const asked = useRef(false);
   useEffect(() => { if (!pos && !asked.current) { asked.current = true; void askPosition(); } }, [pos]);
@@ -215,7 +217,7 @@ export function PlaceRouteSheet({ p }: { p: KPlace }) {
   const places = useMemo(() => [p], [p]);
   const noop = useCallback(() => {}, []);
   return <MapArea pins={pins} places={places} here={pos ? { lat: pos.lat, lng: pos.lng } : null} accuracy={posAccuracy(pos)}
-    refit onMove={noop} error={null} retry={noop} bar={null} focus={p.id} go />;
+    refit onMove={noop} error={null} retry={noop} bar={null} focus={p.id} go onClose={onClose} />;
 }
 
 /** Nothing chosen: every place on the map, clustered into orange areas that split into dots as the person zooms in (row 187). */
@@ -299,6 +301,15 @@ export function MapSheet() {
   const f = readF(over ?? sp);
   const [focus, setFocus] = useState<KPlace | null>(null);
   const [open, setOpen] = useState(false);
+  // row 199: the Map tab's own tap (here or arriving) is a fresh map: no focus, no pick, the map's default filters. Arriving mounts fresh already;
+  // a tap on a /map link while here has no navigation to remount, so it is caught at the document and the body is keyed anew.
+  const [epoch, setEpoch] = useState(0);
+  const fresh = () => { setFocus(null); setOver(new URLSearchParams()); setQ(''); setWord(''); setOpen(false); setEpoch((e) => e + 1); };
+  const again = useRef(fresh); again.current = fresh;
+  useEffect(() => {
+    const on = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.('a[href]'); if (a && /\/map\/?$/.test(new URL((a as HTMLAnchorElement).href).pathname)) again.current(); };
+    document.addEventListener('click', on, true); return () => document.removeEventListener('click', on, true);
+  }, []);
   // the page's own search word opens the sheet already applied (?q=), so the sheet shows the pins the list shows
   const [q, setQ] = useState(() => (sp.get('q') || '').trim());
   const [word, setWord] = useState(() => (sp.get('q') || '').trim());
@@ -327,7 +338,7 @@ export function MapSheet() {
   const showSug = open && q.trim().length > 0 && !focus;
   return (
     <div className="map-sheet">
-      {focus ? <PlaceRouteSheet key={focus.id} p={focus} /> : chosen ? <MapChosen f={f} q={word} bar={bar} /> : <MapNear bar={bar} />}
+      {focus ? <PlaceRouteSheet key={focus.id} p={focus} onClose={() => { setFocus(null); setEpoch((e) => e + 1); }} /> : chosen ? <MapChosen key={epoch} f={f} q={word} bar={bar} /> : <MapNear key={epoch} bar={bar} />}
       <label className="search map-sheet-q"><L n="search" /><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); if (focus) setFocus(null); }}
         onFocus={() => setOpen(true)} placeholder={c.search.placeholder} aria-label={c.search.placeholder} autoComplete="off" enterKeyHint="search"
         onKeyDown={(e) => { if (e.key === 'Enter') { setOpen(false); (e.target as HTMLInputElement).blur(); } }} /></label>
