@@ -9,6 +9,7 @@ import { createStore, useStore, type StoreApi } from 'zustand';
 import { copy } from '@5argny/core/copy';
 import { nowIn, type Lang, type Now } from './rules';
 import { isSheetPath, isPlacePath } from './data';
+import { foldAll } from './fold';
 
 export type Tab = 'home' | 'explore' | 'map' | 'market' | 'saved' | 'profile';
 export type SheetEntry = { id: number; kind: 'action' | 'content' | 'map'; path?: string; label: string; head?: ReactNode; body: ReactNode; foot?: ReactNode; closing?: number; origin?: { x: number; y: number }; over?: boolean };
@@ -96,6 +97,7 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
   }, []);
 
   const openSheet = useCallback((label: string, body: ReactNode, foot?: ReactNode, map?: { x: number; y: number }) => {
+    foldAll(); // row 201: an open card chip or plate folds when a sheet opens
     // the map sheet (the floating Map pill) is its own kind: full-page, growing from the button's centre
     setSheets((s) => [...s, map ? { id: nextId++, kind: 'map', label, body, foot, origin: map } : { id: nextId++, kind: 'action', label, body, foot }]);
   }, []);

@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is (photos come from the storage CDN in their sizes) */
 // Place patterns from proto/app.js, one component each: Meta, StatePill, OpenBar, AllDay, HoursUnknown, Carousel,
 // Actions (ActBtn + Cnt), Go5 (with its flight), Stats, Tile, Post, plus the Share and Which-map sheets they open.
+import { getOpen, subscribeOpen, setOpen, foldAll } from './fold';
 import { createContext, memo, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type MouseEvent } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
@@ -298,11 +299,7 @@ export function Stats({ p }: { p: KPlace }) {
   </span>;
 }
 
-// one card expanded at a time (owner 2026-11-30, row 151): expanding another collapses the previous one
-let expandedId: string | null = null;
-const expSubs = new Set<() => void>();
-const setExpanded = (id: string | null) => { if (expandedId === id) return; expandedId = id; expSubs.forEach((f) => f()); };
-const subExp = (f: () => void) => { expSubs.add(f); return () => { expSubs.delete(f); }; };
+// one open thing at a time, app-wide (rows 151, 176, 201): a card's plate or its achievement chip; fold.ts folds it on any other activity
 
 /** The card's route line from list data only: the straight-line km, the road km and minutes once the one batched road call has answered (never a call per card), else the area. */
 function usePlateRoute(p: KPlace) {
@@ -332,9 +329,8 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const href = placeHref(p, lang);
   // row 189: keyed by THIS card, not the place: the same place shown twice on a page (two rails) must not fold its twin
   const tid = useId();
-  const open = useSyncExternalStore(subExp, () => expandedId === tid, () => false);
-  const [chipOn, setChipOpen] = useState(false); // row 176: the achievement chip, expanded in place; one expanded thing per card
-  const chipOpen = chipOn && !open;
+  const open = useSyncExternalStore(subscribeOpen, () => getOpen() === `${tid}p`, () => false);
+  const chipOpen = useSyncExternalStore(subscribeOpen, () => getOpen() === `${tid}c`, () => false); // row 176: the achievement chip, expanded in place
   const love = useLove(p), mine = useMyViews(p.id);
   const route = usePlateRoute(p);
   useShowing(ref, surface, p.id, position);
@@ -345,16 +341,15 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const onPlate = () => {
     if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); router.push(href); return; }
     haptic();
-    setChipOpen(false);
     from.current = plate.current?.getBoundingClientRect().height ?? 0; // the live size, so a tap mid-flight reverses from where it is
-    setExpanded(tid);
+    setOpen(`${tid}p`);
   };
   // leaving the page, or the card leaving the screen, folds it
-  useEffect(() => () => { if (expandedId === tid) setExpanded(null); }, [tid]);
+  useEffect(() => () => { if (getOpen()?.startsWith(tid)) foldAll(); }, [tid]);
   useEffect(() => {
-    const el = ref.current; if (!open || !el) return;
-    return observeVisibility(el, 0, (ratio) => { if (ratio === 0 && expandedId === tid) setExpanded(null); });
-  }, [open]);
+    const el = ref.current; if (!(open || chipOpen) || !el) return;
+    return observeVisibility(el, 0, (ratio) => { if (ratio === 0 && getOpen()?.startsWith(tid)) foldAll(); });
+  }, [open, chipOpen]);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     const el = plate.current; if (!el) return;
@@ -372,7 +367,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const where = (route.km ? [route.km, route.min, route.area] : [route.area]).filter(Boolean);
   const openLine = !st ? null : st.allDay ? c.open.allDayShort : st.open ? (st.until ? fill(c.open.till, { t: st.until }) : c.open.open) : (st.until ? fill(c.open.reopens, { t: st.until }) : c.open.closed);
   return (
-    <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item>
+    <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item data-fold-open={open || chipOpen ? '' : undefined}>
       <Link className="tile-hit" href={href} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={term ? () => trackSearchTap(term, p.id, position ?? 1) : undefined}>
         <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
       </Link>
@@ -380,7 +375,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
       {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">
         {best ? <button type="button" className={`tile-chip tile-ach${chipOpen ? ' on' : ''}`} aria-expanded={chipOpen} aria-label={[best.text, best.city].filter(Boolean).join(' ')} data-act="badge-chip"
-          onClick={() => { haptic(); if (chipOpen) { router.push(`${langPrefix(lang)}/badges/#${best.key}`); return; } if (open) setExpanded(null); setChipOpen(true); }}>
+          onClick={() => { haptic(); if (chipOpen) { router.push(`${langPrefix(lang)}/badges/#${best.key}`); return; } setOpen(`${tid}c`); }}>
           <span className="ach-row">{best.icon === 'saved' ? <Ic n="saved" /> : <L n={best.icon} />}<span className="ach-t">{best.text}</span>{best.city ? <span className="ach-c">{best.city}</span> : null}</span>
           {best.why ? <span className="ach-more"><span>{best.why}</span></span> : null}
         </button> : null}
