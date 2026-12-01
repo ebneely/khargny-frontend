@@ -1681,6 +1681,7 @@ html.sheet-abs .sheet.content{height:calc(100dvh - env(safe-area-inset-top,0px) 
 .place-title{position:absolute;inset-inline:0;bottom:0;z-index:1;padding:64px 16px 14px;background:linear-gradient(to top,rgba(18,12,8,.82) 0%,rgba(18,12,8,.5) 45%,rgba(18,12,8,0) 100%);color:#fff;pointer-events:none}
 .place-title .t-display{color:#fff;margin:0 0 8px;text-shadow:0 1px 14px rgba(0,0,0,.35);letter-spacing:-.02em}
 .place-title .meta{pointer-events:auto}
+.place-title .meta,.place-title .meta *,.place-hero .dots,.place-hero .dots *{touch-action:pan-y} /* row 168: a sideways drag from here pages the photos (Carousel) */
 .place-title .cat-bubble{background:rgba(255,255,255,.18);color:#fff;-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);border:1px solid rgba(255,255,255,.22)}
 .place-title .cat-bubble .lucide{color:#fff}
 .place-hero .dots{top:auto;bottom:16px;left:auto;right:auto;inset-inline-end:14px;transform:none;z-index:2} /* row 111: bottom inline-end corner, clear of the notch / camera hole */
