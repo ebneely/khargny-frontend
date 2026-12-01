@@ -1807,6 +1807,7 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 .tile-ach{position:static;max-width:100%}
 .tile-ach svg{color:#F5C451}
 .tile-ach span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-ach .ach-t{flex:none;overflow:visible}
 .plate{pointer-events:auto;align-self:stretch;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;padding:8px 11px 9px;border:0;border-radius:16px;text-align:start;font:inherit;color:#fff;cursor:pointer;
   background:linear-gradient(180deg,rgba(28,22,18,.42),rgba(20,16,13,.62));-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
   box-shadow:0 0 0 .5px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.14) inset,0 8px 20px -8px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}
@@ -1815,7 +1816,6 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 .plate b{display:block;font-size:14px;line-height:17px;font-weight:780;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plate .m{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:14px;font-weight:560;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden}
 .plate .m > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.tile-ach .ach-t{flex:none;overflow:visible}
 .plate .m.k{color:#fff;font-weight:700}
 .plate .m svg{flex:none;width:12px;height:12px}
 .plate .m.k svg{color:#E8692E}
