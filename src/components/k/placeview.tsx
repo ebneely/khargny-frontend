@@ -225,7 +225,7 @@ export function usePlaceParts(p: KPlace) {
   const more = [
     p.ig && <button key="ig" className="row press" data-act="open-link" style={{ width: '100%', textAlign: 'start' }} onClick={() => window.open(p.ig!.startsWith('http') ? p.ig! : `https://instagram.com/${p.ig!.replace(/^@/, '')}`, '_blank', 'noopener')}><Ic n="insta" /><span className="grow">{c.place.instagram}</span></button>,
     p.web && <button key="web" className="row press" data-act="open-link" style={{ width: '100%', textAlign: 'start' }} onClick={() => window.open(p.web!, '_blank', 'noopener')}><Ic n="globe" /><span className="grow">{c.place.website}</span></button>,
-    p.address && <button key="addr" className="row press" data-act="copy-address" style={{ width: '100%', textAlign: 'start' }} onClick={() => { void navigator.clipboard?.writeText(rideText(p)); toast(c.place.addressCopied); }}><Ic n="pin" /><span className="grow"><b style={{ display: 'block' }}>{rideText(p)}</b>{p.address}</span><Ic n="copy" /></button>,
+    p.address && <button key="addr" className="row press" data-act="copy-address" style={{ width: '100%', textAlign: 'start' }} onClick={() => { void navigator.clipboard?.writeText(rideText(p)); toast(c.place.addressCopied); }}><Ic n="pin" /><span className="grow"><b style={{ display: 'block' }}>{rideText(p)}</b>{p.address}<small style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 700, color: 'var(--accent)' }}>{c.place.copyRide}</small></span><Ic n="copy" /></button>,
   ].filter(Boolean);
   const placeMore = () => openSheet(c.common.more, <PlaceMoreBody p={p} before={p.promoted ? <p className="t-small" style={{ padding: '4px 4px 10px' }}>{c.place.promotedMore}</p> : null} />);
   const correct = useOpenCorrection();
