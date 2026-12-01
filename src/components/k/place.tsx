@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is (photos come from the storage CDN in their sizes) */
 // Place patterns from proto/app.js, one component each: Meta, StatePill, OpenBar, AllDay, HoursUnknown, Carousel,
 // Actions (ActBtn + Cnt), Go5 (with its flight), Stats, Tile, Post, plus the Share and Which-map sheets they open.
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type MouseEvent } from 'react';
+import { createContext, memo, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type MouseEvent } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -330,7 +330,9 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const from = useRef(0);
   const first = useRef(true);
   const href = placeHref(p, lang);
-  const open = useSyncExternalStore(subExp, () => expandedId === p.id, () => false);
+  // row 189: keyed by THIS card, not the place: the same place shown twice on a page (two rails) must not fold its twin
+  const tid = useId();
+  const open = useSyncExternalStore(subExp, () => expandedId === tid, () => false);
   const [chipOn, setChipOpen] = useState(false); // row 176: the achievement chip, expanded in place; one expanded thing per card
   const chipOpen = chipOn && !open;
   const love = useLove(p), mine = useMyViews(p.id);
@@ -345,13 +347,13 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
     haptic();
     setChipOpen(false);
     from.current = plate.current?.getBoundingClientRect().height ?? 0; // the live size, so a tap mid-flight reverses from where it is
-    setExpanded(p.id);
+    setExpanded(tid);
   };
   // leaving the page, or the card leaving the screen, folds it
-  useEffect(() => () => { if (expandedId === p.id) setExpanded(null); }, [p.id]);
+  useEffect(() => () => { if (expandedId === tid) setExpanded(null); }, [tid]);
   useEffect(() => {
     const el = ref.current; if (!open || !el) return;
-    return observeVisibility(el, 0, (ratio) => { if (ratio === 0) setExpanded(null); });
+    return observeVisibility(el, 0, (ratio) => { if (ratio === 0 && expandedId === tid) setExpanded(null); });
   }, [open]);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
