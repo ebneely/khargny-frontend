@@ -2,7 +2,7 @@
 // Account (rows 105 to 107, 157, 179, 185): one 5argny sign-in. Trip Manager / Place Manager show only when the team approved a monetize request
 // (Help > "Want to monetize with 5argny?"). No listing wording anywhere else: Marketplace and Explore stay clean for guests.
 import { useMemo, useState } from 'react';
-import { renderSVG } from 'uqr';
+import { khargnyQrSvg } from '@/lib/khargny-qr';
 import { apiRequest } from '@/lib/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
@@ -44,9 +44,9 @@ export function useKhargnyId(token: string | null | undefined) {
 
 function Qr({ id, size }: { id: string; size: number }) {
   const { c } = useK();
-  const svg = useMemo(() => renderSVG(`5argny:${id}`, { border: 2, ecc: 'M' }), [id]);
+  const svg = useMemo(() => khargnyQrSvg(id), [id]);
   // white quiet zone in both themes: a scanner needs dark modules on light
-  return <span role="img" aria-label={c.account.code.qrLabel} data-qr={`5argny:${id}`} style={{ display: 'block', width: size, height: size, background: '#fff', borderRadius: size > 100 ? 16 : 10, overflow: 'hidden', flex: 'none', lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg', '<svg style="display:block;width:100%;height:100%"') }} />;
+  return <span role="img" aria-label={c.account.code.qrLabel} data-qr={`5argny:${id}`} style={{ display: 'block', width: size, height: size, background: '#fff', borderRadius: size > 100 ? 16 : 10, overflow: 'hidden', flex: 'none', lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 function CodeSheet({ k }: { k: KhargnyId }) {

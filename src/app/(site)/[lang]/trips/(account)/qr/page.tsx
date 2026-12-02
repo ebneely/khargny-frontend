@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { renderSVG } from 'uqr';
+import { khargnyQrSvg } from '@/lib/khargny-qr';
 import { CheckCircle2, Info } from 'lucide-react';
 import { useI18n } from '@/i18n/LocaleProvider';
 import { useKhargnyId } from '@/components/k/account';
@@ -16,7 +16,7 @@ export default function QrPage() {
   const me = useCustomer(3000); // the organizer's "Cash given" shows up here within 3 s
   // Row 204: the code is the person's own 5argny ID (the same one as in Account), no longer a rotating token.
   const k = useKhargnyId(me.token);
-  const svg = useMemo(() => (k.data ? renderSVG(`5argny:${k.data.id}`, { border: 2, ecc: 'M' }) : ''), [k.data]);
+  const svg = useMemo(() => (k.data ? khargnyQrSvg(k.data.id) : ''), [k.data]);
 
   // The question stays open for the reward the visitor is answering, even after `me` moves on.
   const [answered, setAnswered] = useState<{ id: string; received: boolean; agency: string } | null>(null);
