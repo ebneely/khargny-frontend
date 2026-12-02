@@ -92,6 +92,8 @@ function lockPage(on: boolean) {
   }
 }
 let kbTimer: ReturnType<typeof setTimeout> | undefined;
+/** The 320 ms timer that removes the scrim after the last sheet leaves: a sheet presenting inside that window cancels it. */
+let scrimOut: ReturnType<typeof setTimeout> | undefined;
 function kbBack() {
   clearTimeout(kbTimer);
   kbTimer = setTimeout(() => {
@@ -143,6 +145,9 @@ function SheetView({ entry, index, top, alone, head, body, foot }: { entry: Shee
         a.finished.then(() => { if (sh._wa === a) { sh._wa = null; setPos(sh, 0); } }, () => { /* a drag interrupted it: halt owns the state */ });
       }
     } else { setPos(sh, sh.offsetHeight); springTo(sh, 0, 0); }
+    clearTimeout(scrimOut); // a quick reopen keeps the scrim it found and its tap-outside
+    const fading = document.querySelector<HTMLElement>('.scrim');
+    if (fading?.style.opacity === '0') { fading.style.transition = 'opacity .3s'; requestAnimationFrame(() => depth(1, true)); }
     if (first || !document.querySelector('.scrim')) {
       let scrim = document.querySelector<HTMLElement>('.scrim');
       if (!scrim) { scrim = document.createElement('div'); scrim.className = 'scrim'; document.body.append(scrim); scrim.addEventListener('click', () => scrim && scrim.dispatchEvent(new CustomEvent('k-close-top', { bubbles: true }))); }
@@ -179,7 +184,8 @@ function SheetView({ entry, index, top, alone, head, body, foot }: { entry: Shee
       const sc = document.querySelector<HTMLElement>('.scrim');
       // the page takes input again when the scrim is gone (it blocks taps until then), not in the middle of the exit motion
       if (sc) { sc.style.transition = 'opacity .3s'; sc.style.opacity = '0'; }
-      setTimeout(() => { sc?.remove(); if (!document.documentElement.classList.contains('sheet-open')) document.querySelectorAll<HTMLElement>('#app, .chrome-top').forEach((x) => { x.inert = false; }); }, 320);
+      clearTimeout(scrimOut);
+      scrimOut = setTimeout(() => { sc?.remove(); if (!document.documentElement.classList.contains('sheet-open')) document.querySelectorAll<HTMLElement>('#app, .chrome-top').forEach((x) => { x.inert = false; }); }, 320);
       if (app && app.dataset.origin && !reduce()) recede(app, 0, 1, 0.4, () => settle(app));
       else if (app) settle(app);
     }
