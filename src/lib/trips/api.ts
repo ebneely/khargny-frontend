@@ -45,7 +45,14 @@ export type Trip = {
   /** day_trip, desert_safari, sea_diving, nile, history, camping, adventure or food (older servers send none). */
   category?: string | null;
   destinationCityId?: string | null;
+  /** Row 250/252 (older servers and old trips send none or null): the departure city from the Egypt list, the route link, the catalogue includes. */
+  departureCitySlug?: string | null;
+  departureCityName?: Bilingual | null;
+  destinationMapsUrl?: string | null;
+  includeIds?: string[];
+  includeItems?: TripInclude[];
 };
+export type TripInclude = { id: string; slug: string; nameEn: string; nameAr: string; icon: string };
 export type Rating = { id: string; stars: number; comment: string | null; name: string; createdAt: string };
 export type Lister = {
   id: string;

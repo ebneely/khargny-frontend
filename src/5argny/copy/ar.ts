@@ -97,7 +97,7 @@ export const ar: Copy = {
     title: 'السوق', all: 'الكل', verifiedOnly: 'الموثّقين بس', verified: 'موثّق', notVerified: 'مش موثّق', trips: '{n} رحلة', seatsLeft: 'فاضل {n} مكان',
     perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'مدير رحلات' },
     host: 'صاحب الرحلة', hostLine: '{kind}، {n} رحلة على {brand}', checkedId: 'إحنا اتأكدنا من هوية صاحب الرحلة.', checkedIdLicence: 'إحنا اتأكدنا من هوية صاحب الرحلة ورخصة السياحة.',
-    notChecked: 'لسه ما اتأكدناش من صاحب الرحلة. اتقابلوا في مكان عام وما تدفعش قبل ما تشوف الرحلة.', included: 'متضمن',
+    notChecked: 'لسه ما اتأكدناش من صاحب الرحلة. اتقابلوا في مكان عام وما تدفعش قبل ما تشوف الرحلة.', included: 'متضمن', from: 'من {city}', openRoute: 'افتح الطريق على خرائط جوجل',
     messageHost: 'كلم صاحب الرحلة', openingWhatsApp: 'بنفتح WhatsApp', reportTrip: 'بلغ عن الرحلة دي', whatWrong: 'إيه المشكلة؟',
     reasons: ['المواعيد غلط', 'المكان غلط', 'قفل خلاص', 'الصور غلط', 'حاجة تانية'], reported: 'شكرا. فريقنا هيبص عليها',
     about: 'عنه', tripsBy: 'رحلات {name}', since: 'على {brand} من {year}', idLicence: 'الهوية والرخصة متأكدين', reviewsOfHost: 'آراء في صاحب الرحلة', reviewsOfTrip: 'آراء في الرحلة دي',
