@@ -284,7 +284,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     const draw = () => {
       if (card.current?.classList.contains('flipped')) return;
       const head = card.current?.querySelector<HTMLElement>('.tm-head'); if (!head) return;
-      const svg = head.querySelector<SVGSVGElement>('.tm-route'), from = head.querySelector<HTMLElement>('.tm-nudge'), to = head.querySelector<HTMLElement>('.tm-dice'); if (!svg || !from || !to) return;
+      const svgs = head.querySelectorAll<SVGSVGElement>('.tm-route'), svg = svgs[0], rb = head.querySelector<HTMLElement>('.tm-rb'), from = head.querySelector<HTMLElement>('.tm-nudge'), to = head.querySelector<HTMLElement>('.tm-dice'); if (!svg || !rb || !from || !to) return;
       // layout boxes relative to the head (offsets ignore transforms, so a turning card can never skew them; iOS)
       const box = (el: HTMLElement) => { let x = 0, y = 0, n: HTMLElement | null = el; while (n && n !== head) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return { left: x, top: y, right: x + el.offsetWidth, height: el.offsetHeight }; };
       const a = box(from), b = box(to), rtl = lang === 'ar', headW = head.offsetWidth, pad = 4;
@@ -293,12 +293,15 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       let sx = clamp(rtl ? a.left - 8 : a.right + 8), ex = clamp(rtl ? b.right + 6 : b.left - 6);
       const sy = a.top + a.height / 2, by = b.top + b.height / 2;
       const room = rtl ? sx - ex : ex - sx;
-      svg.classList.toggle('off', room < 24); // too little room on a narrow phone: no line rather than a broken one
+      svgs.forEach((v) => v.classList.toggle('off', room < 24)); // too little room on a narrow phone: no line rather than a broken one
       if (room < 24) return;
       if (!rtl) sx = Math.min(sx, ex - 14); else sx = Math.max(sx, ex + 14); // RTL runs right to left: the start stays right of the end (the old code flipped it, row 2's inverted run)
       const w = ex - sx;
       const d = `M${sx},${sy} C${sx + w * 0.38},${sy + 7} ${ex - w * 0.38},${by - 7} ${ex},${by}`;
-      svg.querySelectorAll('path').forEach((pa) => pa.setAttribute('d', d));
+      head.querySelectorAll('.tm-route path').forEach((pa) => pa.setAttribute('d', d));
+      // the line's draw runs as two sliding windows on the compositor (no stroke-dashoffset: it repainted the card every frame); the windows are in head widths, mirrored in RTL, 2% beyond both ends so the round caps stay whole
+      const k = (x: number) => (rtl ? 1 - x / headW : x / headW);
+      rb.style.setProperty('--m', rtl ? '-1' : '1'); rb.style.setProperty('--s', String(k(sx) - 0.02)); rb.style.setProperty('--e', String(k(ex) + 0.02));
       const ci = svg.querySelector('circle'); if (ci) { ci.setAttribute('cx', String(ex)); ci.setAttribute('cy', String(by)); }
     };
     draw(); addEventListener('resize', draw); visualViewport?.addEventListener('resize', draw); void document.fonts?.ready.then(draw);
@@ -406,7 +409,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       <div className="tm-flip"><div className="tm-front">
         <div className="tm-head"><div><b className="tm-q">{lang === 'ar' ? 'خرجني فين؟' : c.home.takeMe.question}</b><span className="tm-time" aria-label={`${c.home.takeMe.timeNow} ${t12(now, lang)}`} suppressHydrationWarning><L n="clock" />{t12(now, lang)}<span className="tm-nudge">{c.home.takeMe.cantPick}</span></span></div>
           <span className="tm-gap" aria-hidden="true" />
-          <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" pathLength={100} /><path className="tm-route-line" pathLength={100} /><circle className="tm-route-end" r="3" /></svg>
+          <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" /><circle className="tm-route-end" r="3" /></svg><div className="tm-rb" aria-hidden="true"><div className="tm-ra"><svg className="tm-route"><path className="tm-route-line" /></svg></div></div>
           <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={choose}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
         <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{leadShown.map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
