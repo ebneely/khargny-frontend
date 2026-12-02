@@ -6,12 +6,13 @@ import { khargnyQrSvg } from '@/lib/khargny-qr';
 import { apiRequest } from '@/lib/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
-import { signIn, signOut, signUp, tripsRequest, useMe } from '@/lib/trips/api';
+import { signIn, signOut, tripsRequest, useMe } from '@/lib/trips/api';
 import { egyptPhone, phoneDigits, signUpIssue, type SignUpField } from '@/lib/trips/validate';
 import { fill } from '@5argny/core/copy';
 import { Btn, Group, Tag } from './bits';
 import { L } from './icons';
 import { useK } from './KProvider';
+import { SignUpCode, SignUpCodeCss, detailsStep, useSignUpCode } from './signup-code';
 
 /** The words of the terms inside a checkbox label are a link to /terms/ (a new tab keeps what is typed); tapping it never toggles the box (row 221). */
 function TermsText({ text, word }: { text: string; word: string }) {
@@ -213,7 +214,7 @@ function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, au
 }
 
 function AuthSheet({ start }: { start: 'in' | 'up' }) {
-  const { c, closeTop, toast } = useK();
+  const { c, lang, closeTop, toast } = useK();
   const a = c.account, err = useErr(), queries = useQueryClient();
   const [mode, setMode] = useState(start);
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
@@ -224,37 +225,46 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
   // functional updates: autofill sets the email and the password in the same tick, and a stale `f` made the second write erase the first
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const up = mode === 'up';
+  const signedIn = async () => {
+    // this device now belongs to the account that just signed in (row 178); its saved places and progress stay put
+    await tripsRequest('POST', '/me/device').catch(() => undefined);
+    await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
+    await queries.invalidateQueries({ queryKey: ['account'] });
+    closeTop();
+  };
+  // row 244: sign-up asks for the SMS code first; the account is made only with the proof of a right code
+  const code = useSignUpCode(lang, (x) => { if (x instanceof ApiError && /EXISTS|ALREADY/.test(x.code)) setBad(['email']); toast(err(x)); return err(x); }, signedIn);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
-    setError(''); setBad([]);
+    if (busy || code.busy || code.step === 'code') return;
+    setError(''); code.setError(''); setBad([]);
     if (up) {
       // checked here, in words, before anything is sent
       const issue = signUpIssue(f);
       if (issue) { setBad([issue.field]); return setError(issue.key === 'required' ? a.required : a.errors[issue.key]); }
       if (!terms) return setError(a.termsRequired);
+      return code.begin({ name: f.name.trim(), email: f.email.trim(), phone: egyptPhone(f.phone)!, password: f.password });
     }
     setBusy(true);
     try {
-      if (up) await signUp({ name: f.name.trim(), email: f.email.trim(), phone: egyptPhone(f.phone)!, password: f.password }); else await signIn(f.email, f.password);
-      // this device now belongs to the account that just signed in (row 178); its saved places and progress stay put
-      await tripsRequest('POST', '/me/device').catch(() => undefined);
-      await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
-      await queries.invalidateQueries({ queryKey: ['account'] });
-      closeTop();
+      await signIn(f.email, f.password);
+      await signedIn();
     } catch (x) { setError(err(x)); toast(err(x)); } finally { setBusy(false); }
   };
-  return <form className="corr" noValidate method="post" onSubmit={(e) => void submit(e)} style={{ padding: '4px 16px 16px' }} data-form="auth">
+  const shown = error || (up ? code.error : '');
+  if (up && code.step === 'code') return <form className="corr" noValidate onSubmit={(e) => e.preventDefault()} style={{ padding: '4px 16px 16px' }} data-form="auth"><SignUpCodeCss /><SignUpCode s={code} /></form>;
+  return <form className={`corr ${(up && detailsStep(code)) || ''}`} noValidate method="post" onSubmit={(e) => void submit(e)} style={{ padding: '4px 16px 16px' }} data-form="auth">
+    <SignUpCodeCss />
     {up ? <Field label={a.name} value={f.name} onChange={set('name')} name="name" bad={bad.includes('name')} autoComplete="name" /> : null}
     <Field label={a.email} value={f.email} onChange={set('email')} name="email" bad={bad.includes('email')} type="email" ltr autoComplete="username" />
     {up ? <Field label={a.phone} value={f.phone} onChange={(v) => setF((s) => ({ ...s, phone: phoneDigits(v) }))} name="phone" bad={bad.includes('phone')} type="tel" prefix="+20" autoComplete="tel-national" /> : null}
     <Field label={a.password} value={f.password} onChange={set('password')} name="password" bad={bad.includes('password')} type="password" ltr autoComplete={up ? 'new-password' : 'current-password'} hint={up ? a.passwordHint : undefined} />
     {up ? <Field label={a.confirm} value={f.confirm} onChange={set('confirm')} name="confirm-password" bad={bad.includes('confirm')} type="password" ltr autoComplete="new-password" /> : null}
     {up ? <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} style={{ marginTop: 4 }} /><span className="t-small grow"><TermsText text={a.acceptTerms} word={a.termsWord} /></span></label> : null}
-    {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
+    {shown ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{shown}</p> : null}
     <div className="row" style={{ gap: 8 }}>
-      <button type="submit" className="btn primary press" disabled={busy} aria-busy={busy} data-act="auth-submit">{up ? a.signUp : a.signIn}</button>
-      <Btn label={up ? a.haveAccount : a.noAccount} kind="plain" onClick={() => { setMode(up ? 'in' : 'up'); setError(''); }} />
+      <button type="submit" className="btn primary press" disabled={busy || code.busy} aria-busy={busy || code.busy} data-act="auth-submit">{up ? c.verify.send : a.signIn}</button>
+      <Btn label={up ? a.haveAccount : a.noAccount} kind="plain" onClick={() => { setMode(up ? 'in' : 'up'); setError(''); code.setError(''); }} />
     </div>
   </form>;
 }
