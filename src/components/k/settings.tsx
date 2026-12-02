@@ -1,16 +1,17 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is */
 // Account (proto Profile): your 5argny sign-in and the two applications (rows 105 to 107), Saved, Appearance, Language,
-// Help > Report a problem. Plus the two forms that feed the dashboard Inbox, built once as proto corrBody/
+// Help > Contact us, Report a problem. Plus Contact us (POST /v1/contact) and the two forms that feed the dashboard Inbox, built once as proto corrBody/
 // reportBody: Suggest a correction (POST /v1/places/:id/corrections) and Report a problem (POST /v1/reports).
 // A page on desktop or when landed on; a sheet on a phone (the correction stacks over the place sheet).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { bare, langPrefix } from '@5argny/core/rules/locale';
 import { FootLinks } from './footlinks';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { animate } from 'motion';
 import { apiRequest, ApiError } from '@/lib/api/client';
+import { clientApi, contactBody, type ContactTopic } from '@/lib/api-client';
 import { normalizeTopPlaces } from '@/lib/ads/placements';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
@@ -51,7 +52,7 @@ export function SettingsView() {
   };
   // the language is part of every address: the same page under the other prefix
   const pickLang = (l: 'en' | 'ar') => { if (l !== lang) location.assign(`${langPrefix(l)}${bare(location.pathname)}${location.search}`); };
-  const report = useOpenReport();
+  const report = useOpenReport(), contact = useOpenContact();
   return <Shell cur="profile" right={<HomeRail />}>
     <h1 className="t-display page-pad" style={{ margin: '4px 0 12px' }}>{c.settings.title}</h1>
     <AccountGroup />
@@ -61,7 +62,7 @@ export function SettingsView() {
       <div className="row"><span className="grow">{c.settings.appearance}</span><Seg opts={[['light', c.settings.light], ['dark', c.settings.dark], ['auto', c.settings.auto]]} val={theme} onPick={pickTheme} /></div>
       <div className="row"><span className="grow">{c.settings.language}</span><Seg opts={[['en', c.settings.english], ['ar', c.settings.arabic]]} val={lang} onPick={pickLang} /></div>
     </Group>
-    <Group title={c.settings.help}><MonetizeRow /><Link className="row press" href={`${langPrefix(lang)}/settings/report/`} data-act="report-open" onClick={(e) => { if (desk()) return; e.preventDefault(); report(); }}><Ic n="flag" /><span className="grow">{c.settings.report}</span><L n="chevron-right" /></Link><button className="row press" onClick={showOnboarding} style={{ width: '100%', textAlign: 'start' }}><L n="rotate-ccw" /><span className="grow">{c.onboarding.replay}</span><L n="chevron-right" /></button><Link className="row press" href={`${langPrefix(lang)}/privacy/`}><L n="lock" /><span className="grow">{c.settings.privacy}</span><L n="chevron-right" /></Link></Group>
+    <Group title={c.settings.help}><MonetizeRow /><Link className="row press" href={`${langPrefix(lang)}/contact/`} data-act="contact-open" onClick={(e) => { if (desk()) return; e.preventDefault(); contact(); }}><L n="message-circle" /><span className="grow">{c.contact.title}</span><L n="chevron-right" /></Link><Link className="row press" href={`${langPrefix(lang)}/settings/report/`} data-act="report-open" onClick={(e) => { if (desk()) return; e.preventDefault(); report(); }}><Ic n="flag" /><span className="grow">{c.settings.report}</span><L n="chevron-right" /></Link><button className="row press" onClick={showOnboarding} style={{ width: '100%', textAlign: 'start' }}><L n="rotate-ccw" /><span className="grow">{c.onboarding.replay}</span><L n="chevron-right" /></button><Link className="row press" href={`${langPrefix(lang)}/privacy/`}><L n="lock" /><span className="grow">{c.settings.privacy}</span><L n="chevron-right" /></Link></Group>
     <Group title={c.sidebar.follow}><FootLinks cls="row press" skipPrivacy /></Group>
   </Shell>;
 }
@@ -132,12 +133,71 @@ function useSend(p?: KPlace) {
   };
 }
 
-function FormPage({ title, tab, p }: { title: string; tab: 'explore' | 'profile'; p?: KPlace }) {
+/** The head of a form page: Back (to where you came from, or `home` when you landed here) and the title. */
+function FormHead({ title, home }: { title: string; home: string }) {
+  const { c, go } = useK();
+  return <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><IconBtn icon="back" label={c.common.back} cls="filled" act="page-back" onClick={() => (history.length > 1 ? history.back() : go(home))} /><h1 className="t-title grow">{title}</h1></div>;
+}
+
+const TOPICS = ['suggest-place', 'wrong-info', 'business', 'other'] as const;
+/** Contact us (row 234): the 5argny mark, what it is about, how to reply, the message; then thanks. Works signed out. */
+function ContactForm({ onDone }: { onDone: () => void }) {
+  const { c, lang } = useK();
+  const [topic, setTopic] = useState<ContactTopic>('suggest-place');
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [err, setErr] = useState<{ field?: 'reach' | 'message'; text: string } | null>(null);
+  const ok = useRef<HTMLDivElement>(null);
+  useEffect(() => { const o = ok.current; if (state !== 'done' || !o || reduce()) return; animate(o.querySelector('.corr-check')!, { transform: ['scale(.4)', 'scale(1)'], opacity: [0, 1] }, spring(0.45, 0.5)); animate(o.querySelector('h2')!, { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0)'] }, { ...spring(0, 0.4), delay: 0.12 }); }, [state]);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); if (state === 'sending') return;
+    const form = e.currentTarget, d = new FormData(form), v = (k: string) => String(d.get(k) ?? '');
+    const r = contactBody({ name: v('name'), reach: v('reach'), topic, message: v('message'), lang, website: v('website') });
+    if ('error' in r) { setErr({ field: r.error, text: c.contact.errors[r.error] }); form.querySelector<HTMLElement>(`[name="${r.error}"]`)?.focus(); return; }
+    if (!navigator.onLine) { setErr({ text: c.account.errors.network }); return; }
+    setState('sending'); setErr(null);
+    try { await clientApi.contact.submit(r.body); haptic(); setState('done'); }
+    catch (x) {
+      const api = x instanceof ApiError ? x : null;
+      setState('idle');
+      setErr(!api ? { text: c.account.errors.network } : api.status === 429 ? { text: c.contact.errors.rate } : api.code === 'contact.reach' ? { field: 'reach', text: c.contact.errors.reach } : { text: c.common.failed });
+    }
+  };
+  if (state === 'done') return <div className="corr-ok" ref={ok} role="status"><span className="corr-check"><L n="check" /></span><h2 className="t-title">{c.contact.doneTitle}</h2><p className="t-small">{c.contact.doneBody}</p><Btn label={c.contact.done} act="contact-done" onClick={onDone} /></div>;
+  return <>
+    <div className="contact-head page-pad"><img src="/images/5argny-mark-96.png" width={48} height={48} alt="" decoding="async" /><p>{c.contact.intro}</p></div>
+    {/* the topic sits outside the form: a Seg button inside it would submit */}
+    <section className="group"><div className="corr-field" style={{ margin: 0 }}><span>{c.contact.topic}</span><Seg opts={TOPICS.map((t) => [t, c.contact.topics[t]])} val={topic} onPick={(t) => { haptic(); setTopic(t); }} /></div></section>
+    <form onSubmit={(e) => void submit(e)} onInput={() => { if (err) setErr(null); }} noValidate>
+      <section className="group">
+        <label className="corr-field"><span>{c.contact.name} ({c.common.optional})</span><input name="name" maxLength={100} autoComplete="name" /></label>
+        <label className="corr-field"><span>{c.contact.reach}</span><input name="reach" dir="ltr" inputMode="email" autoComplete="email" maxLength={120} aria-invalid={err?.field === 'reach' || undefined} aria-describedby="contact-err" /></label>
+        <label className="corr-field"><span>{c.contact.message}</span><textarea name="message" rows={5} maxLength={2000} placeholder={c.contact.messagePlaceholder} aria-invalid={err?.field === 'message' || undefined} aria-describedby="contact-err" /></label>
+        {/* honeypot: people never see or reach it; whatever a bot types is sent and the backend drops the message */}
+        <input name="website" className="contact-hp" maxLength={500} tabIndex={-1} autoComplete="off" aria-hidden="true" />
+        <p id="contact-err" className="contact-err" role="alert">{err?.text}</p>
+      </section>
+      <div className="corr-send-desk contact-send"><Btn label={state === 'sending' ? c.contact.sending : err && !err.field ? c.contact.retry : c.contact.send} kind="primary" act="contact-send" wide disabled={state === 'sending'} /></div>
+    </form>
+  </>;
+}
+export function ContactPage() {
   const { c, go, lang } = useK();
+  const home = `${langPrefix(lang)}/settings/`;
+  useEffect(() => { document.body.classList.add('form-page'); return () => document.body.classList.remove('form-page'); }, []);
+  return <Shell cur="profile" wide noLoc><div className="corr"><FormHead title={c.contact.title} home={home} /><ContactForm onDone={() => (history.length > 1 ? history.back() : go(home))} /></div></Shell>;
+}
+/** Phone: Contact us as a sheet. */
+export function useOpenContact() {
+  const { c, openSheet, closeTop } = useK();
+  return () => openSheet(c.contact.title, <div className="corr"><ContactForm onDone={() => closeTop()} /></div>);
+}
+
+function FormPage({ title, tab, p }: { title: string; tab: 'explore' | 'profile'; p?: KPlace }) {
+  const { c, lang } = useK();
   const send = useSend(p), uploading = useProofBusy();
   useEffect(() => { document.body.classList.add('form-page'); return () => document.body.classList.remove('form-page'); }, []);
   return <Shell cur={tab} wide noLoc actionbar={<Btn label={c.common.sendToTeam} kind="primary" icon="flag" act="corr-send" wide disabled={uploading} onClick={(e) => void send(e)} />}>
-    <div className="corr"><div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><IconBtn icon="back" label={c.common.back} cls="filled" act="page-back" onClick={() => (history.length > 1 ? history.back() : go(p ? placeHref(p, lang) : `${langPrefix(lang)}/settings/`))} /><h1 className="t-title grow">{title}</h1></div><CorrForm p={p} /></div>
+    <div className="corr"><FormHead title={title} home={p ? placeHref(p, lang) : `${langPrefix(lang)}/settings/`} /><CorrForm p={p} /></div>
     {/* desktop has no fixed action bar (it hides at 1024 px), so the send button closes the form and sticks to the bottom of the column */}
     <div className="corr-send-desk desk-only"><Btn label={c.common.sendToTeam} kind="primary" icon="flag" act="corr-send" wide disabled={uploading} onClick={(e) => void send(e)} /></div>
   </Shell>;
