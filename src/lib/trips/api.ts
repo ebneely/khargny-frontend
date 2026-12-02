@@ -172,7 +172,8 @@ export function signIn(email: string, password: string) {
   // One 5argny account (P1): `kind` is no longer a permission, so a lister signs in here too.
   return auth('sign-in/email', { email, password });
 }
-export const signUp = (input: { name: string; email: string; phone: string; password: string }) =>
+/** Row 244: `phoneProof` is what POST /v1/auth/phone/check gave for this exact phone; no account is made without it. */
+export const signUp = (input: { name: string; email: string; phone: string; password: string; phoneProof: string }) =>
   auth('sign-up/email', { ...input, kind: 'customer' });
 export async function signOut() {
   const token = tripsToken();

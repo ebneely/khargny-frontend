@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useI18n } from '@/i18n/LocaleProvider';
-import { savedInvite, signIn, signOut, signUp, tripsRequest, useErrorText, useMe } from '@/lib/trips/api';
+import { copy } from '@5argny/core';
+import { savedInvite, signIn, signOut, tripsRequest, useErrorText, useMe } from '@/lib/trips/api';
+import { egyptPhone } from '@/lib/trips/validate';
+import { SignUpCode, SignUpCodeCss, detailsStep, useSignUpCode } from '@/components/k/signup-code';
 import { TripsShell, useTripText } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
 import s from '@/components/trips/Trips.module.css';
@@ -74,7 +77,7 @@ function SignIn() {
 }
 
 function AuthForm({ initialMode, onAuthed }: { initialMode: 'in' | 'up'; onAuthed: (mode: 'in' | 'up') => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const errorText = useErrorText();
   const queries = useQueryClient();
   const [mode, setMode] = useState(initialMode);
@@ -87,16 +90,30 @@ function AuthForm({ initialMode, onAuthed }: { initialMode: 'in' | 'up'; onAuthe
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }),
   });
 
+  const signedIn = () => {
+    onAuthed(mode);
+    return queries.invalidateQueries({ queryKey: ['trips', 'me'] });
+  };
+  // row 244: sign-up asks for the SMS code first; the account is made only with the proof of a right code
+  const v = copy[locale].verify;
+  const code = useSignUpCode(locale, (failure) => errorText(failure, t), signedIn);
+  const shown = error || (mode === 'up' ? code.error : '');
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy || code.busy || code.step === 'code') return;
     setError('');
-    if (mode === 'up' && !terms) return setError(t('tripsAuth.termsRequired'));
+    code.setError('');
+    if (mode === 'up') {
+      if (!terms) return setError(t('tripsAuth.termsRequired'));
+      const phone = egyptPhone(form.phone);
+      if (!phone) return setError(v.errors.mobile);
+      return code.begin({ name: form.name.trim(), email: form.email.trim(), phone, password: form.password });
+    }
     setBusy(true);
     try {
-      if (mode === 'up') await signUp(form);
-      else await signIn(form.email, form.password);
-      onAuthed(mode);
-      await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
+      await signIn(form.email, form.password);
+      await signedIn();
     } catch (failure) {
       setError(errorText(failure, t));
     } finally {
@@ -112,7 +129,14 @@ function AuthForm({ initialMode, onAuthed }: { initialMode: 'in' | 'up'; onAuthe
           {t('trips.hero')}
         </p>
       )}
-      <form className={`${s.panel} ${s.form}`} onSubmit={submit}>
+      {mode === 'up' && code.step === 'code' ? (
+        <form className={s.panel} noValidate onSubmit={(e) => e.preventDefault()}>
+          <SignUpCodeCss />
+          <SignUpCode s={code} />
+        </form>
+      ) : (
+      <form className={`${s.panel} ${s.form} ${(mode === 'up' && detailsStep(code)) || ''}`} onSubmit={submit}>
+        <SignUpCodeCss />
         {mode === 'up' && (
           <label className={s.field}>
             {t('tripsAuth.name')}
@@ -162,13 +186,13 @@ function AuthForm({ initialMode, onAuthed }: { initialMode: 'in' | 'up'; onAuthe
             <span>{t('tripsAuth.acceptTerms')}</span>
           </label>
         )}
-        {error && (
+        {shown && (
           <p className={s.error} role="alert">
-            {error}
+            {shown}
           </p>
         )}
-        <button type="submit" className={`${s.primary} ${s.wide}`} disabled={busy}>
-          {t(mode === 'up' ? 'tripsAuth.signUp' : 'tripsAuth.signIn')}
+        <button type="submit" className={`${s.primary} ${s.wide}`} disabled={busy || code.busy}>
+          {mode === 'up' ? v.send : t('tripsAuth.signIn')}
         </button>
         <button
           type="button"
@@ -176,11 +200,13 @@ function AuthForm({ initialMode, onAuthed }: { initialMode: 'in' | 'up'; onAuthe
           onClick={() => {
             setMode(mode === 'up' ? 'in' : 'up');
             setError('');
+            code.setError('');
           }}
         >
           {t(mode === 'up' ? 'tripsAuth.haveAccount' : 'tripsAuth.noAccount')}
         </button>
       </form>
+      )}
     </div>
   );
 }
