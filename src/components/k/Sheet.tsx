@@ -124,6 +124,7 @@ function SheetView({ entry, index, top, alone, head, body, foot }: { entry: Shee
   const { closeTop, removeSheet } = useK();
   const ref = useRef<El>(null);
   const first = index === 0;
+  const arrival = useRef<ReturnType<typeof setTimeout>>(undefined); // row 247: the late inert timer, cancelled the moment the sheet starts closing
 
   // present
   useLayoutEffect(() => {
@@ -150,7 +151,7 @@ function SheetView({ entry, index, top, alone, head, body, foot }: { entry: Shee
       requestAnimationFrame(() => depth(1, true));
     }
     // after it arrives: inert re-styles the whole page and focus forces a layout pass; the scrim already takes every tap
-    const f = setTimeout(() => { if (sh.isConnected) document.querySelectorAll<HTMLElement>('#app, .chrome-top').forEach((x) => { x.inert = true; }); sh.focus({ preventScroll: true }); }, SHEET().ms);
+    const f = arrival.current = setTimeout(() => { if (sh.isConnected) document.querySelectorAll<HTMLElement>('#app, .chrome-top').forEach((x) => { x.inert = true; }); sh.focus({ preventScroll: true }); }, SHEET().ms);
     return () => clearTimeout(f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -166,6 +167,7 @@ function SheetView({ entry, index, top, alone, head, body, foot }: { entry: Shee
   // dismiss
   useEffect(() => {
     if (!entry.closing) return; const sh = ref.current!;
+    clearTimeout(arrival.current);
     // the full-page map sheet fades away under reduced motion (no travel, owner 2026-11-26 round 2); every other sheet
     // keeps its slide
     if (entry.kind === 'map' && reduce()) sh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out' });
