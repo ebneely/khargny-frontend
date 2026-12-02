@@ -80,7 +80,7 @@ export async function landingMetadata(type: LandingType, query: LandingQuery, lo
     path,
     locale,
     title: `${landingTitle(landing.facts, locale)}${pageTitleSuffix(page, locale)} | ${brand}`,
-    description: landingDescription(landing.facts, locale),
+    description: landingDescription(landing.facts, locale, page),
   });
 }
 

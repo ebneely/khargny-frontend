@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { getApiBaseUrl } from '@/lib/config';
 import { backendHeaders } from '@/lib/backend-headers';
 import { currentLocale, pageMetadata } from '@/lib/seo';
+import { tripMeta } from '@/lib/page-meta';
 import type { Trip } from '@/lib/trips/api';
 import { TripClient } from './TripClient';
 
@@ -25,9 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const path = `/trips/${encodeURIComponent(id)}`;
   if (!trip)
     return pageMetadata({ path, locale, title: locale === 'ar' ? 'رحلة' : 'Trip', description: '', noindex: true });
-  const title = locale === 'en' && trip.titleEn ? trip.titleEn : trip.title;
-  const description = (trip.description ?? '').slice(0, 160) || `${trip.destination} · ${trip.agency.name}`;
-  return pageMetadata({ path, locale, title, description });
+  return pageMetadata({ path, locale, ...tripMeta(trip, locale) });
 }
 
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {

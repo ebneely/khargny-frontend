@@ -178,14 +178,20 @@ export function pageTitleSuffix(page: number, locale: Locale): string {
   return locale === 'ar' ? ` - صفحة ${page}` : ` - page ${page}`;
 }
 
-export function landingDescription(facts: LandingFacts, locale: Locale): string {
+/** Page 2+ of a list opens its description with the page number, so it never repeats page 1's (S12). */
+export function landingDescription(facts: LandingFacts, locale: Locale, page = 1): string {
+  const lead = page > 1 ? (locale === 'ar' ? `صفحة ${page}: ` : `Page ${page}: `) : '';
+  return `${lead}${landingDescriptionFor(facts, locale)}`;
+}
+
+function landingDescriptionFor(facts: LandingFacts, locale: Locale): string {
   const ar = locale === 'ar';
   const place = landingPlace(facts, locale);
   const category = categoryName(facts, locale);
   const open = facts.openNow;
   if (category)
     return ar
-      ? `${landingTitle(facts, locale)}: ${facts.count} ${category} على خرجني، ${open} منهم فاتحين دلوقتي. العنوان والمواعيد والصور لكل مكان.`
+      ? `${landingTitle(facts, locale)}: ${placesText('ar', facts.count)} على خرجني، ${open} منهم فاتحين دلوقتي. العنوان والمواعيد والصور لكل مكان.`
       : `${facts.count} ${category.toLowerCase()} in ${place}, ${open} of them open right now. Addresses, photos and opening hours where known, on 5argny.`;
   return ar
     ? `${landingTitle(facts, locale)}: ${placesText('ar', facts.count)} على خرجني، ${open} منهم فاتحين دلوقتي. كافيهات ومطاعم وأماكن خروج مختارة.`

@@ -7,6 +7,7 @@ import { CollectionView } from '@/components/k/collections';
 import { SheetRoot } from '@/components/k/landing';
 import { getCategories, getCities, getCollection, publicHydration } from '@/lib/server/public-data';
 import { isIndexableCollection } from '@/lib/collection-seo';
+import { collectionMeta } from '@/lib/page-meta';
 import type { Locale } from '@/i18n/dictionaries';
 
 // A collection link (spec 002 T024): a page on desktop; on a phone, Home with the collection as a sheet over it.
@@ -30,13 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug, lang } = await params; const locale = localeOf(lang);
   const raw = await teamCollection(slug);
   if (!raw) return pageMetadata({ path: `/c/${slug}`, locale, title: locale === 'ar' ? 'مجموعة' : 'Collection', description: locale === 'ar' ? 'مجموعة أماكن على خرجني.' : 'A collection of places on 5argny.', noindex: true });
-  const title = heading(raw, locale);
-  const names = raw.places!.slice(0, 3).map((p) => (locale === 'ar' ? p.name : p.nameEn || p.name)).filter(Boolean).join(locale === 'ar' ? '، ' : ', ');
-  const n = raw.places!.length;
   return pageMetadata({
-    path: `/c/${slug}`, locale,
-    title: locale === 'ar' ? `${title} | خرجني` : `${title} in Egypt | 5argny`,
-    description: locale === 'ar' ? `${title}: ${n} مكان من اختيار فريق خرجني، منهم ${names}.` : `${title}: ${n} places picked by the 5argny team, including ${names}.`,
+    path: `/c/${slug}`, locale, ...collectionMeta(raw, locale),
     // Under 5 photographed places the page is thin: reachable for shared links, but out of the index and the sitemap.
     noindex: !isIndexableCollection(raw),
   });

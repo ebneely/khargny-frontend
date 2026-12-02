@@ -22,6 +22,7 @@ import { hreflangFor } from '@5argny/core/rules/locale';
 import { normalizePhoto, type Photo } from '@/lib/place-photo';
 import { isPreviewDeployment } from '@/lib/seo-environment';
 import { clampDescription, fitTitle } from './seo-text';
+import { HOME_META } from './page-meta';
 
 export { isPreviewDeployment } from '@/lib/seo-environment';
 export { urlFor } from './site-url';
@@ -123,9 +124,7 @@ export function brandAlternateNames(): string[] {
 
 /** The home page's title is the one place a title carries both spellings. */
 export function homeTitle(locale: Locale): string {
-  return locale === 'ar'
-    ? `محرك اكتشاف مصر · خرجني (${BRAND_SPELLING})`
-    : `The discovery engine for Egypt · ${BRAND_SPELLING} (Khargny)`;
+  return HOME_META[locale].title;
 }
 
 export function pageMetadata({ path, locale, title, description, image = defaultShareImage(), type = 'website', noindex = false, titleFitted = false }: {
