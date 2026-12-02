@@ -208,20 +208,19 @@ export function useMe(refetchInterval?: number) {
   return { token, ...query };
 }
 
-/** Row 232: GET /v1/me answers for an unverified account too; every other account route is 403 PHONE_NOT_VERIFIED until Telegram confirms the phone. */
+/** Row 239: GET /v1/me answers for an unverified account too; every other account route is 403 PHONE_NOT_VERIFIED until an SMS code confirms the phone. */
 export type PhoneMe = { id: string; name: string; email: string; kind: string; phone: string; phoneVerified: boolean };
 export const phoneRequest = <T>(method: HttpMethod, path: string, body?: unknown) => {
   const token = tripsToken();
   return apiRequest<T>(method, `/v1${path}`, { body, headers: token ? { Authorization: `Bearer ${token}` } : {} });
 };
-/** Polls every 2 s while the phone is unverified (react-query pauses the interval in a hidden tab). A dead token is forgotten. */
+/** Who is signed in and whether the phone is verified. A dead token is forgotten. */
 export function usePhoneMe() {
   const token = useTripsToken();
   const query = useQuery({
     queryKey: ['phone', 'me', token],
     enabled: Boolean(token),
     retry: false,
-    refetchInterval: (q) => (q.state.data && !q.state.data.phoneVerified ? 2000 : false),
     queryFn: async () => {
       try {
         return await phoneRequest<PhoneMe>('GET', '/me');

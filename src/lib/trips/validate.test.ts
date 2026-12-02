@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { egyptPhone, phoneDigits, signUpIssue } from './validate';
+import { codeDigits, egyptPhone, phoneDigits, signUpIssue } from './validate';
 
 describe('sign-up validation', () => {
   it('saves an Egyptian mobile as +20 and ten digits', () => {
@@ -20,5 +20,15 @@ describe('sign-up validation', () => {
     expect(signUpIssue({ ...ok, phone: '12' })?.key).toBe('mobile');
     expect(signUpIssue({ ...ok, password: '1234567', confirm: '1234567' })?.key).toBe('passwordShort');
     expect(signUpIssue({ ...ok, confirm: 'x' })?.key).toBe('mismatch');
+  });
+});
+
+describe('SMS code field', () => {
+  it('keeps 6 western digits, whatever was typed or pasted', () => {
+    expect(codeDigits('482913')).toBe('482913');
+    expect(codeDigits('\u0664\u0668\u0662\u0669\u0661\u0663')).toBe('482913');
+    expect(codeDigits('\u06F4\u06F8\u06F2\u06F9\u06F1\u06F3')).toBe('482913');
+    expect(codeDigits('482 913 77')).toBe('482913');
+    expect(codeDigits('ab')).toBe('');
   });
 });

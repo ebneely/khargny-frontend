@@ -1,51 +1,72 @@
 'use client';
-// Row 232: a signed-in account whose phone Telegram has not confirmed sees only this screen. The server gate is the real lock
+// Row 239: a signed-in account whose phone is not confirmed by an SMS code sees only this screen. The server gate is the real lock
 // (403 PHONE_NOT_VERIFIED on every account route); this is its face. It carries its own styles so it looks the same in both layouts.
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { copy, fill, type Lang } from '@5argny/core';
 import { ApiError } from '@/lib/api/client';
-import { phoneRequest, signOut, tripsRequest, usePhoneMe } from '@/lib/trips/api';
-import { egyptPhone, phoneDigits } from '@/lib/trips/validate';
+import { phoneRequest, signOut, tripsRequest, usePhoneMe, type PhoneMe } from '@/lib/trips/api';
+import { codeDigits, egyptPhone, phoneDigits } from '@/lib/trips/validate';
 
-const LINK_TTL_MS = 10 * 60_000;
+const RESEND_SECONDS = 60;
 const css = `
 .vg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;overflow:auto;background:var(--bg,#FBF6EE);color:var(--ink,#241C16);font-family:var(--text,system-ui,sans-serif)}
 .vg-box{width:100%;max-width:400px;display:grid;gap:16px}
 .vg h1{margin:0;font:800 26px/1.15 var(--display,inherit)}
 .vg p{margin:0;color:var(--ink2,#6E6259);font-size:15px;line-height:1.5}
 .vg-phone{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card,#FFFDF9);box-shadow:0 1px 2px rgba(36,28,22,.08)}
-.vg-phone b{flex:1;font-size:17px;direction:ltr;text-align:start;font-variant-numeric:tabular-nums}
+.vg-phone b{display:inline-block;font-size:17px;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .vg-phone small{display:block;font-size:12px;color:var(--ink2,#6E6259);font-weight:500}
 .vg input{flex:1;min-width:0;height:40px;border:0;border-radius:10px;padding:0 10px;font:inherit;font-size:16px;background:var(--fill,#F2E9DD);color:inherit;direction:ltr}
-.vg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:999px;font:700 16px/1 inherit;cursor:pointer;background:var(--fill,#F2E9DD);color:inherit;text-decoration:none}
+.vg-code{display:grid;gap:8px}
+.vg-code label{font-size:13px;font-weight:600;color:var(--ink2,#6E6259)}
+.vg .vg-code input{width:100%;height:56px;border-radius:14px;padding:0 0 0 .5em;text-align:center;font:700 26px/1 inherit;letter-spacing:.5em;font-variant-numeric:tabular-nums;outline:2px solid transparent;outline-offset:0;transition:outline-color .15s ease-out}
+.vg .vg-code input:focus-visible{outline-color:var(--accent,#D9622A)}
+.vg .vg-code input[aria-invalid=true]{outline-color:var(--warn,#A24A05)}
+.vg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:999px;font:700 16px/1 inherit;cursor:pointer;background:var(--fill,#F2E9DD);color:inherit;text-decoration:none;transition:transform .1s ease-out}
 .vg-btn.primary{background:var(--accent,#D9622A);color:var(--accent-ink,#fff)}
+.vg-btn:active:not(:disabled){transform:scale(.97)}
 .vg-btn:disabled{opacity:.6;cursor:default}
-.vg-link{background:none;border:0;padding:6px;font:600 14px/1.2 inherit;color:var(--accent,#D9622A);cursor:pointer;text-decoration:none}
-.vg-err{color:var(--warn,#A24A05);font-weight:700;font-size:14px}
-.vg-wait{display:flex;align-items:center;gap:12px;font-weight:700}
-.vg-spin{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--accent-soft,rgba(217,98,42,.2));border-top-color:var(--accent,#D9622A);animation:vg-rot .9s linear infinite}
-@keyframes vg-rot{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.vg-spin{animation-duration:3s}}
+.vg-link{background:none;border:0;padding:6px;min-height:44px;font:600 14px/1.2 inherit;color:var(--accent,#D9622A);cursor:pointer;text-decoration:none}
+.vg-link:disabled{color:var(--ink2,#6E6259);cursor:default;font-variant-numeric:tabular-nums}
+.vg .vg-err{color:var(--warn,#A24A05);font-weight:700;font-size:14px;min-height:21px}
+.vg .vg-ok{color:var(--good,#0A7A45);font-weight:700;font-size:17px}
+@media (prefers-reduced-motion:reduce){.vg-btn,.vg .vg-code input{transition:none}.vg-btn:active:not(:disabled){transform:none}}
 `;
 
-type Phase = 'idle' | 'waiting';
+type Step = 'send' | 'code' | 'done';
 
 function Gate({ lang, phone }: { lang: Lang; phone: string }) {
   const v = copy[lang].verify;
   const queries = useQueryClient();
-  const [phase, setPhase] = useState<Phase>('idle');
-  const [url, setUrl] = useState('');
+  const [step, setStep] = useState<Step>('send');
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const field = useRef<HTMLInputElement>(null);
+  const until = useRef(0);
+  const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(opening.current), []);
+  // the resend countdown reads the clock, so a sleeping tab cannot stretch it
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setInterval(() => setWait(Math.max(0, Math.ceil((until.current - Date.now()) / 1000))), 1000);
+    return () => clearInterval(t);
+  }, [wait > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const startWait = (seconds: number) => { until.current = Date.now() + seconds * 1000; setWait(seconds); };
+  useEffect(() => { if (step === 'code' && !busy) field.current?.focus(); }, [step, busy]);
 
   const fail = (e: unknown) => {
     const x = v.errors;
     if (!(e instanceof ApiError)) return x.network;
+    if (e.code === 'CODE_WRONG') return x.wrong;
+    if (e.code === 'CODE_EXPIRED') return x.expired;
+    if (e.code === 'CODE_TOO_SOON') return fill(x.tooSoon, { seconds: e.retryAfter ?? RESEND_SECONDS });
+    if (e.code === 'CODE_LIMIT') return x.limit;
+    if (e.code === 'SMS_FAILED') return x.smsFailed;
     if (e.code === 'VERIFY_UNAVAILABLE') return x.unavailable;
     if (e.code === 'PHONE_TAKEN') return x.phoneTaken;
     if (e.code === 'INVALID_PHONE' || e.status === 422) return x.mobile;
@@ -53,18 +74,37 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
   };
   const refresh = () => queries.invalidateQueries({ queryKey: ['phone', 'me'] });
 
-  const start = async () => {
-    if (busy) return;
+  const send = async () => {
+    if (busy || wait > 0) return;
     setBusy(true); setError('');
-    // opened in the click itself: a window opened after the request is blocked on iPhone Safari
-    const popup = window.open('about:blank', '_blank');
     try {
-      const r = await phoneRequest<{ url: string }>('POST', '/me/phone/telegram');
-      setUrl(r.url); setPhase('waiting');
-      if (popup) { popup.opener = null; popup.location.href = r.url; }
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => { setPhase('idle'); setUrl(''); setError(v.errors.expired); }, LINK_TTL_MS);
-    } catch (e) { popup?.close(); setError(fail(e)); } finally { setBusy(false); }
+      const r = await phoneRequest<{ retryAfter: number }>('POST', '/me/phone/code');
+      setCode(''); setStep('code'); startWait(r.retryAfter || RESEND_SECONDS);
+    } catch (e) {
+      setError(fail(e));
+      // a code is already on its way (asked a moment ago, maybe before a reload): show the field and the real wait
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'ALREADY_VERIFIED') void refresh();
+    } finally { setBusy(false); }
+  };
+
+  const check = async (value: string) => {
+    setBusy(true); setError('');
+    try {
+      const me = await phoneRequest<PhoneMe>('POST', '/me/phone/verify', { code: value });
+      setStep('done');
+      // a beat to read "verified", then the gate opens from the answer itself: no reload, no second request
+      opening.current = setTimeout(() => queries.setQueriesData({ queryKey: ['phone', 'me'] }, me), 900);
+    } catch (e) {
+      setCode(''); setError(fail(e));
+      if (e instanceof ApiError && e.code === 'ALREADY_VERIFIED') void refresh();
+    } finally { setBusy(false); }
+  };
+  const typed = (raw: string) => {
+    const next = codeDigits(raw);
+    setCode(next);
+    if (next.length < 6) { if (next) setError(''); return; }
+    if (!busy) void check(next);
   };
 
   const savePhone = async (e: React.FormEvent) => {
@@ -74,34 +114,42 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
     setBusy(true); setError('');
     try {
       await phoneRequest('PATCH', '/me/phone', { phone: next });
-      clearTimeout(timer.current); setPhase('idle'); setUrl(''); setEditing(false);
+      // the old code went to the old number: start over
+      setStep('send'); setCode(''); setWait(0); setEditing(false);
       await refresh();
     } catch (x) { setError(fail(x)); } finally { setBusy(false); }
   };
 
-  return <div className="vg" role="dialog" aria-modal="true" aria-labelledby="vg-title" data-gate="phone" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  return <div className="vg" role="dialog" aria-modal="true" aria-labelledby="vg-title" data-gate="phone" data-step={step} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
     <style>{css}</style>
     <div className="vg-box">
       <h1 id="vg-title">{v.title}</h1>
-      <p>{v.why}</p>
-      {editing
+      <p>{step === 'code' ? fill(v.sentTo, { phone: `⁦${phone}⁩` }) : v.why}</p>
+      {step === 'done' ? null : editing
         ? <form className="vg-phone" onSubmit={(e) => void savePhone(e)} noValidate>
           <b style={{ flex: 'none' }}>+20</b>
           <input value={draft} inputMode="numeric" type="tel" autoComplete="tel-national" aria-label={v.yourNumber} autoFocus onChange={(e) => setDraft(phoneDigits(e.target.value))} />
           <button className="vg-link" type="submit" disabled={busy}>{v.save}</button>
           <button className="vg-link" type="button" onClick={() => { setEditing(false); setError(''); }}>{v.cancel}</button>
         </form>
-        : <div className="vg-phone"><span><small>{v.yourNumber}</small><b data-phone>{phone}</b></span><button className="vg-link" type="button" data-act="verify-change" onClick={() => { setDraft(''); setEditing(true); }}>{v.change}</button></div>}
-      {error ? <p className="vg-err" role="alert">{error}</p> : null}
-      {phase === 'waiting'
-        ? <div style={{ display: 'grid', gap: 12 }} aria-live="polite">
-          <div className="vg-wait"><span className="vg-spin" aria-hidden="true" />{v.waiting}</div>
-          <p>{fill(v.waitingSub, { phone })}</p>
-          <a className="vg-btn" href={url} target="_blank" rel="noopener noreferrer" data-act="verify-open">{v.openAgain}</a>
+        : <div className="vg-phone"><span style={{ flex: 1 }}><small>{v.yourNumber}</small><b data-phone>{phone}</b></span><button className="vg-link" type="button" data-act="verify-change" onClick={() => { setDraft(''); setError(''); setEditing(true); }}>{v.change}</button></div>}
+      {step === 'code' && !editing
+        ? <div className="vg-code">
+          <label htmlFor="vg-code">{busy ? v.checking : v.codeLabel}</label>
+          <input ref={field} id="vg-code" data-act="verify-code" value={code} onChange={(e) => typed(e.target.value)} disabled={busy}
+            type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} enterKeyHint="done" aria-invalid={Boolean(error) && !code} aria-describedby={error ? 'vg-err' : undefined} />
         </div>
-        : <button className="vg-btn primary" type="button" disabled={busy || editing} aria-busy={busy} data-act="verify-telegram" onClick={() => void start()}>{v.cta}</button>}
-      <p style={{ fontSize: 14 }}>{v.noTelegram} <a className="vg-link" href="https://telegram.org/apps" target="_blank" rel="noopener noreferrer" style={{ padding: 0 }}>{v.getTelegram}</a></p>
-      <button className="vg-link" type="button" data-act="verify-signout" style={{ justifySelf: 'start', padding: 0 }} onClick={() => void signOut().then(() => queries.invalidateQueries())}>{v.signOut}</button>
+        : null}
+      {/* always there, so a refusal never moves the field or the buttons */}
+      {step === 'done' ? null : <p className="vg-err" id="vg-err" role="alert">{error}</p>}
+      {step === 'done' ? <p className="vg-ok" role="status" data-verified>{v.done} ✓</p> : null}
+      {step === 'send'
+        ? <button className="vg-btn primary" type="button" disabled={busy || editing} aria-busy={busy} data-act="verify-send" onClick={() => void send()}>{busy ? v.sending : v.send}</button>
+        : null}
+      {step === 'code' && !editing
+        ? <button className="vg-link" type="button" data-act="verify-resend" style={{ justifySelf: 'start', padding: 0 }} disabled={busy || wait > 0} onClick={() => void send()}>{wait > 0 ? fill(v.resendIn, { seconds: wait }) : v.resend}</button>
+        : null}
+      {step === 'done' ? null : <button className="vg-link" type="button" data-act="verify-signout" style={{ justifySelf: 'start', padding: 0 }} onClick={() => void signOut().then(() => queries.invalidateQueries())}>{v.signOut}</button>}
     </div>
   </div>;
 }
