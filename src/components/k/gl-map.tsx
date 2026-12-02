@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
 import { L } from './icons';
+import { endStart, peekStart, rememberMap } from './map-memory';
 
 /** OpenFreeMap's Liberty style: vector tiles, sprites and fonts, all from one keyless origin. */
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -28,7 +29,9 @@ export type LatLng = { lat: number; lng: number };
 /** What the map sheet's floating buttons ask of the map. */
 export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void; route: (line: [number, number][] | null, straight?: boolean) => void;
   /** row 109: the locate button's views: a point at an exact zoom, and the whole drawn route again (false when there is none) */
-  view: (to: LatLng, zoom: number) => void; frameRoute: () => boolean };
+  view: (to: LatLng, zoom: number) => void; frameRoute: () => boolean;
+  /** row 235: the Map tab tapped while on the map: back to the default view (the person, else every pin), animated */
+  home: () => void };
 
 /** A critically damped spring as the camera's easing: it settles with no overshoot (nothing bounces). */
 const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) / 0.9988);
@@ -173,6 +176,8 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   const fits = useRef(false);
   const hereRef = useRef(here);
   hereRef.current = here;
+  // row 235: a map restored from the memory keeps its camera: no jump to the person, no first framing of the pins
+  const keepCam = useRef(false), keepFit = useRef(false);
 
   // Create the map once it is in the document; every later change is applied by the effects below.
   useEffect(() => {
@@ -182,8 +187,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       if (!alive || !box.current) return;
       maplibre.setWorkerUrl(WORKER_URL);
       if (lang === 'ar') shapeArabic(maplibre);
+      const from = peekStart()?.cam; endStart(); // handed over once: a later remount (a filter swap) starts fresh
+      keepCam.current = keepFit.current = !!from;
       const m = new maplibre.Map({
-        container: box.current, style: MAP_STYLE, center: [EGYPT.lng, EGYPT.lat], zoom: 11,
+        container: box.current, style: MAP_STYLE, center: from ? [from.lng, from.lat] : [EGYPT.lng, EGYPT.lat], zoom: from?.zoom ?? 11, bearing: from?.bearing ?? 0, pitch: from?.pitch ?? 0,
         attributionControl: false, // row 144: no on-map credit; the OSM credit line lives on the Account page (settings.tsx)
         dragRotate: false, pitchWithRotate: false,
       });
@@ -194,6 +201,13 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         resetNorth: () => m.easeTo({ bearing: 0, ...motion(420) }),
         route: (line, straight) => drawRoute(m, line, !!straight, maplibre),
         view: (to, zoom) => m.easeTo({ center: [to.lng, to.lat], zoom, ...motion(720) }),
+        home: () => {
+          const h = hereRef.current, ps = pinsRef.current;
+          if (h) { m.easeTo({ center: [h.lng, h.lat], zoom: 13, bearing: 0, pitch: 0, ...motion(720) }); return; }
+          if (!ps.length) { m.easeTo({ center: [EGYPT.lng, EGYPT.lat], zoom: 11, bearing: 0, pitch: 0, ...motion(720) }); return; }
+          const b = new maplibre.LngLatBounds(); for (const p of ps) b.extend([p.lng, p.lat]);
+          m.fitBounds(b, { padding: 48, maxZoom: 14, bearing: 0, pitch: 0, ...motion(720) });
+        },
         frameRoute: () => {
           const d = (m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined)?.serialize().data as { geometry?: { coordinates?: [number, number][] } } | undefined;
           const line = d?.geometry?.coordinates;
@@ -242,7 +256,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       m.once('load', setup);
       m.on('moveend', sync);
       m.on('sourcedata', (e) => { if (e.sourceId === PINS && e.isSourceLoaded) sync(); });
-      m.on('moveend', () => { const c = m.getCenter(); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
+      m.on('moveend', () => { const c = m.getCenter(); rememberMap({ cam: { lng: c.lng, lat: c.lat, zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() } }); onMoveRef.current({ lat: c.lat, lng: c.lng }); });
       // names show from zoom 13; toggled when a zoom ends, never per frame (row 65: no work while the map moves)
       const far = () => box.current?.classList.toggle('far', m.getZoom() < 13);
       m.on('zoomend', far); m.once('load', far);
@@ -268,6 +282,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       // map sheet's chosen pins) frames every answer, so each ask fits the map to what it found.
       if ((refit || (!fits.current && !hereRef.current)) && pins.length) {
         fits.current = true;
+        if (keepFit.current) { keepFit.current = false; return; }
         const b = new maplibre.LngLatBounds();
         for (const p of pins) b.extend([p.lng, p.lat]);
         m.fitBounds(b, { padding: 48, maxZoom: 14, duration: 0 });
@@ -292,7 +307,8 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         el.className = 'map-me';
         el.innerHTML = '<i></i>';
         dot.current = new maplibre.Marker({ element: el }).setLngLat([here.lng, here.lat]).addTo(m);
-        if (!m.isMoving() && !pickedRef.current) m.jumpTo({ center: [here.lng, here.lat], zoom: Math.max(m.getZoom(), 13) }); // a pick already framed (a far place) is never pulled back to the person // never cut across a locate-me flight already under way
+        const kept = keepCam.current; keepCam.current = false;
+        if (!m.isMoving() && !pickedRef.current && !kept) m.jumpTo({ center: [here.lng, here.lat], zoom: Math.max(m.getZoom(), 13) }); // a pick already framed (a far place) is never pulled back to the person // never cut across a locate-me flight already under way
       } else dot.current.setLngLat([here.lng, here.lat]);
       const data = circle(here, Math.max(accuracy ?? 100, 100));
       // the accuracy circle waits for the style: added on a fresh map it threw "Style is not done loading" and never drew

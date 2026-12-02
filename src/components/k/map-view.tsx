@@ -24,6 +24,10 @@ import { NearbyMap, type MapApi, type MapPin } from './gl-map';
 import { haversineKm, isFar } from '@5argny/core/rules';
 import { fill } from '@5argny/core/copy';
 import { Go5 } from './place';
+import { beginStart, forgetMap, peekStart, rememberMap, recallMap } from './map-memory';
+
+/** row 235: the Map tab tapped while on the map: every map surface goes back to its default view */
+const RESET = 'map-reset';
 
 /** Row 187: every place the map can show (pages of 50, up to 200): the map clusters them itself, so no per-view asking. */
 async function fetchAll(): Promise<unknown[]> {
@@ -52,11 +56,12 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   onClose?: () => void;
 }) {
   const { c, lang } = useK();
-  const [picked, setPicked] = useState<string | null>(focus ?? null);
-  const [shown, setShown] = useState<string | null>(focus ?? null); // the card being drawn: it outlives `picked` while it slides away
+  const [picked, setPicked] = useState<string | null>(focus ?? peekStart()?.picked ?? null);
+  const [shown, setShown] = useState<string | null>(focus ?? peekStart()?.picked ?? null); // the card being drawn: it outlives `picked` while it slides away
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pick = (id: string | null) => {
     if (leave.current) clearTimeout(leave.current);
+    if (!focus) rememberMap({ picked: id }); // a focused place is the sheet's own memory (focus), not a pick
     setPicked(id);
     if (id) setShown(id); else leave.current = setTimeout(() => setShown(null), CARD_OUT_MS);
   };
@@ -70,6 +75,8 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   const allPins = useMemo(() => (card && card.lat != null && card.lng != null && !pins.some((x) => x.id === card.id) ? [...pins, { id: card.id, lat: card.lat, lng: card.lng, name: card.name }] : pins), [pins, card]);
 
   const api = useRef<MapApi | null>(null);
+  const reset = useRef(() => {}); reset.current = () => { pick(null); api.current?.home(); };
+  useEffect(() => { const on = () => reset.current(); addEventListener(RESET, on); return () => removeEventListener(RESET, on); }, []);
   // row 77 + 186: the road to the tapped place, from the person's exact fix (memory only) or the coarse one. Further than
   // FAR_KM in a straight line: no request and no line at all (the camera just goes to the place, the card says "~N km away").
   // A failure or a timeout keeps the pick and the card with "Road not available"; an older pick's late answer is ignored.
@@ -297,22 +304,25 @@ export function MapSheet() {
   const loc = useKS((s) => s.loc), tab = useKS((s) => s.tab);
   const sp = useSearchParams();
   // row 94: a suggestion picked on the map narrows the map (an intent or a list address), never the page under it
-  const [over, setOver] = useState<URLSearchParams | null>(null);
+  // row 235: arriving again starts from the memory (camera, pick, search, focus); read once, a deep link with its own ?q= wins
+  const [start] = useState(() => { const m = recallMap(typeof location === 'undefined' ? '' : location.search); beginStart(m); return m; });
+  const [over, setOver] = useState<URLSearchParams | null>(() => (start?.over ? new URLSearchParams(start.over) : null));
   const f = readF(over ?? sp);
-  const [focus, setFocus] = useState<KPlace | null>(null);
+  const [focus, setFocus] = useState<KPlace | null>(start?.focus ?? null);
   const [open, setOpen] = useState(false);
   // row 199: the Map tab's own tap (here or arriving) is a fresh map: no focus, no pick, the map's default filters. Arriving mounts fresh already;
   // a tap on a /map link while here has no navigation to remount, so it is caught at the document and the body is keyed anew.
   const [epoch, setEpoch] = useState(0);
-  const fresh = () => { setFocus(null); setOver(new URLSearchParams()); setQ(''); setWord(''); setOpen(false); setEpoch((e) => e + 1); };
+  const fresh = () => { forgetMap(); setFocus(null); setOver(new URLSearchParams()); setQ(''); setWord(''); setOpen(false); dispatchEvent(new Event(RESET)); };
   const again = useRef(fresh); again.current = fresh;
   useEffect(() => {
     const on = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.('a[href]'); if (a && !a.closest('.map-sug') && /\/map\/?$/.test(new URL((a as HTMLAnchorElement).href).pathname)) again.current(); };
     document.addEventListener('click', on, true); return () => document.removeEventListener('click', on, true);
   }, []);
   // the page's own search word opens the sheet already applied (?q=), so the sheet shows the pins the list shows
-  const [q, setQ] = useState(() => (sp.get('q') || '').trim());
-  const [word, setWord] = useState(() => (sp.get('q') || '').trim());
+  const [q, setQ] = useState(() => start ? start.q : (sp.get('q') || '').trim());
+  const [word, setWord] = useState(() => start ? start.q.trim() : (sp.get('q') || '').trim());
+  useEffect(() => { rememberMap({ q, over: over ? over.toString() : null, focus }); }, [q, over, focus]);
   // the ask follows the typing a beat later, so every keystroke does not re-ask the pins
   useEffect(() => { const t = setTimeout(() => setWord(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   // closing returns to the list with the same search too: on Explore the sheet's word takes the address when it closes
