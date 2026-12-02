@@ -2,13 +2,32 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCategories, getCities, getLandingIndex, getLandingPage } from '@/lib/server/public-data';
 import { ApiError } from '@/lib/api/client';
-import { landingDescription, landingPath, landingTitle, type LandingQuery, type LandingType } from '@/lib/landing';
+import { landingDescription, landingPath, landingTitle, pagedPath, pageTitleSuffix, type LandingQuery, type LandingType } from '@/lib/landing';
 import { localeOf, pageMetadata } from '@/lib/seo';
 import type { Locale } from '@/i18n/dictionaries';
 import { LandingView } from './LandingView';
 import { SiteHeader } from '@/components/ds/SiteHeader';
 
 const TOP_CITIES = 8;
+
+/** The all-Egypt category pages that qualify, biggest first, for the footer links. */
+export function categoryFooterLinks(
+  index: { type: string; categorySlug?: string; count: number }[],
+  categories: { slug: string; nameAr?: string; nameEn?: string | null }[],
+  locale: Locale,
+) {
+  return index
+    .filter((row) => row.type === 'category' && row.categorySlug)
+    .sort((a, b) => b.count - a.count)
+    .map((row) => {
+      const category = categories.find((item) => item.slug === row.categorySlug);
+      return {
+        href: landingPath('category', { categorySlug: row.categorySlug }),
+        label: category ? (locale === 'ar' ? category.nameAr : category.nameEn || category.nameAr) || row.categorySlug! : row.categorySlug!,
+        count: row.count,
+      };
+    });
+}
 
 /**
  * Everything a landing route needs: the page's own facts and places, the city/category lookups
@@ -41,25 +60,26 @@ export async function loadLanding(type: LandingType, query: LandingQuery, page: 
         count: row.count,
       };
     });
-  return { ...landing, citySlugById, categoryNameById, topCities, page };
+  const categoryLinks = categoryFooterLinks(index.data, categories, locale);
+  return { ...landing, citySlugById, categoryNameById, topCities, categoryLinks, page };
 }
 
 /** Title, description, canonical and hreflang for a landing page, from its own numbers. */
-export async function landingMetadata(type: LandingType, query: LandingQuery, locale: Locale): Promise<Metadata> {
+export async function landingMetadata(type: LandingType, query: LandingQuery, locale: Locale, page = 1): Promise<Metadata> {
   const landing = await getLandingPage(type, query).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   });
-  const path = landingPath(type, {
+  const path = pagedPath(landingPath(type, {
     citySlug: landing.facts.city?.slug ?? query.citySlug,
     areaKey: landing.facts.area?.slug ?? query.areaKey,
     categorySlug: landing.facts.category?.slug ?? query.categorySlug,
-  });
+  }), page);
   const brand = locale === 'ar' ? 'خرجني' : '5argny';
   return pageMetadata({
     path,
     locale,
-    title: `${landingTitle(landing.facts, locale)} | ${brand}`,
+    title: `${landingTitle(landing.facts, locale)}${pageTitleSuffix(page, locale)} | ${brand}`,
     description: landingDescription(landing.facts, locale),
   });
 }
@@ -76,7 +96,7 @@ export async function LandingRoute({
   page: number;
   locale: Locale;
 }) {
-  const { facts, places, citySlugById, categoryNameById, topCities } = await loadLanding(type, query, page, locale);
+  const { facts, places, citySlugById, categoryNameById, topCities, categoryLinks } = await loadLanding(type, query, page, locale);
   // Past the last page is a 404, never an empty list claiming to be page 9.
   if (page > 1 && facts.count <= (page - 1) * 24) notFound();
   return (
@@ -90,6 +110,7 @@ export async function LandingRoute({
         citySlugById={citySlugById}
         categoryNameById={categoryNameById}
         cityLinks={topCities}
+        categoryLinks={categoryLinks}
       />
     </div>
   );

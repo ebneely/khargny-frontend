@@ -10,8 +10,8 @@ export const dynamic = 'force-static';
 type Params = { lang: string; categorySlug: string; n: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
-  const { lang, categorySlug } = await params;
-  return landingMetadata('category', { categorySlug }, localeOf(lang));
+  const { lang, categorySlug, n } = await params;
+  return landingMetadata('category', { categorySlug }, localeOf(lang), Number(n));
 }
 
 export default async function CategoryLandingListPage({ params }: { params: Promise<Params> }) {

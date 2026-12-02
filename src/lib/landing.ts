@@ -161,6 +161,16 @@ export function landingTitle(facts: LandingFacts, locale: Locale): string {
   return ar ? `أماكن في ${place}` : `Places in ${place}`;
 }
 
+/** Page 2+ of a list lives at `<path>/page/<n>` and is its own indexable page: self-canonical, its own title. */
+export function pagedPath(path: string, page: number): string {
+  return page > 1 ? `${path}/page/${page}` : path;
+}
+
+export function pageTitleSuffix(page: number, locale: Locale): string {
+  if (page <= 1) return '';
+  return locale === 'ar' ? ` - صفحة ${page}` : ` - page ${page}`;
+}
+
 export function landingDescription(facts: LandingFacts, locale: Locale): string {
   const ar = locale === 'ar';
   const place = landingPlace(facts, locale);

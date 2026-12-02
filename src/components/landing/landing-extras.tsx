@@ -28,7 +28,8 @@ export function LandingExtras({
   // Only a link whose target page exists: the same thin-content guard (>= 5 places) the API
   // applies, checked here because every chip count is the count of that target's own scope.
   const linked = <T extends { count: number }>(rows: T[]) => rows.filter((row) => row.count >= 5);
-  const areas = linked(facts.topAreas).filter((area) => area.areaKey !== facts.area?.slug);
+  // An area is a place inside a city: on the all-Egypt category page there is no city to put in its address.
+  const areas = citySlug ? linked(facts.topAreas).filter((area) => area.areaKey !== facts.area?.slug) : [];
   const categories = linked(facts.topCategories).filter((item) => item.slug !== facts.category?.slug);
 
   return (
@@ -104,17 +105,40 @@ export function LandingExtras({
   );
 }
 
+/**
+ * Links to the other pages of a list the page itself only shows the first 24 of: server-rendered anchors, so a
+ * crawler can follow them (the visitor's own list loads more as they scroll).
+ */
+export function ListPageLinks({ path, total, limit = 24, locale }: { path: string; total: number; limit?: number; locale: Locale }) {
+  const pages = Math.ceil(total / limit);
+  if (pages < 2) return null;
+  const ar = locale === 'ar';
+  const prefix = langPrefix(locale);
+  return (
+    <nav aria-label={ar ? 'صفحات القائمة' : 'List pages'} className="mt-8 flex flex-wrap items-center gap-1 text-sm">
+      {Array.from({ length: pages - 1 }, (_, i) => i + 2).map((number) => (
+        <Link key={number} href={`${prefix}${path}/page/${number}/`} className="rounded-md px-3 py-2 hover:bg-muted">
+          {ar ? `صفحة ${number}` : `Page ${number}`}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** The footer's city links: real anchors to the biggest city landing pages. */
 export function CityLandingLinks({
   links,
+  categoryLinks = [],
   locale,
   className = '',
 }: {
   links: { href: string; label: string; count: number }[];
+  /** The all-Egypt category pages (/category/cafes): without a link here nothing on the site reaches them. */
+  categoryLinks?: { href: string; label: string; count: number }[];
   locale: Locale;
   className?: string;
 }) {
-  if (!links.length) return null;
+  if (!links.length && !categoryLinks.length) return null;
   const ar = locale === 'ar';
   const prefix = langPrefix(locale);
   return (
@@ -130,6 +154,21 @@ export function CityLandingLinks({
           </li>
         ))}
       </ul>
+      {categoryLinks.length > 0 && (
+        <>
+          <h2 className="mt-6 text-sm font-medium text-muted-foreground">{ar ? 'التصنيفات' : 'Categories across Egypt'}</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {categoryLinks.map((category) => (
+              <li key={category.href}>
+                <Link href={`${prefix}${category.href}/`} className="hover:underline">
+                  {category.label}
+                  <span className="ms-2 text-muted-foreground">{category.count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </footer>
   );
 }

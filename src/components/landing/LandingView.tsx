@@ -7,6 +7,7 @@ import {
   landingIntro,
   landingPath,
   landingTitle,
+  pagedPath,
   type LandingFacts,
 } from '@/lib/landing';
 import { regionLabel } from '@/lib/egypt-regions';
@@ -27,6 +28,7 @@ export function LandingView({
   citySlugById,
   categoryNameById,
   cityLinks,
+  categoryLinks,
 }: {
   facts: LandingFacts;
   places: PlaceList;
@@ -36,6 +38,7 @@ export function LandingView({
   categoryNameById: Record<string, string>;
   /** The top city pages, for the footer of every landing page. */
   cityLinks: { href: string; label: string; count: number }[];
+  categoryLinks?: { href: string; label: string; count: number }[];
 }) {
   const ar = locale === 'ar';
   const prefix = langPrefix(locale);
@@ -52,7 +55,7 @@ export function LandingView({
   const title = landingTitle(facts, locale);
   const intro = landingIntro(facts, locale);
   const faq = landingFaq(facts, locale);
-  const canonical = urlFor(path, locale);
+  const canonical = urlFor(pagedPath(path, page), locale);
   const placeName = (place: { name: string; nameEn: string | null }) =>
     ar ? place.name : place.nameEn || place.name;
   const cityName = facts.city ? (ar ? facts.city.name : facts.city.nameEn || facts.city.name) : '';
@@ -246,7 +249,7 @@ export function LandingView({
 
       <LandingExtras facts={facts} locale={locale} />
 
-      <CityLandingLinks links={cityLinks} locale={locale} />
+      <CityLandingLinks links={cityLinks} categoryLinks={categoryLinks} locale={locale} />
     </main>
   );
 }

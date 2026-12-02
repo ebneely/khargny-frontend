@@ -7,8 +7,8 @@ import { ApiError } from '@/lib/api/client';
 import { breadcrumbSchema, graph, jsonLdScript, localeOf, urlFor } from '@/lib/seo';
 import type { Locale } from '@/i18n/dictionaries';
 import { landingFaq, landingIntro, landingPath, landingTitle, type LandingSummary } from '@/lib/landing';
-import { landingMetadata } from '@/components/landing/landing-page';
-import { CityLandingLinks, LandingExtras } from '@/components/landing/landing-extras';
+import { categoryFooterLinks, landingMetadata } from '@/components/landing/landing-page';
+import { CityLandingLinks, LandingExtras, ListPageLinks } from '@/components/landing/landing-extras';
 
 export const revalidate = 300;
 // The page states the city's numbers and its first 24 places; filters and deeper pages are the
@@ -112,8 +112,9 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
           intro={landingIntro(facts, locale)}
           seoAfter={
             <>
+              <ListPageLinks path={path} total={landing.places.total ?? 0} locale={locale} />
               <LandingExtras facts={facts} locale={locale} />
-              <CityLandingLinks links={topCities} locale={locale} />
+              <CityLandingLinks links={topCities} categoryLinks={categoryFooterLinks(index.data, data.categories, locale)} locale={locale} />
             </>
           }
         />
