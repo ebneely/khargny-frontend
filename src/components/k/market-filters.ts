@@ -14,7 +14,7 @@ export const NO_MF: MF = { where: '', cat: '', price: '', when: '', len: '', sea
 
 export const loc = (lang: Lang) => (lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB');
 export const tripTitle = (t: Pick<Trip, 'title' | 'titleEn'>, lang: Lang) => (lang === 'en' && t.titleEn) || t.title;
-export const tripDate = (t: Pick<Trip, 'startsAt'>, lang: Lang) => new Date(t.startsAt).toLocaleDateString(loc(lang), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[,،]/, '');
+export const tripDate = (t: Pick<Trip, 'startsAt'>, lang: Lang) => new Date(t.startsAt).toLocaleDateString(loc(lang), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' }).replace(/[,،]/, '');
 
 const pick = <T extends string>(v: string | null, ok: readonly T[], none: T): T => (ok.includes(v as T) ? (v as T) : none);
 /** The choices an address holds. The filters are one list, ?f=price:500-1499,when:weekend,len:day,seats,kind:event (like Explore's ?f=). */

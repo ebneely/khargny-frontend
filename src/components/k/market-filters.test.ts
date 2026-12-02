@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isDayTrip, priceBuckets, readMF, tripParams, whenRange, writeMF } from './market-filters';
+import { isDayTrip, priceBuckets, readMF, tripDate, tripParams, whenRange, writeMF } from './market-filters';
 
 describe('market filters', () => {
+  it('a trip date is the Cairo day, whatever zone the browser is in', () => {
+    // 22:30 UTC on Thursday 3 Dec is already Friday 4 Dec in Cairo (UTC+2)
+    expect(tripDate({ startsAt: '2026-12-03T22:30:00Z' }, 'en')).toBe('Fri 4 Dec');
+  });
   it('price buckets: about 3, round numbers, none for a single price', () => {
     expect(priceBuckets({ min: 300, max: 3000 })).toEqual([{ key: '-999', max: 999 }, { key: '1000-1999', min: 1000, max: 1999 }, { key: '2000-', min: 2000 }]);
     expect(priceBuckets({ min: 100, max: 160 }).length).toBeGreaterThan(0);
