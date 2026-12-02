@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   areaKeyOf,
   introWordCount,
+  joinList,
   landingFaq,
   landingIntro,
   landingPath,
@@ -100,5 +101,26 @@ describe('FAQ', () => {
     expect(faq.length).toBeLessThanOrEqual(4);
     expect(faq[0].answer).toContain('12');
     expect(faq[1].answer).toContain('4');
+  });
+});
+
+describe('plural and list wording', () => {
+  it('should write the place count with its plural in the intro (en)', () => {
+    expect(landingIntro(facts('city', { count: 120 }), 'en')).toMatch(/\b120 places\b/);
+    expect(landingIntro(facts('city', { count: 1 }), 'en')).toMatch(/\b1 place\b(?!s)/);
+  });
+
+  it('should use the Arabic count rules for places (ar)', () => {
+    expect(landingIntro(facts('city', { count: 2 }), 'ar')).toContain('مكانين');
+    expect(landingIntro(facts('city', { count: 5 }), 'ar')).toContain('5 أماكن');
+    expect(landingFaq(facts('city', { count: 120 }), 'ar')[0].answer).toContain('120 مكان');
+  });
+
+  it('should join the last item with "and" / "و" by language', () => {
+    expect(joinList(['a', 'b', 'c'], false)).toBe('a, b and c');
+    expect(joinList(['a', 'b'], false)).toBe('a and b');
+    expect(joinList(['أ', 'ب', 'ج'], true)).toBe('أ، ب وج');
+    expect(joinList(['أ'], true)).toBe('أ');
+    expect(landingIntro(facts('city'), 'en')).toContain('Zamalek (12) and Maadi (7)');
   });
 });

@@ -1,4 +1,5 @@
 import type { Locale } from '@/i18n/dictionaries';
+import { placesText } from '@5argny/core/plural';
 
 /**
  * The landing pages of SEO-DIRECTION 4.1 / 4.9, as the website addresses them.
@@ -181,8 +182,8 @@ export function landingDescription(facts: LandingFacts, locale: Locale): string 
       ? `${facts.count} ${category} في ${place}، ${open} منهم فاتحين دلوقتي. العنوان والمواعيد والصور لكل مكان على خرجني.`
       : `${facts.count} ${category.toLowerCase()} in ${place}, ${open} of them open right now. Addresses, photos and opening hours where known, on 5argny.`;
   return ar
-    ? `${facts.count} مكان في ${place}، ${open} منهم فاتحين دلوقتي. كافيهات ومطاعم وأماكن خروج مختارة على خرجني.`
-    : `${facts.count} places in ${place}, ${open} of them open right now. Cafés, restaurants and outings on 5argny.`;
+    ? `${placesText('ar', facts.count)} في ${place}، ${open} منهم فاتحين دلوقتي. كافيهات ومطاعم وأماكن خروج مختارة على خرجني.`
+    : `${placesText('en', facts.count)} in ${place}, ${open} of them open right now. Cafés, restaurants and outings on 5argny.`;
 }
 
 function hash(value: string): number {
@@ -191,10 +192,13 @@ function hash(value: string): number {
   return result;
 }
 
-const list = (values: string[]): string =>
+/** "a, b and c" in English, "a، b وc" in Arabic (the و attaches to the last item). */
+export const joinList = (values: string[], ar: boolean): string =>
   values.length <= 1
     ? values.join('')
-    : `${values.slice(0, -1).join(', ')} ${values.at(-1)}`;
+    : ar
+      ? `${values.slice(0, -1).join('، ')} و${values.at(-1)}`
+      : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
 
 /**
  * The 80–150-word intro, written from the page's own numbers. Not a template translated once:
@@ -203,6 +207,7 @@ const list = (values: string[]): string =>
  */
 export function landingIntro(facts: LandingFacts, locale: Locale): string {
   const ar = locale === 'ar';
+  const list = (values: string[]) => joinList(values, ar);
   const place = landingPlace(facts, locale);
   const city = cityName(facts, locale);
   const category = categoryName(facts, locale);
@@ -229,11 +234,11 @@ export function landingIntro(facts: LandingFacts, locale: Locale): string {
   const sentences: string[] = [];
 
   if (ar) {
-    const thing = category ? category : 'مكان';
+    const counted = category ? `${count} ${category}` : placesText('ar', count);
     sentences.push(
       variant === 0
-        ? `خرجني بيجمع ${count} ${thing} في ${place}، منهم ${open} فاتحين دلوقتي، والباقي مواعيده مكتوبة على الصفحة.`
-        : `في ${place} عندنا ${count} ${thing} على خرجني، و${open} منهم شغالين في الوقت ده.`,
+        ? `خرجني بيجمع ${counted} في ${place}، منهم ${open} فاتحين دلوقتي، والباقي مواعيده مكتوبة على الصفحة.`
+        : `في ${place} عندنا ${counted} على خرجني، و${open} منهم شغالين في الوقت ده.`,
     );
     if (facts.category && topAreasInCategory.length)
       sentences.push(
@@ -274,7 +279,7 @@ export function landingIntro(facts: LandingFacts, locale: Locale): string {
         `روابط المناطق والأنشطة تحت بتوديك على طول لنفس نوع القايمة في حتة أضيق.`,
       );
   } else {
-    const thing = category ? category.toLowerCase() : 'place';
+    const thing = category ? category.toLowerCase() : 'places';
     sentences.push(
       variant === 0
         ? `5argny lists ${count} ${count === 1 ? thing.replace(/s$/, '') : thing} in ${place}, and ${open} of them are open right now.`
@@ -335,6 +340,7 @@ export interface LandingFaq {
 /** Three or four questions someone actually types, answered from this page's numbers. */
 export function landingFaq(facts: LandingFacts, locale: Locale): LandingFaq[] {
   const ar = locale === 'ar';
+  const list = (values: string[]) => joinList(values, ar);
   const place = landingPlace(facts, locale);
   const category = categoryName(facts, locale);
   const thing = category ? (ar ? category : category.toLowerCase()) : ar ? 'مكان' : 'place';
@@ -342,11 +348,11 @@ export function landingFaq(facts: LandingFacts, locale: Locale): LandingFaq[] {
     ar
       ? {
           question: `كام ${thing} في ${place}؟`,
-          answer: `خرجني بيجمع ${facts.count} ${thing} في ${place} دلوقتي، بالصور والعناوين ومواعيد العمل المتاحة.`,
+          answer: `خرجني بيجمع ${category ? `${facts.count} ${thing}` : placesText('ar', facts.count)} في ${place} دلوقتي، بالصور والعناوين ومواعيد العمل المتاحة.`,
         }
       : {
           question: `How many ${thing === 'place' ? 'places' : thing} are in ${place}?`,
-          answer: `5argny lists ${facts.count} ${thing === 'place' ? 'places' : thing} in ${place} right now, with photos, addresses and the opening hours we have.`,
+          answer: `5argny lists ${thing === 'place' ? placesText('en', facts.count) : `${facts.count} ${thing}`} in ${place} right now, with photos, addresses and the opening hours we have.`,
         },
     ar
       ? {
