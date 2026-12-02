@@ -1,6 +1,6 @@
 'use client';
 // The page frame of proto/index.html: #app (the page, which recedes under a sheet), #chrome (tab bar, action bar),
-// the phone tab bar (GlassTabBar), #fx (effects), plus the sheet stack and the love/share gestures.
+// the phone tab bar (TabBar), #fx (effects), plus the sheet stack and the love/share gestures.
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { bare } from '@5argny/core/rules/locale';
@@ -9,7 +9,6 @@ import { SheetHost } from './Sheet';
 import { FrameHost, TabNav } from './Shell';
 import { frameOf, tabOf } from './frame';
 import { Gestures } from './Gestures';
-import { PageMotion } from './PageMotion';
 import { OfflineBar } from './states';
 import { GetAppSheet } from './getapp';
 import { Onboarding } from './onboarding';
@@ -37,7 +36,6 @@ export function KChrome({ lang, renderedAt, children }: { lang: Lang; renderedAt
       <div id="fx" />
       <SheetHost />
       <Gestures />
-      <PageMotion />
       <OfflineBar />
       <GetAppSheet />
       <Onboarding />
