@@ -10,10 +10,16 @@ import { ApiError } from '@/lib/api/client';
  * It reads no cookies and tracks nobody: the same bytes for every place, cached for a year. An
  * unknown place or a city that does not own it is a real 404, so the route cannot be used to mint
  * links for places that do not exist.
+ *
+ * Next 16 keeps every status a static route handler returns (503 and 404 too) in its page cache for the
+ * route's `revalidate` window, and with none set that is forever. So the window is one hour, and the
+ * errors say `no-store` so no browser or CDN keeps them past it.
  */
 export const dynamic = 'force-static';
+export const revalidate = 3600;
 
-const CACHE = 'public, max-age=31536000, immutable';
+const CACHE = 'public, max-age=3600, stale-while-revalidate=86400';
+const NO_STORE = { 'cache-control': 'no-store' };
 
 /** 240×64, self-contained: no external image or font file, so it renders inside an <img>. */
 function badgeSvg(): string {
@@ -31,17 +37,17 @@ export async function GET(
   { params }: { params: Promise<{ city: string; slug: string }> },
 ) {
   const { city, slug } = await params;
-  if (!slug.endsWith('.svg')) return new Response('Not found', { status: 404 });
+  if (!slug.endsWith('.svg')) return new Response('Not found', { status: 404, headers: NO_STORE });
   const placeSlug = slug.slice(0, -'.svg'.length);
 
   try {
     const [place, cities] = await Promise.all([getPlace(placeSlug), getCities()]);
     const owner = cities.find((item) => item.slug === city);
     // A badge only exists for the city the place is really in.
-    if (!owner || owner.id !== place.cityId) return new Response('Not found', { status: 404 });
+    if (!owner || owner.id !== place.cityId) return new Response('Not found', { status: 404, headers: NO_STORE });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return new Response('Not found', { status: 404 });
-    return new Response('Badge unavailable', { status: 503 });
+    if (error instanceof ApiError && error.status === 404) return new Response('Not found', { status: 404, headers: NO_STORE });
+    return new Response('Badge unavailable', { status: 503, headers: NO_STORE });
   }
 
   return new Response(badgeSvg(), {
