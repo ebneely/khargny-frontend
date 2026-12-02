@@ -60,13 +60,16 @@ async function flush() {
   if (!batch?.length) return;
   batch.forEach((id) => asked.add(id));
   running = true;
+  // The spot this batch is asked for: if the person moves while it is in flight, its answer is for the old spot and is dropped.
+  const sentFor = here;
   try {
     const answer = readRoadAnswer(
       await apiRequest<unknown>('POST', '/v1/places/road-distance', {
-        body: { lat: here.lat, lng: here.lng, ids: batch },
+        body: { lat: sentFor.lat, lng: sentFor.lng, ids: batch },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }),
     );
+    if (here !== sentFor) return;
     if (Object.keys(answer).length) values = { ...values, ...answer };
     // An empty answer means the feature is off for this deploy: keep "~N km" and stop asking.
     else cooldownUntil = Date.now() + COOLDOWN_MS;
@@ -74,6 +77,7 @@ async function flush() {
     if (missed.length) failed = new Set([...failed, ...missed]);
     notify();
   } catch {
+    if (here !== sentFor) return;
     cooldownUntil = Date.now() + COOLDOWN_MS;
     failed = new Set([...failed, ...batch]);
     notify();
