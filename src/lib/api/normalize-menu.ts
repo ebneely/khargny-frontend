@@ -1,5 +1,6 @@
 import type { MenuImage, MenuItem, MenuSection, PlaceMenu } from "./types";
 import { IMAGE_HOSTS } from "@/lib/image-hosts";
+import { normalizeVideo } from "@/lib/video";
 
 const allowedImageHosts = new Set<string>(IMAGE_HOSTS);
 
@@ -52,6 +53,7 @@ export function normalizeMenu(raw: unknown): PlaceMenu | null {
         price: item.price,
         available: item.available,
         image: normalizeImage(item.image),
+        video: normalizeVideo(item.video),
       });
     }
     if (items.length) sections.push({

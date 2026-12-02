@@ -39,6 +39,9 @@ const en = {
   gallery: {
     photo: "View photo {index} of {total}",
     video: "Play video {index} of {total}",
+    playVideo: "Play video",
+    playVideoOf: "Play the video of {name}",
+    closeVideo: "Close video",
     more: "Open {count} more items",
     zoom: "Zoom photo",
     previous: "Previous item",
@@ -454,6 +457,9 @@ const ar: typeof en = {
   gallery: {
     photo: "افتح الصورة {index} من {total}",
     video: "شغّل الفيديو {index} من {total}",
+    playVideo: "شغّل الفيديو",
+    playVideoOf: "شغّل فيديو {name}",
+    closeVideo: "اقفل الفيديو",
     more: "افتح {count} عناصر كمان",
     zoom: "كبّر الصورة",
     previous: "العنصر السابق",

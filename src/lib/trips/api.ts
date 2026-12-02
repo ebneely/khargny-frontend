@@ -37,6 +37,8 @@ export type Trip = {
   rating: number | null;
   liked: boolean;
   coverUrl: string | null;
+  /** Row 263: one optional video beside the cover ({ url, posterUrl }; older servers send none). */
+  video?: { url: string; posterUrl: string } | null;
   agency: TripAgency;
   disclaimer: Bilingual | null;
   earlyBird: number | null;

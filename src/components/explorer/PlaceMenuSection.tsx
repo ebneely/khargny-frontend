@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/LocaleProvider";
 import { apiRequest } from "@/lib/api/client";
 import { normalizeMenu } from "@/lib/api/normalize-menu";
 import { formatMenuPrice } from "@/lib/price-bands";
+import { PosterVideo } from "@/components/media/PosterVideo";
 import styles from "./PlaceMenuSection.module.css";
 
 export function PlaceMenuSection({ slug, hasMenu }: { slug: string; hasMenu: boolean }) {
@@ -46,6 +47,15 @@ export function PlaceMenuSection({ slug, hasMenu }: { slug: string; hasMenu: boo
                   <span className={styles.description}>
                     <span className={styles.name}>{name(item.nameAr, item.nameEn)}</span>
                     {!item.available && <span className={styles.status}>{t("place.unavailable")}</span>}
+                    {item.video && (
+                      <PosterVideo
+                        video={item.video}
+                        label={t("gallery.playVideoOf", { name: name(item.nameAr, item.nameEn) ?? "" })}
+                        closeLabel={t("gallery.closeVideo")}
+                        className={styles.video}
+                        small
+                      />
+                    )}
                   </span>
                   <span className={styles.price}>{formatMenuPrice(item.price, locale)}</span>
                 </li>

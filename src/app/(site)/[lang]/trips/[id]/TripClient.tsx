@@ -38,6 +38,9 @@ import {
 } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
 import { L, iconOr } from '@/components/k/icons';
+import { PosterVideo } from '@/components/media/PosterVideo';
+import { normalizeVideo } from '@/lib/video';
+import { getApiBaseUrl } from '@/lib/config';
 import { tripRoute } from '@/lib/trips/route';
 import s from '@/components/trips/Trips.module.css';
 
@@ -68,6 +71,7 @@ export function TripClient({ id }: { id: string }) {
     );
   const data = trip.data;
   const cover = coverSrc(data);
+  const video = normalizeVideo(data.video, getApiBaseUrl());
   const items = data.includeItems ?? [];
   const includes = (items.length ? '' : (data.includes ?? ''))
     .split('\n')
@@ -91,6 +95,11 @@ export function TripClient({ id }: { id: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {cover && <img src={cover} alt={title(data)} />}
           </div>
+          {video && (
+            <div className={s.heroPhoto} style={{ marginBlockStart: 'var(--space-3)' }}>
+              <PosterVideo video={video} label={t('gallery.playVideo')} closeLabel={t('gallery.closeVideo')} />
+            </div>
+          )}
           <h1 className={s.h1} style={{ marginBlockStart: 'var(--space-5)' }}>
             {title(data)}
           </h1>
