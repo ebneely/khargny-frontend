@@ -59,6 +59,7 @@ export const en = {
     allDay: 'Open 24 hours, every day', till: 'Open till {t}', reopens: 'Opens {t}', showDetails: 'Show details',  allDayShort: 'Open 24 hours', unknown: 'Hours not listed', tellUs: 'Know the hours? Tell us',
   },
   place: {
+    playVideo: 'Play video {n}', videos: 'Videos',
     away: 'Away', perPerson: 'Per person', loveHint: 'Double-tap to love', shareHint: 'Double-tap and hold to share', hours: 'Opening hours', closedDay: 'Closed', amenities: 'What it has', amenitiesOf: 'What {name} has',
     contact: 'Address to copy', copyRide: 'Copy address', instagram: 'Instagram', website: 'Website', theWebsite: 'the website', addressCopied: 'Copied: paste it in Uber, DiDi or inDrive',
     similar: 'Similar places', events: 'Events', free: 'Free', book: 'Book', callToBook: 'Call to book', allEvents: 'See all {n} events',

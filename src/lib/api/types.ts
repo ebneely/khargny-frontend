@@ -202,6 +202,8 @@ export interface MenuItem {
   price: string;
   available: boolean;
   image: MenuImage | null;
+  /** Optional dish video (row 263): poster first, the file only loads when tapped. */
+  video?: { url: string; posterUrl: string } | null;
 }
 
 export interface MenuSection {

@@ -60,6 +60,7 @@ export const ar: Copy = {
     allDay: 'مفتوح 24 ساعة، كل يوم', till: 'مفتوح لحد {t}', reopens: 'يفتح {t}', showDetails: 'اعرض التفاصيل',  allDayShort: 'مفتوح 24 ساعة', unknown: 'المواعيد مش موجودة', tellUs: 'تعرف المواعيد؟ قولنا',
   },
   place: {
+    playVideo: 'شغّل الفيديو {n}', videos: 'فيديوهات',
     away: 'بعيد', perPerson: 'للفرد', loveHint: 'دوس مرتين عشان تحبه', shareHint: 'دوس مرتين وسيب صباعك عشان تشارك', hours: 'مواعيد العمل', closedDay: 'مقفول', amenities: 'المتاح هنا', amenitiesOf: 'المتاح في {name}',
     contact: 'العنوان للنسخ', copyRide: 'انسخ العنوان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ: الصقه في أوبر أو ديدي أو إن درايڤ',
     similar: 'أماكن شبهه', events: 'الفعاليات', free: 'مجانًا', book: 'احجز', callToBook: 'اتصل للحجز', allEvents: 'كل الفعاليات ({n})',

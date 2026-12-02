@@ -5,6 +5,7 @@ import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 import { regionLabel } from '@/lib/egypt-regions';
 import type { Category, CityWithAreas } from '@/lib/api/types';
 import type { Lang } from './rules';
+import { normalizeVideos, type VideoRef } from '@/lib/video';
 
 export type KHour = { d: number; o: string | null; c: string | null; x: boolean };
 export type KBadge = { key: string; rank?: number; windowDays?: number | null; scope?: { city?: { name?: string; nameEn?: string | null } } };
@@ -16,6 +17,8 @@ export type KPlace = {
   /** all-time counters the place itself carries; 30-day windows come from usePlaceStats */
   likes: number; saves: number; views: number; dir: number;
   badges: KBadge[]; hours: KHour[]; amen: string[]; photos: { s: string; m: string }[];
+  /** approved place videos (row 263): poster + file, the file loads only when tapped */
+  videos: VideoRef[];
   /** the API marks a paid card `sponsored`; never labelled on cards, disclosed on the place and in its ··· */
   promoted: boolean; updatedAt: string | null;
   /** the last 30 days, carried by every public card (views, saves, shares); loves and 5argny taps stay all-time */
@@ -61,7 +64,7 @@ export function toK(raw: Raw, catalog: KCatalog, lang: Lang): KPlace {
     address: str(raw.address), phone: str(raw.phone), maps: str(raw.mapsUrl), ig: str(raw.instagram), web: str(raw.website),
     lat: raw.lat == null ? null : Number(raw.lat), lng: raw.lng == null ? null : Number(raw.lng), band: (raw.priceRange as number) ?? null,
     likes: num(raw.likeCount), saves: num(raw.saveCount), views: num(raw.viewCount), dir: num(raw.directionsCount),
-    badges: (raw.badges as KBadge[]) ?? [], hours, amen, photos: photosOf(raw),
+    badges: (raw.badges as KBadge[]) ?? [], hours, amen, photos: photosOf(raw), videos: normalizeVideos(raw.videos),
     promoted: raw.sponsored === true, updatedAt: str(raw.updatedAt) || str(raw.createdAt),
     distanceKm: typeof raw.distanceKm === 'number' && Number.isFinite(raw.distanceKm) ? raw.distanceKm : null,
     popularRank: typeof raw.popularRank === 'number' && Number.isFinite(raw.popularRank) ? raw.popularRank : null,

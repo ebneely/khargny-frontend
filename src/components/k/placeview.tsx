@@ -17,6 +17,7 @@ import { Btn, IconBtn, Group, Tag } from './bits';
 import { t12, k, hypePath } from './rules';
 import { toK, placeHref, type KPlace, type KStats } from './data';
 import type { PlaceEvent } from '@/lib/api/types';
+import { PosterVideo } from '@/components/media/PosterVideo';
 import { Carousel, Meta, OpenPiece, Actions, Go5, Tile, placeStatsQuery, badgeIcon, useBadgeLabel, useShare, bumpView, useMyViews } from './place';
 import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
@@ -239,6 +240,9 @@ export function usePlaceParts(p: KPlace) {
     <div className="place-head"><OpenPiece p={p} /></div>
     <Glance p={p} band={band} onHours={() => document.getElementById(`pl-hours-${p.id}`)?.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' })} />
     <div className="place-tools"><Actions p={p} end={<IconBtn icon="more" label={c.common.more} cls="filled" act="place-more" id={p.id} onClick={placeMore} />} /></div>
+    {p.videos.length ? <div className="page-pad" data-place-videos style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBlock: '4px 12px' }}>
+      {p.videos.map((v, i) => <PosterVideo key={v.url} video={v} label={fill(c.place.playVideo, { n: i + 1 })} closeLabel={c.common.close} style={{ flex: '0 0 auto', width: 180, aspectRatio: '16 / 9', borderRadius: 14 }} />)}
+    </div> : null}
     {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang}
       onOpen={(origin) => { haptic(); void import('./map-view').then(({ PlaceRouteSheet }) => openSheet(p.name, <PlaceRouteSheet p={p} />, undefined, origin)); }} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
