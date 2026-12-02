@@ -107,6 +107,12 @@ export const getPlaceListInArea = cache(async (cityId: string, region: string, l
 
 export const getHomeSections = cache(async () => list<HomeSection>(await read('/v1/home'))
   .map((section) => ({ ...section, places: (section.places ?? []).map(normalizePlaceFlags) })));
+/** One collection (the team's, or a public one). A private or unknown slug answers 404, which the caller treats as "not for the server". */
+export const getCollection = cache(async (slug: string) => {
+  const raw = await read(`/v1/c/${encodeURIComponent(slug)}`) as { id?: string; title?: string; titleEn?: string | null; by?: string; places?: { slug?: string; name?: string; nameEn?: string | null; cityId?: string }[] } | null;
+  if (!raw?.id || !Array.isArray(raw.places)) throw new ApiError(502, null);
+  return raw;
+});
 export const getFeatured = cache(async () => normalizeFeaturedPlaces(await read('/v1/home/featured')));
 // Every read here is cached for 300 s (tagged, so POST /api/revalidate can refresh one on demand). A fetch with
 // `cache: 'no-store'` would turn any page that renders it into a per-request render, which is what kept Home and the
