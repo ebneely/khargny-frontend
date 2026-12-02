@@ -9,6 +9,7 @@ import { createStore, useStore, type StoreApi } from 'zustand';
 import { copy } from '@5argny/core/copy';
 import { nowIn, type Lang, type Now } from './rules';
 import { isSheetPath, isPlacePath } from './data';
+import { reloadOnNavigate } from './stale-reload';
 import { foldAll } from './fold';
 
 export type Tab = 'home' | 'explore' | 'map' | 'market' | 'saved' | 'profile';
@@ -240,7 +241,12 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
   // the top chrome's scroll behaviour lives in its own component now (Shell.tsx useChromeFold)
   const pathname = usePathname();
   const lastPath = useRef(pathname);
-  useEffect(() => { if (lastPath.current !== pathname && stale.current) location.reload(); lastPath.current = pathname; }, [pathname]);
+  // lastPath is the last real page: a sheet push (history.state.kSheet or a sheet path) neither reloads nor moves it, so closing the sheet is no change either
+  useEffect(() => {
+    const sheet = isSheetPath(pathname) || !!history.state?.kSheet;
+    if (reloadOnNavigate({ stale: stale.current, previous: lastPath.current, pathname, sheet })) location.reload();
+    if (!sheet) lastPath.current = pathname;
+  }, [pathname]);
   useEffect(() => {
     const cur = contentRef.current;
     if (cur && !cur.keys.includes(pathname) && !cur.keys.includes(pathname + '/') && !isSheetPath(pathname)) { setContent(null); contentRef.current = null; closeAll(); }
