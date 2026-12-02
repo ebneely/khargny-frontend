@@ -94,7 +94,13 @@ export function Gestures() {
     // teach it once
     // the tip waits for a page with posts: never over the Map tab, where there is nothing to love
     // while the new-guest intro is open it waits, and comes 2.5 s after it closes
-    const tip = () => { if (localStorage.getItem('kh.loveHint') || /\/map\/?$/.test(location.pathname)) return; localStorage.setItem('kh.loveHint', '1'); live.current.toast(live.current.hint); };
+    // row 240: only once something lovable is on screen (a post, or a place's like button), never on Contact, Settings or a form
+    const lovable = () => !!document.querySelector('.post, .place-tools [data-act="like"]');
+    const tip = (): void => {
+      if (localStorage.getItem('kh.loveHint') || /\/map\/?$/.test(location.pathname)) return;
+      if (!lovable()) { teach = setTimeout(tip, 3000); return; }
+      localStorage.setItem('kh.loveHint', '1'); live.current.toast(live.current.hint);
+    };
     let teach = setTimeout(() => { if (!document.documentElement.dataset.intro) tip(); }, 2500);
     const afterIntro = () => { clearTimeout(teach); teach = setTimeout(tip, 2500); };
     addEventListener('kh-intro-end', afterIntro);

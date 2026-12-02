@@ -64,6 +64,7 @@ function Bar({ items, current, label, dir }: { items: Item[]; current: string; l
   const anim = useRef<Animation | null>(null), at = useRef(0), atW = useRef(0);
   const [lens, setLens] = useState<{ href: string; w: number; h: number } | null>(null);
   const index = Math.max(0, items.findIndex((i) => i.key === current));
+  const shown = useRef(index);
 
   const place = useCallback((x: number, w = atW.current) => { at.current = x; atW.current = w; const p = pill.current; if (p) { p.style.transform = `translate3d(${x}px,0,0)`; p.style.width = `${w}px`; } }, []);
   // move the pill to a tab; from where it is now, so a second tap mid-flight re-targets without a jump
@@ -86,7 +87,9 @@ function Bar({ items, current, label, dir }: { items: Item[]; current: string; l
       // the pill fits its label with 14 px each side (never narrower than the tab), centred on the tab and kept inside the bar
       const barW = el.clientWidth, pad = 4;
       const next: { x: number; w: number }[] = []; tabs.forEach((t) => { const label = t.querySelector('span')?.scrollWidth ?? 0; const w = Math.min(barW - pad * 2, Math.max(t.offsetWidth, label + 28)); const x = Math.max(pad, Math.min(barW - pad - w, t.offsetLeft + t.offsetWidth / 2 - w / 2)); next[Number(t.dataset.i)] = { x, w }; }); slots.current = next; // by item, whatever the visual order
-      const s = slots.current[index]; if (s && pill.current) place(s.x, s.w);
+      // row 240: the tab shown NOW (a ref), not the index this effect closed over: a later re-measure (the bar hidden, then
+      // shown again on another page) put the pill back on Home while Account was current
+      const s = slots.current[shown.current]; if (s && pill.current) place(s.x, s.w);
       if (bendsBackdrop() && el.offsetWidth) { const w = el.offsetWidth, h = el.offsetHeight; setLens((was) => (was && was.w === w && was.h === h ? was : { href: lensMap(w, h), w, h })); }
     };
     measure();
@@ -96,7 +99,6 @@ function Bar({ items, current, label, dir }: { items: Item[]; current: string; l
   }, [items, place]);
 
   // the selected tab changed (a tap, a drag, or a navigation elsewhere): glide to it
-  const shown = useRef(index);
   useEffect(() => { if (shown.current !== index) { shown.current = index; glide(index); } }, [index, glide]);
 
   // press and drag: the pill answers on pointerdown, follows the finger, and flings to the projected tab

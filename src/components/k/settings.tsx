@@ -176,20 +176,20 @@ function ContactForm({ onDone }: { onDone: () => void }) {
         <input name="website" className="contact-hp" maxLength={500} tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <p id="contact-err" className="contact-err" role="alert">{err?.text}</p>
       </section>
-      <div className="corr-send-desk contact-send"><Btn label={state === 'sending' ? c.contact.sending : err && !err.field ? c.contact.retry : c.contact.send} kind="primary" act="contact-send" wide disabled={state === 'sending'} /></div>
+      <div className="contact-send"><Btn label={state === 'sending' ? c.contact.sending : err && !err.field ? c.contact.retry : c.contact.send} kind="primary" act="contact-send" wide disabled={state === 'sending'} /></div>
     </form>
   </>;
 }
 export function ContactPage() {
   const { c, go, lang } = useK();
   const home = `${langPrefix(lang)}/settings/`;
-  useEffect(() => { document.body.classList.add('form-page'); return () => document.body.classList.remove('form-page'); }, []);
-  return <Shell cur="profile" wide noLoc><div className="corr"><FormHead title={c.contact.title} home={home} /><ContactForm onDone={() => (history.length > 1 ? history.back() : go(home))} /></div></Shell>;
+  // row 240: no form-page class here: the tab bar stays (it hid it), and Send sits right under the form, not in a floating bar
+  return <Shell cur="profile" wide noLoc><div className="corr contact"><FormHead title={c.contact.title} home={home} /><ContactForm onDone={() => (history.length > 1 ? history.back() : go(home))} /></div></Shell>;
 }
 /** Phone: Contact us as a sheet. */
 export function useOpenContact() {
   const { c, openSheet, closeTop } = useK();
-  return () => openSheet(c.contact.title, <div className="corr"><ContactForm onDone={() => closeTop()} /></div>);
+  return () => openSheet(c.contact.title, <div className="corr contact"><ContactForm onDone={() => closeTop()} /></div>);
 }
 
 function FormPage({ title, tab, p }: { title: string; tab: 'explore' | 'profile'; p?: KPlace }) {

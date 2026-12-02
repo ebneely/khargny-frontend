@@ -611,7 +611,14 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .contact-err:empty{display:none}
 .contact-hp{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;clip-path:inset(50%)}
 .corr-ok .btn{margin-top:12px;min-width:120px}
-@media (max-width:1023px){ .corr-send-desk.contact-send{margin-inline:14px} }
+/* row 240: one column, every control the card's full width; topics share the width equally; Send is a plain full-width pill under the card */
+.corr.contact .corr-field .seg{display:flex;justify-self:stretch}
+.corr.contact .corr-field .seg button{flex:1;padding-inline:6px}
+.corr.contact .corr-field input,.corr.contact .corr-field textarea{max-width:none;width:100%}
+.corr.contact .corr-field textarea{resize:none;min-height:132px}
+.contact-send{display:flex;margin:4px 0 24px}
+.contact-send .btn{flex:1;height:44px}
+@media (max-width:1023px){ .contact-send{margin-inline:14px} }
 
 /* badges card */
 .badge-row{display:flex;align-items:flex-start;gap:10px;padding:4px 0}
