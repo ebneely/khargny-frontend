@@ -586,7 +586,7 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .corr-field input,.corr-field textarea{font:inherit;font-size:16px;line-height:1.85;padding:4px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);outline:none;resize:vertical;max-width:520px}
 .corr-field input{height:40px;line-height:normal;padding-block:0}
 .corr-field input:focus,.corr-field textarea:focus{box-shadow:0 0 0 2px var(--accent-soft)}
-.corr-field input[aria-invalid]{box-shadow:0 0 0 1.5px var(--warn)}
+.corr-field input[aria-invalid],.corr-field textarea[aria-invalid]{box-shadow:0 0 0 1.5px var(--warn)}
 .corr-pre{display:flex;align-items:center;max-width:520px;border-radius:10px;background:var(--fill)}
 .corr-pre b{padding-inline-start:12px;font-size:16px;line-height:normal;color:var(--ink2)}
 .corr-pre input{flex:1;min-width:0;background:none;box-shadow:none;padding-inline-start:6px}
@@ -603,6 +603,15 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 .corr-ok{display:grid;justify-items:center;gap:8px;text-align:center;padding:48px 24px}
 .corr-check{width:56px;height:56px;border-radius:999px;display:grid;place-items:center;background:var(--good);color:#fff;box-shadow:0 8px 24px rgba(10,122,69,.3)}
 .corr-check .lucide{width:28px;height:28px;stroke-width:2.5}
+/* Contact us (row 234): the 5argny mark beside one line of what to expect; the honeypot is out of sight and out of reach */
+.contact-head{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.contact-head img{flex:none;width:48px;height:48px}
+.contact-head p{font-size:14px;line-height:1.45;color:var(--ink2);max-width:46ch}
+.contact-err{font-size:12.5px;font-weight:650;color:var(--warn)}
+.contact-err:empty{display:none}
+.contact-hp{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;clip-path:inset(50%)}
+.corr-ok .btn{margin-top:12px;min-width:120px}
+@media (max-width:1023px){ .corr-send-desk.contact-send{margin-inline:14px} }
 
 /* badges card */
 .badge-row{display:flex;align-items:flex-start;gap:10px;padding:4px 0}

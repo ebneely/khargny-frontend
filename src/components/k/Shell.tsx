@@ -176,6 +176,7 @@ function Sidebar({ cur }: { cur: Tab }) {
   return (
     <aside className="sidebar"><nav data-slider="nav" ref={nav}><span className="pill" /><NavItems cur={cur} /></nav>
       {cols.length ? <div className="side-section"><div className="t-micro">{c.sidebar.collections}</div>{cols.map((col) => <Link key={col.id} className="side-link press" href={`${langPrefix(lang)}/c/${col.slug}/`}>{col.places[0] ? <img decoding="async" src={col.places[0].photos[0]?.s} alt="" /> : <L n="library" />}{col.title}</Link>)}</div> : null}
+      <div className="side-section"><div className="t-micro">{c.settings.help}</div><Link className="side-link press" href={`${langPrefix(lang)}/contact/`}><L n="message-circle" />{c.contact.title}</Link><Link className="side-link press" href={`${langPrefix(lang)}/settings/report/`}><Ic n="flag" />{c.settings.report}</Link></div>
       <div className="side-section side-quiet"><FootLinks cls="side-link press" /></div>
     </aside>
   );

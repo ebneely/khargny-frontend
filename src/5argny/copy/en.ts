@@ -23,7 +23,7 @@ export const en = {
     aria: 'Where', allEgypt: 'All Egypt', area: 'Area', allAreas: 'All areas', category: 'Activity', mood: 'Mood', allMoods: 'Any mood', filters: 'Filters', reset: 'Clear location and filters', resetBtn: 'Reset',
     citySheet: 'City', areaSheet: 'Area in {city}', cityPicked: '{city}. Pick an area to narrow it', cleared: 'Cleared. Showing all of Egypt', egypt: 'Egypt',
   },
-  sidebar: { shortcuts: 'Shortcuts', collections: 'Collections', privacy: 'Privacy policy', getTheApp: 'Get the app', contact: 'Contact', follow: 'Follow us' },
+  sidebar: { shortcuts: 'Shortcuts', collections: 'Collections', privacy: 'Privacy policy', getTheApp: 'Get the app', follow: 'Follow us' },
   search: {
     placeholder: 'Search places, areas, food', cancel: 'Cancel', clear: 'Clear search', remove: 'Remove',
     hints: ['Try “sushi in Zamalek”', 'Try “open now”', 'Try “قهوة”', 'Try “kids”', 'Try “rooftop”', 'Try “Golden hour outside”'],
@@ -178,6 +178,14 @@ export const en = {
     waiting: 'Waiting for Telegram…', waitingSub: 'In Telegram tap Start, then Share my phone number. It must be {phone}.', openAgain: 'Open Telegram again',
     noTelegram: "Don't have Telegram?", getTelegram: 'Get it', signOut: 'Sign out',
     errors: { expired: 'That link expired. Start again', unavailable: 'Verification is not available right now. Try again in a little while', phoneTaken: 'That number is already verified on another account', mobile: 'Egyptian mobile number, 11 digits starting with 01', failed: 'That did not go through. Try again', network: 'No connection. Try again' },
+  },
+  contact: {
+    title: 'Contact us', intro: 'Suggest a place, fix wrong info, or talk business. A person reads every message.',
+    topic: 'What is it about?', topics: { 'suggest-place': 'New place', 'wrong-info': 'Wrong info', business: 'Business', other: 'Other' },
+    name: 'Your name', reach: 'Email or WhatsApp number', message: 'Message', messagePlaceholder: 'Tell us what you need',
+    send: 'Send message', sending: 'Sending…', retry: 'Try again',
+    errors: { reach: 'Add an email or a phone number so we can reply', message: 'Write at least 10 characters', rate: 'Too many messages, try again in an hour' },
+    doneTitle: 'Got it', doneBody: 'We reply by email or WhatsApp within 2 days', done: 'Done',
   },
   report: {
     title: 'Report a problem', whatHappened: 'What happened?',

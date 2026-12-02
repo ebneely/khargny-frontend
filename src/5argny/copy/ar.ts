@@ -24,7 +24,7 @@ export const ar: Copy = {
     aria: 'فين', allEgypt: 'مصر كلها', area: 'المنطقة', allAreas: 'كل المناطق', category: 'تعمل إيه؟', mood: 'المزاج', allMoods: 'أي مزاج', filters: 'فلاتر', reset: 'امسح المكان والفلاتر', resetBtn: 'امسح',
     citySheet: 'المحافظة', areaSheet: 'منطقة في {city}', cityPicked: '{city}. اختار منطقة عشان تضيق البحث', cleared: 'اتمسح. بنعرض مصر كلها', egypt: 'مصر',
   },
-  sidebar: { shortcuts: 'عايز تعمل إيه؟', collections: 'القوايم', privacy: 'سياسة الخصوصية', getTheApp: 'نزّل التطبيق', contact: 'تواصل معانا', follow: 'تابعنا' },
+  sidebar: { shortcuts: 'عايز تعمل إيه؟', collections: 'القوايم', privacy: 'سياسة الخصوصية', getTheApp: 'نزّل التطبيق', follow: 'تابعنا' },
   search: {
     placeholder: 'ابحث عن مكان أو منطقة أو أكل', cancel: 'إلغاء', clear: 'امسح البحث', remove: 'امسح',
     hints: ['جرب “سوشي في الزمالك”', 'جرب “مفتوح دلوقتي”', 'جرب “coffee”', 'جرب “أطفال”', 'جرب “روف توب”', 'جرب “قبل المغرب”'],
@@ -178,6 +178,14 @@ export const ar: Copy = {
     waiting: 'مستنيين تيليجرام…', waitingSub: 'في تيليجرام اضغط Start وبعدين شارك رقمي. لازم يكون {phone}.', openAgain: 'افتح تيليجرام تاني',
     noTelegram: 'معندكش تيليجرام؟', getTelegram: 'نزّله', signOut: 'تسجيل الخروج',
     errors: { expired: 'اللينك انتهى. ابدأ من جديد', unavailable: 'التأكيد مش شغال دلوقتي. جرّب بعد شوية', phoneTaken: 'الرقم ده متأكد على حساب تاني', mobile: 'رقم موبايل مصري، 11 رقم بيبدأ بـ 01', failed: 'العملية ماتمتش. جرّب تاني', network: 'مفيش اتصال. جرّب تاني' },
+  },
+  contact: {
+    title: 'تواصل معانا', intro: 'اقترح مكان، صلّح معلومة غلط، أو كلمنا في شغل. كل رسالة بيقراها حد مننا.',
+    topic: 'الموضوع إيه؟', topics: { 'suggest-place': 'مكان جديد', 'wrong-info': 'معلومة غلط', business: 'شغل', other: 'حاجة تانية' },
+    name: 'اسمك', reach: 'الإيميل أو رقم الواتساب', message: 'الرسالة', messagePlaceholder: 'قولنا محتاج إيه',
+    send: 'ابعت الرسالة', sending: 'بنبعت…', retry: 'جرب تاني',
+    errors: { reach: 'اكتب إيميل أو رقم تليفون عشان نرد عليك', message: 'اكتب 10 حروف على الأقل', rate: 'رسايل كتير، جرب تاني بعد ساعة' },
+    doneTitle: 'وصلت', doneBody: 'بنرد بالإيميل أو الواتساب خلال يومين', done: 'تمام',
   },
   report: {
     title: 'بلغ عن مشكلة', whatHappened: 'إيه اللي حصل؟',
