@@ -62,7 +62,8 @@ function CodeGroup({ token }: { token: string | null | undefined }) {
   const { c, openSheet, toast } = useK();
   const code = c.account.code;
   const k = useKhargnyId(token);
-  if (token === null) return <Group title={code.title}><div className="row" data-act="code-card" data-signed-out><span className="grow t-small">{code.signedOut}</span><Btn label={c.account.signUp} kind="secondary" act="code-up" onClick={() => openSheet(c.account.signUp, <AuthSheet start="up" />)} /></div></Group>;
+  // Row 236: the code belongs to a signed-in account only; signed out, the page starts at "Your 5argny account".
+  if (token === null) return null;
   if (!k.data) return <Group title={code.title}><div className="row sk" aria-busy={k.isPending} data-act="code-card"><span style={{ width: 72, height: 72, borderRadius: 10 }} /><span className="grow">{code.title}</span></div></Group>;
   const data = k.data;
   const copy = () => { void navigator.clipboard?.writeText(data.code).then(() => toast(code.copied), () => undefined); };

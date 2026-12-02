@@ -82,10 +82,23 @@ function lockPage(on: boolean) {
       // The resting point was measured while idle (warmSheetMetrics), never here, so the first open reads no layout.
       if (restInset === null) measureRest();
       h.classList.add('sheet-abs'); restTop = lockedAt + (restInset ?? innerHeight);
+      // Row 237: iOS scrolls the page to show the keyboard and leaves it there when the keyboard goes down, so the sheet
+      // (placed in page coordinates at lockedAt) stayed shifted up. Once no field has focus, the page returns to lockedAt.
+      document.addEventListener('focusout', kbBack); visualViewport?.addEventListener('resize', kbBack);
     }
   } else if (!on && lockedAt !== null) {
+    document.removeEventListener('focusout', kbBack); visualViewport?.removeEventListener('resize', kbBack); clearTimeout(kbTimer);
     lockedAt = null; h.classList.remove('sheet-open'); held.forEach((a) => a.play()); held = [];
   }
+}
+let kbTimer: ReturnType<typeof setTimeout> | undefined;
+function kbBack() {
+  clearTimeout(kbTimer);
+  kbTimer = setTimeout(() => {
+    const a = document.activeElement as HTMLElement | null;
+    if (lockedAt === null || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) return;
+    if (Math.abs(scrollY - lockedAt) > 1) scrollTo(scrollX, lockedAt);
+  }, 120);
 }
 
 function setPos(sh: El, y: number) { sh._pos = y; sh.style.transform = `translateY(${y}px)`; }
