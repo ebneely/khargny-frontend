@@ -46,7 +46,8 @@ import s from '@/components/trips/Trips.module.css';
 
 const viewed = new Set<string>();
 
-export function TripClient({ id }: { id: string }) {
+// `seo` is what a crawler reads while the trip loads in the browser (the server already has it): one H1 and the text.
+export function TripClient({ id, seo }: { id: string; seo?: { title: string; text: string } }) {
   const { t, locale } = useI18n();
   const { href, title, date, longDate } = useTripText();
   const trip = useTrip(id);
@@ -60,6 +61,7 @@ export function TripClient({ id }: { id: string }) {
   if (trip.isPending)
     return (
       <TripsShell active="browse">
+        {seo ? <div className="sr-only"><h1>{seo.title}</h1><p>{seo.text}</p></div> : null}
         <LoadingSkeleton count={2} />
       </TripsShell>
     );

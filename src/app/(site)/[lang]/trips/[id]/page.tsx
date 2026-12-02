@@ -31,5 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <TripClient id={id} />;
+  const [locale, trip] = await Promise.all([currentLocale(), readTrip(id)]);
+  const meta = trip ? tripMeta(trip, locale) : null;
+  return <TripClient id={id} seo={meta ? { title: meta.title, text: meta.description } : undefined} />;
 }

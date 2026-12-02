@@ -69,8 +69,13 @@ export function tripMeta(
   trip: { title: string; titleEn?: string | null; description?: string | null; destination?: string; agency?: { name?: string } },
   locale: Locale,
 ): Copy {
+  const text = (trip.description ?? '').trim().slice(0, 160);
+  // A short or empty description is topped up with where it goes and who runs it, so the snippet is a sentence.
+  const where = locale === 'ar'
+    ? `رحلة إلى ${trip.destination} مع ${trip.agency?.name} على خرجني.`
+    : `Trip to ${trip.destination} with ${trip.agency?.name} on 5argny.`;
   return {
     title: locale === 'en' && trip.titleEn ? trip.titleEn : trip.title,
-    description: (trip.description ?? '').slice(0, 160) || `${trip.destination} · ${trip.agency?.name}`,
+    description: text.length >= 70 ? text : text ? `${text}. ${where}` : where,
   };
 }
