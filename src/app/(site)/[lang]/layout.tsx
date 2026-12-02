@@ -1,5 +1,6 @@
 import "../../globals.css";
 import { QueryProvider } from "@/components/QueryProvider";
+import { PhoneGate } from '@/components/k/phone-gate';
 import { Toaster } from "@/components/ui/toaster";
 import { NavProgress } from "@/components/NavProgress";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
@@ -64,6 +65,7 @@ export default async function RootLayout({
                 control, so on mobile the language switch rendered TWICE (once in the nav, once
                 floating at the bottom). The header is now the single place to switch. */}
               <NavProgress />
+              <PhoneGate lang={locale} />
               <Toaster />
               <PageViewTracker />
             </SiteSettingsProvider>

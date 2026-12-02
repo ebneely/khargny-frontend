@@ -4,6 +4,7 @@ import { Cairo, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import { HydrationBoundary } from '@tanstack/react-query';
 import { QueryProvider } from '@/components/QueryProvider';
 import { NavProgress } from '@/components/NavProgress';
+import { PhoneGate } from '@/components/k/phone-gate';
 import { PageViewTracker } from '@/components/analytics/PageViewTracker';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { graph, jsonLdScript, organizationSchema, webSiteSchema } from '@/lib/seo';
@@ -70,6 +71,7 @@ export default async function KLayout({ children, params }: Readonly<{ children:
               <KChrome lang={locale} renderedAt={renderedAt}>{children}</KChrome>
             </HydrationBoundary>
             <NavProgress />
+            <PhoneGate lang={locale} />
             <PageViewTracker />
           </QueryProvider>
         </LocaleProvider>

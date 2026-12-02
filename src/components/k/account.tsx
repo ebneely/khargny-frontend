@@ -31,14 +31,14 @@ export function useOptions(token: string | null | undefined) {
 
 type KhargnyId = { id: string; code: string; signedIn: boolean };
 
-/** Row 204: every session (guest or signed in) has one 5argny ID; the QR carries only `5argny:<id>`. */
+/** Rows 204, 232: only a signed-in, phone-verified account has a 5argny ID (guests have none); the QR carries only `5argny:<id>`. */
 export function useKhargnyId(token: string | null | undefined) {
   return useQuery({
     queryKey: ['account', 'khargny-id', token ?? null],
-    enabled: token !== undefined,
+    enabled: Boolean(token),
     retry: 1,
     staleTime: 60_000,
-    queryFn: () => apiRequest<KhargnyId>('GET', '/v1/me/khargny-id', { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+    queryFn: () => apiRequest<KhargnyId>('GET', '/v1/me/khargny-id', { headers: { Authorization: `Bearer ${token}` } }),
   });
 }
 
@@ -62,6 +62,7 @@ function CodeGroup({ token }: { token: string | null | undefined }) {
   const { c, openSheet, toast } = useK();
   const code = c.account.code;
   const k = useKhargnyId(token);
+  if (token === null) return <Group title={code.title}><div className="row" data-act="code-card" data-signed-out><span className="grow t-small">{code.signedOut}</span><Btn label={c.account.signUp} kind="secondary" act="code-up" onClick={() => openSheet(c.account.signUp, <AuthSheet start="up" />)} /></div></Group>;
   if (!k.data) return <Group title={code.title}><div className="row sk" aria-busy={k.isPending} data-act="code-card"><span style={{ width: 72, height: 72, borderRadius: 10 }} /><span className="grow">{code.title}</span></div></Group>;
   const data = k.data;
   const copy = () => { void navigator.clipboard?.writeText(data.code).then(() => toast(code.copied), () => undefined); };

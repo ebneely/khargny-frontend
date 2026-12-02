@@ -162,7 +162,7 @@ export const en = {
     haveAccount: 'I have an account', noAccount: "I'm new here",
     signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again', required: 'Fill in the highlighted fields',
     tripManager: 'Trip Manager', tripManagerSub: 'Manage your trips', placeManager: 'Place Manager', placeManagerSub: 'Manage your place',
-    code: { title: 'Your 5argny code', show: 'Show', copied: 'Code copied', hint: 'Show this to a Trip Manager to get your reward', copyLabel: 'Copy the code', qrLabel: 'Your 5argny QR code' },
+    code: { signedOut: 'Create an account to get your code', title: 'Your 5argny code', show: 'Show', copied: 'Code copied', hint: 'Show this to a Trip Manager to get your reward', copyLabel: 'Copy the code', qrLabel: 'Your 5argny QR code' },
     monetize: {
       row: 'Want to monetize with 5argny?', rowSub: 'Ask us to open it for you', sentChip: 'Request sent', declinedChip: 'Not approved', again: 'You can ask again on {date}', reason: 'Reason: {reason}',
       title: 'Monetize with 5argny', intro: 'Tell us you want to earn with 5argny. We review every request, and if it is approved the Trip Manager or the Place Manager opens for you.',
@@ -170,6 +170,14 @@ export const en = {
       accept: 'I accept the terms and conditions', termsWord: 'terms and conditions', send: 'Send request', sent: 'Request sent. We will come back to you',
     },
     errors: { phone: 'Check the phone number', failed: 'That did not go through. Try again', switch: "Couldn't open it. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password', pending: 'Your request is already with us', tooSoon: 'You can ask again later', open: 'You already have an open application', decided: 'Your application was already decided', phoneTaken: 'That phone is already used by another place. Contact us', passwordShort: 'At least 8 characters', mismatch: "Passwords don't match", mobile: 'Egyptian mobile number, 11 digits starting with 01', emailBad: 'Check the email address', network: 'No connection. Try again' },
+  },
+  // Row 232: the phone check with the Telegram bot, a full screen nobody can dismiss into the app
+  verify: {
+    title: 'Verify your phone', why: 'We check every account with Telegram, so each reward goes to a real person. It takes a few seconds.',
+    yourNumber: 'Your number', change: 'Change', save: 'Save', cancel: 'Cancel', cta: 'Verify with Telegram',
+    waiting: 'Waiting for Telegram…', waitingSub: 'In Telegram tap Start, then Share my phone number. It must be {phone}.', openAgain: 'Open Telegram again',
+    noTelegram: "Don't have Telegram?", getTelegram: 'Get it', signOut: 'Sign out',
+    errors: { expired: 'That link expired. Start again', unavailable: 'Verification is not available right now. Try again in a little while', phoneTaken: 'That number is already verified on another account', mobile: 'Egyptian mobile number, 11 digits starting with 01', failed: 'That did not go through. Try again', network: 'No connection. Try again' },
   },
   report: {
     title: 'Report a problem', whatHappened: 'What happened?',
