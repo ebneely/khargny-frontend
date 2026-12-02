@@ -256,7 +256,15 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   const card = useRef<HTMLElement>(null);
   const [deal, setDeal] = useState<KPlace | null>(null);
   const nearList = useNearPlaces();
+  // row 243: no 3D turn any more (like the app, row 229): the pick is uncovered behind a 2 px line that sweeps from the
+  // start edge (Surprise me, Shuffle again) and back (X). Transforms only: a clip of fixed shape slides one way while its
+  // content slides the other, so the content stands still; the line rides the clip's end edge.
   const [flipped, setFlipped] = useState(false);
+  const [shown, setShown] = useState(false); // the pick is whole, at rest: the front hides under it, the pick's shadow shows
+  const [settled, setSettled] = useState(true); // back on the front AND the sweep back has ended: its loops may run
+  const [under, setUnder] = useState<KPlace | null>(null); // Shuffle again: the old pick stays under the line until covered
+  const [sweep, setSweep] = useState(0);
+  const flippedRef = useRef(false), rollId = useRef(0), sweepAnims = useRef<Animation[]>([]);
   const qc = useQueryClient();
   const { data: cities = [] } = useCities();
   const { data: categories = [] } = useCategories();
@@ -282,7 +290,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // Safari dropped: the path carries pathLength="100" and the dash animation uses plain numbers.
   useLayoutEffect(() => {
     const draw = () => {
-      if (card.current?.classList.contains('flipped')) return;
+      if (card.current?.classList.contains('tm-covered')) return;
       const head = card.current?.querySelector<HTMLElement>('.tm-head'); if (!head) return;
       const svg = head.querySelector<SVGSVGElement>('.tm-route'), from = head.querySelector<HTMLElement>('.tm-nudge'), to = head.querySelector<HTMLElement>('.tm-dice'); if (!svg || !from || !to) return;
       // layout boxes relative to the head (offsets ignore transforms, so a turning card can never skew them; iOS)
@@ -305,13 +313,13 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     const head = card.current?.querySelector<HTMLElement>('.tm-head');
     const ro = head ? new ResizeObserver(() => draw()) : null;
     if (head && ro) { ro.observe(head); head.querySelectorAll<HTMLElement>('.tm-nudge,.tm-dice').forEach((el) => ro.observe(el)); }
-    // the card turns back to the front: draw again (it was skipped while turned)
+    // the front is uncovered again: draw again (it was skipped while covered)
     const mo = card.current ? new MutationObserver(() => draw()) : null; if (card.current && mo) mo.observe(card.current, { attributes: true, attributeFilter: ['class'] });
     return () => { removeEventListener('resize', draw); visualViewport?.removeEventListener('resize', draw); ro?.disconnect(); mo?.disconnect(); };
   }, [lang]);
   // the lead photos cross-fade every 4.5 s
   useEffect(() => {
-    const id = setInterval(() => { if (reduce() || document.hidden) return; const box = card.current?.querySelector('.tm-photos'); if (!box || box.children.length < 2) return;
+    const id = setInterval(() => { if (reduce() || document.hidden || card.current?.classList.contains('tm-covered')) return; const box = card.current?.querySelector('.tm-photos'); if (!box || box.children.length < 2) return;
       const imgs = [...box.children], i = imgs.findIndex((x) => x.classList.contains('on')); imgs[i]?.classList.remove('on'); imgs[(i + 1) % imgs.length].classList.add('on'); }, 4500);
     return () => clearInterval(id);
   }, []);
@@ -339,6 +347,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // one roll on the choice: open now first, then any time; city and area as chosen, else near the person, else Egypt
   const roll = async (ch: SurpriseChoice, dice?: Element | null) => {
     if (rolling) return;
+    const my = ++rollId.current; // X (or a newer roll) while this one loads drops it: nothing is revealed after
     if (dice) animate(dice, { transform: ['rotate(0deg)', 'rotate(360deg)'] }, spring(0.2, 0.6));
     haptic();
     setRolling(true);
@@ -354,20 +363,20 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
       if (!items.length) items = await ask();
       const list = items.map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length);
       const next = list.length ? pickNear(list, recent.current, Math.random) : null;
+      if (my !== rollId.current) return;
       if (!next) { toast(c.home.takeMe.none); return; }
-      // the pick's photo is fetched before the card turns (at most 600 ms), so the back never arrives with an empty photo
+      // the pick's photo is fetched before the sweep (at most 900 ms), so the pick never arrives with an empty photo
       const src = photoMedium(next.photos[0]);
       if (src) await Promise.race([new Promise((r) => { const im = new Image(); im.src = src; im.decode().then(() => r(null), () => r(null)); }), new Promise((r) => setTimeout(r, 900))]);
-      recent.current = [...recent.current, next.id].slice(-5); setDeal(next);
-      const flip = card.current!.querySelector<HTMLElement>('.tm-flip')!;
-      if (!flipped) {
-        // the flip is a CSS transition on the class (row 49): no inline style is ever written, so there is no frame
-        // between an animation's end and its final value, and a tap mid-flip simply turns it back from where it is
-        setFlipped(true);
-        // one movement: the page centres the card while it turns (row 54), never as a second jump after it
+      if (my !== rollId.current) return; // closed (X) while it loaded: nothing to reveal
+      recent.current = [...recent.current, next.id].slice(-5);
+      if (flippedRef.current) setUnder(deal); // Shuffle again: the old pick stays under the line until the new one covers it
+      else {
+        flippedRef.current = true; setFlipped(true); setSettled(false);
+        // one movement: the page centres the card while the pick is revealed (row 54), never as a second jump after it
         requestAnimationFrame(centrePick);
-        await new Promise((done) => { const t = setTimeout(done, 700); flip.addEventListener('transitionend', () => { clearTimeout(t); done(null); }, { once: true }); });
       }
+      setShown(false); setDeal(next); setSweep((n) => n + 1); // the sweep starts once both are rendered (layout effect below)
     } finally {
       setRolling(false);
     }
@@ -379,7 +388,24 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     openSheet(c.home.takeMe.surprise, <SurpriseSheet initial={choice} totals={total2} onGo={(ch) => { closeTop(); setChoice(ch); saveChoice(ch); void roll(ch, dice); }} />);
   };
   const again = (e: React.MouseEvent<HTMLButtonElement>) => void roll(choice, e.currentTarget.querySelector('.lucide'));
-  const unflip = () => setFlipped(false); // the CSS transition turns it back (row 49)
+  // p 0 → 1: how much of the pick is uncovered. Web Animations on transform only (compositor), from the live value, so X
+  // mid-sweep turns it back from where it is; a new pick starts from 0. Reduced motion: an instant swap.
+  const sweepTo = (to: 0 | 1, from?: number) => {
+    const clip = card.current?.querySelector<HTMLElement>('.tm-clip'), body = clip?.firstElementChild as HTMLElement | null;
+    if (!clip || !body) return;
+    const dir = lang === 'ar' ? -1 : 1, w = clip.offsetWidth;
+    const p0 = from ?? (w ? 1 - Math.abs(new DOMMatrixReadOnly(getComputedStyle(clip).transform).m41) / w : 1 - to);
+    const at = (p: number) => [`translateX(${-dir * (1 - p) * 100}%)`, `translateX(${dir * (1 - p) * 100}%)`];
+    const [c0, b0] = at(p0), [c1, b1] = at(to);
+    const opts: KeyframeAnimationOptions = { duration: reduce() ? 0 : 600 * Math.abs(to - p0), easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }; // ease in-out cubic
+    sweepAnims.current.forEach((a) => a.cancel());
+    const a = clip.animate([{ transform: c0 }, { transform: c1 }], opts);
+    sweepAnims.current = [a, body.animate([{ transform: b0 }, { transform: b1 }], opts)];
+    a.finished.then(() => { if (to) { setUnder(null); setShown(true); } else setSettled(true); }, () => {}); // cancelled: a newer sweep took over
+  };
+  // runs after React committed the new pick and the old one under it, before the paint: no frame shows the front through the clip
+  useLayoutEffect(() => { if (sweep) sweepTo(1, 0); }, [sweep]); // eslint-disable-line react-hooks/exhaustive-deps -- sweepTo reads only refs and stable setters
+  const unflip = () => { rollId.current++; flippedRef.current = false; setFlipped(false); setShown(false); setUnder(null); sweepTo(0); };
   // most places first (proto), each with a photo of its own: the pool's, else the one its count request brought
   const cats = [...data.categories].sort((a, b) => (totalByCategory[b.id] ?? -1) - (totalByCategory[a.id] ?? -1));
   const photo = (cat: HomeData['categories'][number]) => photoMedium(pool.find((p) => p.cat === cat.en)?.photos[0]) || coverByCategory[cat.id] || photoFor([cat.en], 0);
@@ -402,8 +428,8 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><CycleImg urls={photosOf(x.cats, photoFor(x.cats, n))} /></span>
     <span className="tm-pick-name"><L n={x.icon} /><b>{c.intents[x.key]}</b></span>{t != null ? <span className="tm-pick-n">{placesText(lang, t)}</span> : null}</Link>; };
   return (
-    <section className={`tm tm3 ${flipped ? 'flipped' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
-      <div className="tm-flip"><div className="tm-front">
+    <section className={`tm tm3${flipped ? ' flipped' : ''}${shown ? ' shown' : ''}${flipped || !settled ? ' tm-covered' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
+      <div className="tm-front" inert={flipped}>
         <div className="tm-head"><div><b className="tm-q">{lang === 'ar' ? 'خرجني فين؟' : c.home.takeMe.question}</b><span className="tm-time" aria-label={`${c.home.takeMe.timeNow} ${t12(now, lang)}`} suppressHydrationWarning><L n="clock" />{t12(now, lang)}<span className="tm-nudge">{c.home.takeMe.cantPick}</span></span></div>
           <span className="tm-gap" aria-hidden="true" />
           <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" pathLength={100} /><path className="tm-route-line" pathLength={100} /><circle className="tm-route-end" r="3" /></svg>
@@ -412,24 +438,23 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
         <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allPhotos} captions={allCaps} /></span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
-      </div><div className="tm-back" aria-live="polite">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={again} onBack={unflip} choice={choice} onChange={() => choose()} fade={flipped} /> : null}</div></div>
+      </div>
+      {under && flipped ? <div className="tm-back" aria-hidden="true" inert><DealCard key={`under-${under.id}`} p={under} rolling={false} onShuffle={() => {}} onBack={() => {}} choice={choice} onChange={() => {}} /></div> : null}
+      {/* the pick, uncovered from the start edge up to the line; the line is the clip's end edge (line only, no knob: owner) */}
+      <div className="tm-back tm-clip" aria-live="polite" inert={!flipped}><div className="tm-clip-in">{deal ? <DealCard key={deal.id} p={deal} rolling={rolling} onShuffle={again} onBack={unflip} choice={choice} onChange={() => choose()} /> : null}</div><i className="tm-sweep" aria-hidden="true" /></div>
     </section>
   );
 }
 
 // Surprise me: one random place that fits the city and area (variable reward)
-function DealCard({ p, rolling, onShuffle, onBack, choice, onChange, fade }: { p: KPlace; rolling: boolean; onShuffle: (e: React.MouseEvent<HTMLButtonElement>) => void; onBack: () => void; choice: SurpriseChoice; onChange: () => void; fade: boolean }) {
+function DealCard({ p, rolling, onShuffle, onBack, choice, onChange }: { p: KPlace; rolling: boolean; onShuffle: (e: React.MouseEvent<HTMLButtonElement>) => void; onBack: () => void; choice: SurpriseChoice; onChange: () => void }) {
   const { c, lang, now } = useK();
   const where = useChoiceLabel(choice);
   const st = openStateOf(p, now, lang);
   const href = placeHref(p, lang);
   const ref = useRef<HTMLDivElement>(null);
   useShowing(ref, 'takeme', p.id, 1);
-  // the next pick cross-fades in: opacity + an 8 px rise, 220 ms ease-out, no bounce (a still frame under reduced motion)
-  useEffect(() => {
-    const el = ref.current; if (!el || reduce() || !fade) return; // the first turn shows it whole: a fade there left the back empty mid-turn (row 54)
-    animate(el, { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0)'] }, { duration: 0.22, ease: [0.23, 1, 0.32, 1] });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, at mount
+  // no entrance of its own: it arrives by the card's sweep (row 243)
   // the photo and the name open the place like every other card; the buttons keep their own actions
   return <div className="tm-deal" ref={ref}><Link className="tm-deal-photo press" href={href} tabIndex={-1} aria-hidden="true"><img decoding="async" src={photoMedium(p.photos[0])} alt="" /></Link><span className="tm-fade" />
     <div className="tm-deal-top"><span className="tm-kicker"><L n="dices" />{c.home.takeMe.yourPick}</span><button type="button" className="tm-where press" data-act="surprise-change" onClick={onChange}><L n="sliders-horizontal" /><span>{where}</span></button><button className="icon-btn press tm-x" data-act="unflip" aria-label={c.common.back} onClick={onBack}><L n="x" /></button></div>

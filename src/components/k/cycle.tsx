@@ -31,7 +31,7 @@ export function CycleImg({ urls, w = 320, h = 200, captions }: { urls: string[];
     if (!el || !key.includes('\n') || reduce()) return;
     let busy = false, dead = false;
     const slot: Slot = { on: !('IntersectionObserver' in window), step: () => {
-      if (busy) return;
+      if (busy || el.closest('.tm-covered')) return; // Take me out's front holds still while the pick covers it (row 243)
       const { urls: all, view: v } = now.current, rest = all.filter((u) => u !== v.src[v.top]);
       if (!rest.length) return;
       const next = rest[Math.floor(Math.random() * rest.length)], bot = 1 - v.top;
