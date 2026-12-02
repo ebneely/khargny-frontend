@@ -1,6 +1,7 @@
 // The prototype's place shape (ui-unify/proto/data.js), built from the real API so every component reads the same fields.
 import { normalizePhoto, photoCandidates } from '@/lib/place-photo';
 import { langPrefix } from '@5argny/core/rules/locale';
+import { promoOf, type Promo } from '@5argny/core/rules/promo';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 import { regionLabel } from '@/lib/egypt-regions';
 import type { Category, CityWithAreas } from '@/lib/api/types';
@@ -21,6 +22,8 @@ export type KPlace = {
   videos: VideoRef[];
   /** the API marks a paid card `sponsored`; never labelled on cards, disclosed on the place and in its ··· */
   promoted: boolean; updatedAt: string | null;
+  /** the slot a paid card was sold for (row 215): its impression and tap are what the backend bills and caps; null on an organic card */
+  promo: Promo | null;
   /** the last 30 days, carried by every public card (views, saves, shares); loves and 5argny taps stay all-time */
   d30: { views: number; saves: number; shares: number } | null;
   /** km from the person, only on cards fetched with near= (GET /v1/places?near=lat,lng); never guessed */
@@ -65,7 +68,7 @@ export function toK(raw: Raw, catalog: KCatalog, lang: Lang): KPlace {
     lat: raw.lat == null ? null : Number(raw.lat), lng: raw.lng == null ? null : Number(raw.lng), band: (raw.priceRange as number) ?? null,
     likes: num(raw.likeCount), saves: num(raw.saveCount), views: num(raw.viewCount), dir: num(raw.directionsCount),
     badges: (raw.badges as KBadge[]) ?? [], hours, amen, photos: photosOf(raw), videos: normalizeVideos(raw.videos),
-    promoted: raw.sponsored === true, updatedAt: str(raw.updatedAt) || str(raw.createdAt),
+    promoted: raw.sponsored === true, updatedAt: str(raw.updatedAt) || str(raw.createdAt), promo: promoOf(raw),
     distanceKm: typeof raw.distanceKm === 'number' && Number.isFinite(raw.distanceKm) ? raw.distanceKm : null,
     popularRank: typeof raw.popularRank === 'number' && Number.isFinite(raw.popularRank) ? raw.popularRank : null,
     d30: raw.d30 && typeof raw.d30 === 'object' ? { views: num((raw.d30 as Record<string, unknown>).views), saves: num((raw.d30 as Record<string, unknown>).saves), shares: num((raw.d30 as Record<string, unknown>).shares) } : null,

@@ -20,6 +20,8 @@ import { photoAlt } from '@/lib/place-seo';
 import { likeStore } from '@/lib/likes';
 import { saveStore } from '@/lib/saves';
 import { trackPlaceAction, trackPlaceShowing, trackPlaceView, trackSearchTap, type ShowingSurface } from '@/lib/analytics/track';
+import { trackPromo } from '@/lib/ads/promo-send';
+import type { Promo } from '@5argny/core/rules/promo';
 import { createShowing, kmText } from '@5argny/core/rules';
 import { sharePlace } from '@/lib/share-place';
 import { L, Ic } from './icons';
@@ -64,7 +66,7 @@ export function useSave(p: KPlace) {
   useSyncExternalStore(saveStore.subscribe, saveStore.snapshot, serverSnap);
   const on = saveStore.saved(p.id);
   const [first] = useState(on);
-  return { on, delta: Number(on) - Number(first), toggle: () => { trackPlaceAction('save', p.id); void saveStore.set(p.id, !on); } };
+  return { on, delta: Number(on) - Number(first), toggle: () => { if (!on) trackPlaceAction('save', p.id); /* row 215: only a save is a signal; taking it off sends nothing */ void saveStore.set(p.id, !on); } };
 }
 
 export const catIcon = (cat: string) => categoryIcons[cat] || categoryIconFallback;
@@ -333,13 +335,13 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const chipOpen = useSyncExternalStore(subscribeOpen, () => getOpen() === `${tid}c`, () => false); // row 176: the achievement chip, expanded in place
   const love = useLove(p), mine = useMyViews(p.id);
   const route = usePlateRoute(p);
-  useShowing(ref, surface, p.id, position);
+  useShowing(ref, surface, p.id, position, p.promo);
   // the first row of a grid arrives with the page; further cards wait until they are near the screen. The leading photo
   // also asks the browser for it first (issue #39, images).
   const eager = position != null && position <= 4;
   const views = (p.d30?.views ?? p.views) + mine, saves = p.d30?.saves ?? p.saves;
   const onPlate = () => {
-    if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); router.push(href); return; }
+    if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); router.push(href); return; }
     haptic();
     from.current = plate.current?.getBoundingClientRect().height ?? 0; // the live size, so a tap mid-flight reverses from where it is
     setOpen(`${tid}p`);
@@ -368,7 +370,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const openLine = !st ? null : st.allDay ? c.open.allDayShort : st.open ? (st.until ? fill(c.open.till, { t: st.until }) : c.open.open) : (st.until ? fill(c.open.reopens, { t: st.until }) : c.open.closed);
   return (
     <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item data-fold-open={open || chipOpen ? '' : undefined}>
-      <Link className="tile-hit" href={href} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={term ? () => trackSearchTap(term, p.id, position ?? 1) : undefined}>
+      <Link className="tile-hit" href={href} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={() => { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); }}>
         <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
       </Link>
       <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>
@@ -421,13 +423,15 @@ export function ShowingScope({ children }: { children: ReactNode }) {
   return <ShowingCtx.Provider value={tracker}>{children}</ShowingCtx.Provider>;
 }
 export type CardTrack = { surface?: ShowingSurface; position?: number; mark?: 'rising' | 'new' | null; term?: string };
-export function useShowing(ref: React.RefObject<HTMLElement | null>, surface: ShowingSurface | undefined, id: string, position = 1) {
+export function useShowing(ref: React.RefObject<HTMLElement | null>, surface: ShowingSurface | undefined, id: string, position = 1, promo: Promo | null = null) {
   const tracker = useContext(ShowingCtx);
   // eslint-disable-next-line react-hooks/refs -- issue #34 deferred: the effect reads the latest position without re-subscribing; restructuring needs scroll verification
   const at = useRef(position); at.current = position;
+  // eslint-disable-next-line react-hooks/refs -- same as `at`: the effect reads the latest slot without re-subscribing
+  const ad = useRef(promo); ad.current = promo;
   useEffect(() => {
     const el = ref.current; if (!tracker || !surface || !el) return;
-    const key = `${surface}:${id}`, fire = () => trackPlaceShowing(id, surface, at.current);
+    const key = `${surface}:${id}`, fire = () => { trackPlaceShowing(id, surface, at.current); trackPromo(ad.current, id, 'impression'); }; // row 215: a paid card half on screen for 1 s is one sponsored impression
     // one observer for every card on the screen, not one each (issue #39)
     const off = observeVisibility(el, 0.5, (ratio) => tracker.visible(key, ratio, fire));
     return () => { off(); tracker.visible(key, 0, fire); };

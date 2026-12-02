@@ -24,6 +24,7 @@ import { intentFor, highlightRange, haversineKm } from '@5argny/core/rules';
 import { toK, placeHref, type KPlace } from './data';
 import { Meta, Stats, ShowingScope, useShowing, catIcon } from './place';
 import { trackSearchResults, trackSearchTap } from '@/lib/analytics/track';
+import { trackPromo } from '@/lib/ads/promo-send';
 import { Failed, Sk } from './states';
 import { FootLinks } from './footlinks';
 import { hasLocBar, hasMarketBar, type Frame } from './frame';
@@ -385,8 +386,8 @@ function useGo(q: string) {
 function SearchRow({ p, q, position, onGo, hl, onPick }: { p: KPlace; q: string; position: number; onGo: (term: string) => void; hl: (text: string) => ReactNode; onPick?: (x: MapPick) => void }) {
   const { lang } = useK();
   const ref = useRef<HTMLAnchorElement>(null);
-  useShowing(ref, 'search', p.id, position);
-  return <Link ref={ref} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={(e) => { trackSearchTap(q, p.id, position); if (onPick) { e.preventDefault(); onPick({ place: p }); return; } onGo(q); }}><span className="tile-media sg-thumb"><img decoding="async" src={p.photos[0]?.s} alt="" /></span><span className="grow"><b dir="auto">{hl(p.name)}</b><Meta p={p} /></span><Stats p={p} /></Link>;
+  useShowing(ref, 'search', p.id, position, p.promo);
+  return <Link ref={ref} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={(e) => { trackSearchTap(q, p.id, position); trackPromo(p.promo, p.id, 'tap'); if (onPick) { e.preventDefault(); onPick({ place: p }); return; } onGo(q); }}><span className="tile-media sg-thumb"><img decoding="async" src={p.photos[0]?.s} alt="" /></span><span className="grow"><b dir="auto">{hl(p.name)}</b><Meta p={p} /></span><Stats p={p} /></Link>;
 }
 
 /** Row 94: on the map the same rows act in the map instead of leaving it: a place, an area, or a list address (intent / see everything). */
@@ -400,10 +401,10 @@ export function Results({ q, onGo, onPick }: { q: string; onGo: (term: string) =
   const { data: cities = [] } = useCities();
   const { data: categories = [] } = useCategories();
   const { data, isFetching, isPlaceholderData, isError, error, refetch } = useSearchPlaces({ q, limit: 20 }, { locale: lang });
-  // the location bar first, then paid places, then the 30-day views (proto results())
+  // the location bar first, then paid places, then the server's relevance order (row 215: never re-ranked by views, so an exact name stays on top)
   const inLoc = (p: KPlace) => (!loc.city || p.citySlug === loc.city) && (!loc.area || p.area === loc.area);
   const places = (data?.items ?? []).map((raw) => toK(raw as never, { cities, categories }, lang))
-    .sort((a, b) => Number(inLoc(b)) - Number(inLoc(a)) || Number(b.promoted) - Number(a.promoted) || (b.d30?.views ?? 0) - (a.d30?.views ?? 0)).slice(0, 5);
+    .sort((a, b) => Number(inLoc(b)) - Number(inLoc(a)) || Number(b.promoted) - Number(a.promoted)).slice(0, 5);
   const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[ً-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const s = norm(q);
   const areas = cities.flatMap((city) => (city.areaKeys ?? []).map((key) => ({ city, key, n: regionLabel(key, lang, city.nameEn || city.name) || key }))).filter((a) => norm(a.n).includes(s)).slice(0, 3);
