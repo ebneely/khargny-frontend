@@ -52,6 +52,14 @@ function NavItems({ cur }: { cur: Tab }) {
 // React 19.3 (the canary the App Router bundles) has addTransitionType and ViewTransition; @types/react 19.0 knows neither yet
 const { addTransitionType, ViewTransition } = React as unknown as { addTransitionType?: (type: string) => void; ViewTransition?: React.ComponentType<{ update?: string; children: ReactNode }> };
 /** Changes inside a page (Reset re-asking the same page, the map's code arriving) are not page changes: no crossfade. */
+/**
+ * Hotfix (owner 2026-12-02, production feedback "the chop is 0 fps"): no page transition on touch devices or phone widths.
+ * React starts a view transition only through document.startViewTransition; hidden from it here, React commits the new
+ * page at once (its own fallback), so a tab switch on a phone is instant: no chop, no fade. Desktop keeps the chop.
+ */
+if (typeof document !== 'undefined' && matchMedia('(pointer: coarse), (max-width: 1023px)').matches)
+  Object.defineProperty(document, 'startViewTransition', { value: undefined, configurable: true });
+
 const StillPage = ({ children }: { children: ReactNode }) => (ViewTransition ? <ViewTransition update="none">{children}</ViewTransition> : <>{children}</>);
 /**
  * The chop's direction (owner 2026-12-02): a page opened by a tap (a link, or a button that calls the router) is
