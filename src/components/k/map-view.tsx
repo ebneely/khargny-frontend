@@ -25,6 +25,7 @@ import { haversineKm, isFar } from '@5argny/core/rules';
 import { fill } from '@5argny/core/copy';
 import { Go5 } from './place';
 import { beginStart, forgetMap, peekStart, rememberMap, recallMap } from './map-memory';
+import { askRoad } from './road-retry';
 
 /** row 235: the Map tab tapped while on the map: every map surface goes back to its default view */
 const RESET = 'map-reset';
@@ -79,7 +80,8 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   useEffect(() => { const on = () => reset.current(); addEventListener(RESET, on); return () => removeEventListener(RESET, on); }, []);
   // row 77 + 186: the road to the tapped place, from the person's exact fix (memory only) or the coarse one. Further than
   // FAR_KM in a straight line: no request and no line at all (the camera just goes to the place, the card says "~N km away").
-  // A failure or a timeout keeps the pick and the card with "Road not available"; an older pick's late answer is ignored.
+  // Row 249: while the road is on its way the card shows a small loading line (never the error); a miss is asked once more
+  // ~1.5 s later (askRoad), and only then does the card say "Road not available" with a Try again pill. A late answer is ignored.
   // keyed by the place and the person's spot only: the camera move it causes refetches the pins and re-renders, and must
   // not ask (and draw) the route again
   const target = (picked && (places.find((x) => x.id === picked) ?? (kept?.id === picked ? kept : undefined))) || undefined;
@@ -90,7 +92,8 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     const d = haversineKm(exactPosition() ?? { lat: hLat, lng: hLng }, { lat: tLat, lng: tLng });
     return isFar(d) ? d : null;
   }, [hLat, hLng, tLat, tLng]);
-  const [road, setRoad] = useState<{ id: string; km: number; min: number | null; mode: 'road' | 'off' } | null>(null);
+  const [road, setRoad] = useState<{ id: string; km: number; min: number | null; mode: 'road' | 'off' | 'wait' } | null>(null);
+  const [again, setAgain] = useState(0); // the Try again pill: asks the road once more
   const lastPick = useRef<string | null>(null);
   useEffect(() => {
     if (lastPick.current !== picked) api.current?.route(null); // never a line of the previous pick, and no straight placeholder while the road is on its way
@@ -98,18 +101,23 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     if (!picked || hLat == null || hLng == null || tLat == null || tLng == null) return;
     if (farKm != null) { api.current?.route(null); return; }
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, straight = haversineKm(from, { lat: tLat, lng: tLng });
-    let live = true;
-    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 8000);
-    apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: picked }, signal: ac.signal })
-      .then((r) => {
-        if (!live) return;
-        if (r?.line?.length) api.current?.route(r.line); else api.current?.route(null);
-        setRoad(r?.km != null ? { id: picked, km: r.km, min: r.line?.length ? r.min : null, mode: 'road' } : { id: picked, km: straight, min: null, mode: 'off' });
-      })
-      .catch(() => { if (live) { api.current?.route(null); setRoad({ id: picked, km: straight, min: null, mode: 'off' }); } })
-      .finally(() => clearTimeout(timer));
-    return () => { live = false; ac.abort(); clearTimeout(timer); };
-  }, [picked, hLat, hLng, tLat, tLng, farKm]);
+    let live = true, ac: AbortController | null = null;
+    // a road already on the card (a refined position re-asks) stays until the new one lands; anything else shows the dots
+    setRoad((r) => (r?.id === picked && r.mode === 'road' ? r : { id: picked, km: straight, min: null, mode: 'wait' }));
+    // each try gets its own 8 s; a gone pick aborts the one in flight and stops the retry
+    const ask = () => {
+      if (!live) return Promise.reject(new Error('gone'));
+      const a = (ac = new AbortController()), timer = setTimeout(() => a.abort(), 8000);
+      return apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: picked }, signal: a.signal })
+        .finally(() => clearTimeout(timer));
+    };
+    void askRoad(ask).then((r) => {
+      if (!live) return;
+      api.current?.route(r?.line ?? null);
+      setRoad(r ? { id: picked, km: r.km, min: r.min, mode: 'road' } : { id: picked, km: straight, min: null, mode: 'off' });
+    });
+    return () => { live = false; ac?.abort(); };
+  }, [picked, hLat, hLng, tLat, tLng, farKm, again]);
   const compass = useRef<HTMLButtonElement>(null);
   const [rotated, setRotated] = useState(false);
   // the angle goes straight to the compass element (no render per frame of a turn); only on/off is state
@@ -189,8 +197,12 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
             {card.photos[0] ? <img decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
             <span className="grow"><b dir="auto">{card.name}</b><span className="t-small">{card.area || card.city}</span>
               {/* the card measures from the person, never from the map's centre (row 20, as today) */}
-              {card.id === picked && farKm != null ? <span className="map-road"><L n="map-pin" />{fmtRoad({ km: farKm, min: null, mode: 'far' }, lang, c.explore.mapCtl.roadOff, c.units.kmRough, c.units.kmAway)}</span>
-                : road?.id === card.id && farKm == null ? <span className="map-road"><L n="route" />{fmtRoad(road, lang, c.explore.mapCtl.roadOff, c.units.kmRough, c.units.kmAway)}</span>
+              {card.id === picked && farKm != null ? <span className="map-road"><L n="map-pin" />{fmtRoad({ km: farKm, min: null, mode: 'far' }, lang, c.units.kmAway)}</span>
+                : road?.id === card.id && farKm == null && road.mode === 'wait' ? <span className="map-road" role="status"><L n="route" /><span className="road-dots" aria-hidden="true"><i /><i /><i /></span><span className="road-wait">{m.roadWait}</span></span>
+                : road?.id === card.id && farKm == null && road.mode === 'off' ? <span className="map-road"><L n="route" />{m.roadOff}
+                  <span className="road-retry press" role="button" tabIndex={0} data-act="map-road-retry" onClick={(e) => { e.preventDefault(); e.stopPropagation(); haptic(); setAgain((n) => n + 1); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setAgain((n) => n + 1); } }}>{c.states.retry}</span></span>
+                : road?.id === card.id && farKm == null ? <span className="map-road"><L n="route" />{fmtRoad(road, lang, c.units.kmAway)}</span>
                 : here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
             <L n="chevron-right" />
           </Link>
@@ -205,9 +217,9 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
 }
 
 /** The road's length and time, as the card says it: "4.6 km · 6 min by road" (no minutes for a straight line). */
-function fmtRoad(r: { km: number; min: number | null; mode: 'road' | 'far' | 'off' }, lang: 'en' | 'ar', off: string, rough: string, away: string) {
-  // far or no road: the straight line, rounded ("~142 km"); "Road not available" leads when the road failed
-  if (r.mode !== 'road') return r.mode === 'off' ? `${off} · ${fill(rough, { km: Math.round(r.km) })}` : fill(away, { km: Math.round(r.km) });
+function fmtRoad(r: { km: number; min: number | null; mode: 'road' | 'far' | 'off' | 'wait' }, lang: 'en' | 'ar', away: string) {
+  // far: the straight line, rounded ("~142 km away"); a failed road has its own line on the card (row 249)
+  if (r.mode !== 'road') return fill(away, { km: Math.round(r.km) });
   const km = r.km < 10 ? r.km.toFixed(1) : String(Math.round(r.km));
   if (lang === 'ar') return r.min != null ? `${km} كم · ${r.min} دقيقة بالعربية` : `${km} كم`;
   return r.min != null ? `${km} km · ${r.min} min by road` : `${km} km`;

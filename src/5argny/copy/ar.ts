@@ -90,7 +90,7 @@ export const ar: Copy = {
     everything: 'كل حاجة', earned: 'اتكسب على {brand}', in: 'في', results: '{n} مكان', empty: 'لسه مفيش أماكن لـ {what} {when} في {place}',
     when: { any: 'أي وقت', now: 'مفتوح دلوقتي', tonight: 'بالليل', weekend: 'الويك إند ده' },
     sort: { popular: 'الأشهر', near: 'الأقرب', rising: 'صاعد' }, map: 'خريطة', list: 'قايمة',
-    mapCtl: { locate: 'وريني أنا فين', zoomIn: 'قرّب', zoomOut: 'بعّد', north: 'الشمال لفوق', full: 'ملء الشاشة', exitFull: 'اخرج من ملء الشاشة', roadOff: 'الطريق مش متاح' },
+    mapCtl: { locate: 'وريني أنا فين', zoomIn: 'قرّب', zoomOut: 'بعّد', north: 'الشمال لفوق', full: 'ملء الشاشة', exitFull: 'اخرج من ملء الشاشة', roadOff: 'الطريق مش متاح', roadWait: 'بندوّر على الطريق…' },
   },
   filters: { title: 'فلاتر', sort: 'مفتوح دلوقتي', when: 'إمتى', category: 'تعمل إيه؟', moods: 'المزاج', categories: 'تعمل إيه؟', price: 'السعر للفرد', mustHave: 'لازم يكون فيه', all: 'اعرض الكل ({n})', fewer: 'اعرض أقل', clear: 'امسح', showPlaces: 'اعرض الأماكن', show: 'اعرض {n} مكان', seeAllCats: 'كل الحاجات', allCats: 'كل الحاجات', findCat: 'دوّر على نشاط', noCat: 'مفيش نشاط اسمه “{q}”' },
   market: {
