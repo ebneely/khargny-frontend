@@ -22,6 +22,7 @@ import { openState } from './rules';
 import { StatePill } from './place';
 import { Failed, Sk, StateBlock } from './states';
 import { useK, haptic, reduce } from './KProvider';
+import { makeRoadCache } from './road-cache';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
 import { MAP_STYLE, WORKER_URL, shapeArabic, arabicLabels, motion, later } from './gl-map';
 
@@ -29,8 +30,8 @@ const CAIRO: [number, number] = [31.2357, 30.0444];
 const HOLD_MS = 5000, DRAW_MS = 800, ACCENT = '#D9622A';
 
 type Road = { km: number | null; min: number | null; line: [number, number][] | null };
-/** Roads answered this session, by position and place: a place is never asked again on the next loop. */
-const roads = new Map<string, Road>();
+/** Roads answered this session, by position and place: a real answer is not asked again on the next loop; a failure is, after a minute. */
+const roads = makeRoadCache<Road>();
 
 /** The 5 nearest places open now; fewer than 2 open: the 5 nearest at all. */
 function useStops() {
@@ -156,8 +157,8 @@ export function NearLive() {
     if (isFar(haversineKm(from, { lat: s.lat!, lng: s.lng! }))) show({ km: null, min: null, line: null }); // row 186: no road is asked beyond FAR_KM
     else if (hit) show(hit);
     else apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: s.id }, signal: ac.signal })
-      .then((r) => { const v: Road = { km: r?.km ?? null, min: r?.line?.length ? r.min : null, line: r?.line ?? null }; roads.set(key, v); if (!ac.signal.aborted) show(v); })
-      .catch(() => { if (ac.signal.aborted) return; const v: Road = { km: null, min: null, line: null }; roads.set(key, v); show(v); });
+      .then((r) => { const v: Road = { km: r?.km ?? null, min: r?.line?.length ? r.min : null, line: r?.line ?? null }; roads.set(key, v, v.km != null); if (!ac.signal.aborted) show(v); })
+      .catch(() => { if (ac.signal.aborted) return; const v: Road = { km: null, min: null, line: null }; roads.set(key, v, false); show(v); });
     return () => { ac.abort(); clearTimeout(timer); drawRun++; };
   }, [active, idx, stops, near, hLat, hLng]);
 
