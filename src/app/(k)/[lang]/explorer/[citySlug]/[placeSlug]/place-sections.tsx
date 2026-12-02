@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/dictionaries';
 import type { PlaceSeoFacts } from '@/lib/place-seo';
-import { aboutParagraph, otherNameLine, placeQuestions } from '@/lib/place-seo';
+import { aboutParagraph, otherNameLine, placeQuestions, suitsFor, trustLines } from '@/lib/place-seo';
 
 /**
  * The place page's own text, server-rendered under the place itself (SEO-DIRECTION 4.2): an About
@@ -70,17 +70,21 @@ export function PlaceSeoSections({
   locale,
   nearby,
   menu,
+  flags,
 }: {
   facts: PlaceSeoFacts;
   locale: Locale;
   nearby: NearbyGroup[];
   /** The stored menu, when the place has one; rendered here so `menu` in the schema points at real items. */
   menu?: { heading: string; items: { name: string; price: string }[] } | null;
+  flags?: { visitedByUs?: boolean; priceVerified?: boolean };
 }) {
   const ar = locale === 'ar';
   const about = aboutParagraph(facts, locale);
   const otherName = otherNameLine(facts, locale);
   const questions = placeQuestions(facts, locale);
+  const suits = suitsFor(facts, locale);
+  const trust = trustLines(flags ?? {}, locale);
   const groups = nearby.filter((group) => group.places.length > 0);
 
   return (
@@ -90,6 +94,15 @@ export function PlaceSeoSections({
           <h2 className="t-head" style={{ marginBottom: 8 }}>{about.heading}</h2>
           <p className="t-body" style={{ color: 'var(--ink2)', lineHeight: 1.7 }}>{about.text}</p>
           {otherName ? <p className="t-small" style={{ marginTop: 8, color: 'var(--ink3)' }} dir="auto">{otherName}</p> : null}
+          {suits.length || trust.length ? (
+            <div style={{ marginTop: 14 }}>
+              <h3 className="t-head" style={{ marginBottom: 6 }}>{ar ? 'مناسب لـ' : 'Who it suits'}</h3>
+              <ul style={{ display: 'grid', gap: 4, margin: 0, padding: 0, listStyle: 'none' }}>
+                {suits.map((line) => <li key={line} className="t-body" style={{ color: 'var(--ink2)' }}>{line}</li>)}
+                {trust.map((line) => <li key={line} className="t-body" style={{ color: 'var(--ink2)' }}>{line}</li>)}
+              </ul>
+            </div>
+          ) : null}
           {menu && menu.items.length ? (
             <div id="menu" style={{ marginTop: 14 }}>
               <h3 className="t-head" style={{ marginBottom: 6 }}>{menu.heading}</h3>
@@ -101,6 +114,9 @@ export function PlaceSeoSections({
                   </li>
                 ))}
               </ul>
+              <p className="t-micro" style={{ margin: '8px 0 0' }}>
+                <a href="#full-menu" style={{ color: 'var(--accent)' }}>{ar ? 'شوف المنيو كامل' : 'See the full menu'}</a>
+              </p>
             </div>
           ) : null}
         </Card>

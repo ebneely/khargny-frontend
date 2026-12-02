@@ -20,6 +20,7 @@ import {
   placeDescription,
   placeTitle,
   schemaTypeFor,
+  aggregateRatingFor,
   shareAlt,
   type MenuHighlight,
   type PlaceSeoFacts,
@@ -77,6 +78,8 @@ type Place = Partial<PlaceFlags> & {
   tags?: { name?: string | null; nameEn?: string | null }[];
   viewCount?: number;
   likeCount?: number;
+  rating?: number | string | null;
+  reviewCount?: number | null;
   category?: { nameAr?: string; nameEn?: string | null };
   city?: { name?: string; nameEn?: string | null; slug?: string };
 };
@@ -287,6 +290,8 @@ export default async function PlaceDetailLayout({
   const social = [place.website, place.instagram, place.facebook].filter(Boolean) as string[];
   const hours = hoursSchema(place.placeHours);
   const images = photoUrls(place);
+  // Only with a real score and a real count; the API has neither yet, so nothing is emitted today.
+  const aggregateRating = aggregateRatingFor(place.rating, place.reviewCount);
 
   // The specific type this place really is (Restaurant, MovieTheater, ShoppingCenter, Hotel …),
   // from one mapping table; LocalBusiness only when the category is one the table does not know.
@@ -313,11 +318,9 @@ export default async function PlaceDetailLayout({
     ...(facts.priceRange ? { priceRange: facts.priceRange } : {}),
     ...(images.length ? { image: images } : {}),
     ...(hours ? { openingHoursSpecification: hours } : {}),
+    ...(aggregateRating ? { aggregateRating } : {}),
     ...(facts.hasMenu && menuItems.length ? { hasMenu: true, menu: `${url}#menu` } : {}),
   };
-
-  // No aggregateRating or review on purpose: there is no review system, and a self-serving rating
-  // is both an asserted score nobody gave and against Google's rules.
 
   return (
     <>
@@ -357,6 +360,7 @@ export default async function PlaceDetailLayout({
         facts={facts}
         locale={locale}
         nearby={nearby}
+        flags={{ visitedByUs: place.visitedByUs, priceVerified: place.priceVerified }}
         menu={menuItems.length ? { heading: isAr ? 'من المنيو' : 'From the menu', items: menuItems.slice(0, 8) } : null}
       />
       <PlaceLandingLinks place={place} citySlug={citySlug} cityName={cityName} area={area} category={category} locale={locale} />

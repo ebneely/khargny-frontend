@@ -716,3 +716,42 @@ export function buildPlaceFacts(input: {
     url: input.url,
   };
 }
+
+// ── who it suits, what 5argny checked, a real rating ─────────────────────────
+
+/**
+ * Who the place suits, read only from the amenities it lists (the catalog has no tags yet): an
+ * audience appears when the place itself names the matching amenity, never from the category.
+ */
+const SUITS: { pattern: RegExp; en: string; ar: string }[] = [
+  { pattern: /family friendly|kid friendly|kids menu|playground|high chairs|birthday parties/i, en: 'Families with children', ar: 'العائلات مع الأطفال' },
+  { pattern: /wheelchair accessible/i, en: 'Visitors who use a wheelchair', ar: 'مستخدمو الكراسي المتحركة' },
+  { pattern: /pet friendly/i, en: 'People with pets', ar: 'أصحاب الحيوانات الأليفة' },
+  { pattern: /vegan options|vegetarian options/i, en: 'Vegetarians and vegans', ar: 'النباتيون' },
+  { pattern: /private dining room|catering/i, en: 'Groups and events', ar: 'المجموعات والمناسبات' },
+];
+
+export function suitsFor(facts: PlaceSeoFacts, locale: Locale): string[] {
+  return SUITS.filter(({ pattern }) => facts.amenityKeys.some((key) => pattern.test(key)))
+    .map((entry) => (locale === 'ar' ? entry.ar : entry.en));
+}
+
+/** What the 5argny team did itself (same wording as the badges), only for flags that are true. */
+export function trustLines(flags: { visitedByUs?: boolean; priceVerified?: boolean }, locale: Locale): string[] {
+  const ar = locale === 'ar';
+  const lines: string[] = [];
+  if (flags.visitedByUs === true) lines.push(ar ? 'زارها فريق خرجني وصوّرها' : 'Visited by 5argny: the team visited this place and took its photos');
+  if (flags.priceVerified === true) lines.push(ar ? 'الأسعار مراجعة: راجعها فريق خرجني' : 'Prices checked: reviewed by the 5argny team');
+  return lines;
+}
+
+/**
+ * schema.org aggregateRating, only when both a real score and a real review count exist. The API
+ * sends rating "0.0" for every place and no review count, so today this returns undefined.
+ */
+export function aggregateRatingFor(rating: unknown, count: unknown) {
+  const value = Number(rating);
+  const total = Number(count);
+  if (!Number.isFinite(value) || !Number.isFinite(total) || value <= 0 || value > 5 || total < 1) return undefined;
+  return { '@type': 'AggregateRating', ratingValue: Math.round(value * 10) / 10, bestRating: 5, worstRating: 1, ratingCount: Math.floor(total) };
+}
