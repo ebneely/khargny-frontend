@@ -6,6 +6,7 @@ import { HomeView } from '@/components/k/home';
 import { CollectionView } from '@/components/k/collections';
 import { SheetRoot } from '@/components/k/landing';
 import { getCategories, getCities, getCollection, publicHydration } from '@/lib/server/public-data';
+import { isIndexableCollection } from '@/lib/collection-seo';
 import type { Locale } from '@/i18n/dictionaries';
 
 // A collection link (spec 002 T024): a page on desktop; on a phone, Home with the collection as a sheet over it.
@@ -36,6 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     path: `/c/${slug}`, locale,
     title: locale === 'ar' ? `${title} | خرجني` : `${title} in Egypt | 5argny`,
     description: locale === 'ar' ? `${title}: ${n} مكان من اختيار فريق خرجني، منهم ${names}.` : `${title}: ${n} places picked by the 5argny team, including ${names}.`,
+    // Under 5 photographed places the page is thin: reachable for shared links, but out of the index and the sitemap.
+    noindex: !isIndexableCollection(raw),
   });
 }
 

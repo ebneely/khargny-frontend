@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { hreflangFor } from '@5argny/core/rules/locale';
 import { urlFor } from '@/lib/site-url';
 import { SITE_URL } from '@/lib/config';
-import type { SeoCity, SeoPlace, SeoTrip } from '@/lib/seo-content';
+import type { SeoCity, SeoCollection, SeoPlace, SeoTrip } from '@/lib/seo-content';
 import type { ImageSitemapEntry } from '@/lib/crawler-responses';
 import { summaryPath, type LandingSummary } from '@/lib/landing';
 
@@ -39,7 +39,7 @@ function localized(
 }
 
 /** The site's own pages. /plan is absent: it is one guest's saved list, not a search result. */
-export function staticEntries(staticDate: Date, trips: SeoTrip[] = []): MetadataRoute.Sitemap {
+export function staticEntries(staticDate: Date, trips: SeoTrip[] = [], collections: SeoCollection[] = []): MetadataRoute.Sitemap {
   return [
     ...localized('', { lastModified: staticDate, changeFrequency: 'daily', priority: 1 }),
     ...localized('/explorer', { lastModified: staticDate, changeFrequency: 'daily', priority: 0.9 }),
@@ -47,6 +47,14 @@ export function staticEntries(staticDate: Date, trips: SeoTrip[] = []): Metadata
     ...localized('/marketplace', { lastModified: staticDate, changeFrequency: 'daily', priority: 0.7 }),
     ...localized('/contact', { lastModified: staticDate, changeFrequency: 'monthly', priority: 0.3 }),
     ...localized('/privacy', { lastModified: staticDate, changeFrequency: 'yearly', priority: 0.2 }),
+    ...collections.flatMap((collection) => {
+      const updated = lastModified(collection.updatedAt);
+      return localized(`/c/${encodeURIComponent(collection.slug)}`, {
+        ...(updated ? { lastModified: updated } : {}),
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      });
+    }),
     ...trips.flatMap((trip) => {
       const updated = lastModified(trip.updatedAt);
       return trip.id

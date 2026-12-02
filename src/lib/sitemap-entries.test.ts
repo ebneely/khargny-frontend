@@ -72,6 +72,22 @@ describe('static sitemap entries', () => {
     expect(entries[0].lastModified).toEqual(date);
   });
 
+  it('lists a qualifying collection in both languages, and none when there is none', () => {
+    const withCollection = staticEntries(date, [], [{ slug: 'best-of-cairo', updatedAt: '2026-03-01T00:00:00.000Z' }]);
+    expect(withCollection.map((entry) => entry.url).filter((url) => url.includes('/c/'))).toEqual([
+      'https://www.5argny.com/c/best-of-cairo/',
+      'https://www.5argny.com/ar/c/best-of-cairo/',
+    ]);
+    expect(entries.some((entry) => entry.url.includes('/c/'))).toBe(false);
+  });
+
+  it('lists a trip in both languages', () => {
+    expect(entries.filter((entry) => entry.url.includes('/trips/trip-1/')).map((entry) => entry.url)).toEqual([
+      'https://www.5argny.com/trips/trip-1/',
+      'https://www.5argny.com/ar/trips/trip-1/',
+    ]);
+  });
+
   it('lists a trip with its own updatedAt', () => {
     const trip = entries.find((entry) => entry.url.includes('/trips/trip-1/'));
     expect(new Date(trip?.lastModified as Date).toISOString()).toBe('2026-02-03T04:05:06.000Z');

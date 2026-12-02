@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { getApiBaseUrl } from '@/lib/config';
 import { backendHeaders } from '@/lib/backend-headers';
+import { collectionPhotoPlaces, isIndexableCollection, type CollectionRaw } from '@/lib/collection-seo';
 
 /**
  * The public catalogue the sitemaps and llms.txt are built from.
@@ -51,6 +52,9 @@ export type SeoContent = {
 };
 
 export type SeoTrip = { id?: string; updatedAt?: string };
+
+/** A team collection that passes the indexing rule (src/lib/collection-seo.ts). */
+export type SeoCollection = { slug: string; updatedAt?: string };
 
 export function isPublic(record: PublicRecord | null | undefined): boolean {
   return Boolean(record) && (!record!.status || record!.status === 'active') && !record!.deletedAt;
@@ -129,10 +133,39 @@ async function fetchTrips(): Promise<SeoTrip[]> {
   }
 }
 
+/** The team collections with enough photographed places to be indexed; none today (the biggest has 4). */
+async function fetchCollections(): Promise<SeoCollection[]> {
+  try {
+    const origin = getApiBaseUrl({ browser: false });
+    if (!origin) return [];
+    const get = async (path: string) => {
+      const res = await fetch(`${origin}${path}`, { cache: 'no-store', headers: backendHeaders() });
+      if (!res.ok) throw new Error(`SEO upstream failed (${res.status})`);
+      return (await res.json())?.data;
+    };
+    const sections = await get('/v1/home');
+    const keys = (Array.isArray(sections) ? sections : []).map((s: { key?: string }) => s?.key).filter((key): key is string => Boolean(key));
+    const found = await Promise.all(keys.map(async (slug) => {
+      const raw = await get(`/v1/c/${encodeURIComponent(slug)}`).catch(() => null) as CollectionRaw | null;
+      if (!isIndexableCollection(raw)) return null;
+      const dates = collectionPhotoPlaces(raw).map((place) => place.updatedAt ?? '').filter(Boolean).sort();
+      return { slug, ...(dates.length ? { updatedAt: dates[dates.length - 1] } : {}) };
+    }));
+    return found.filter((item): item is SeoCollection => Boolean(item));
+  } catch {
+    return [];
+  }
+}
+
 /** Ten minutes, the same window the crawler routes advertise at the edge. */
 export const SEO_REVALIDATE_SECONDS = 600;
 
 export const loadSeoContent = unstable_cache(fetchSeoContent, ['seo-content'], {
+  revalidate: SEO_REVALIDATE_SECONDS,
+  tags: ['seo-content'],
+});
+
+export const loadCollections = unstable_cache(fetchCollections, ['seo-collections'], {
   revalidate: SEO_REVALIDATE_SECONDS,
   tags: ['seo-content'],
 });

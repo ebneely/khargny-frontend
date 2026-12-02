@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { isPreviewDeployment } from '@/lib/seo-environment';
-import { loadSeoContent, loadTrips } from '@/lib/seo-content';
+import { loadCollections, loadSeoContent, loadTrips } from '@/lib/seo-content';
 import {
   lastModified,
   placeEntries,
@@ -40,8 +40,8 @@ function buildDate(): Date {
 
 export async function staticSitemap(): Promise<MetadataRoute.Sitemap> {
   if (isPreviewDeployment()) return [];
-  const trips = await loadTrips();
-  return staticEntries(buildDate(), trips);
+  const [trips, collections] = await Promise.all([loadTrips(), loadCollections()]);
+  return staticEntries(buildDate(), trips, collections);
 }
 
 /** Every public place, in catalogue order, shared by every numbered file of one cache window. */
