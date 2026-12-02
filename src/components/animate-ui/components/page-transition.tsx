@@ -400,23 +400,22 @@ function PageTransition({
       `::view-transition-old(*.${className}),::view-transition-new(*.${className}){background-color:${backgroundOf(localRef.current)}}`;
   };
 
-  React.useLayoutEffect(refreshStyle);
+  // r60: not on every render (it reads layout and rewrites a style element each time): when the page changes
+  React.useLayoutEffect(refreshStyle, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
     const onInput = (event: Event) => {
       if (!localRef.current) return;
       pointRef.current =
-        event instanceof PointerEvent
+        event instanceof MouseEvent && event.detail > 0
           ? { x: event.clientX, y: event.clientY }
           : undefined;
       exitRef.current = frameOf(localRef.current, pointRef.current);
     };
-    document.addEventListener('pointerdown', onInput, true);
-    document.addEventListener('keydown', onInput, true);
-    return () => {
-      document.removeEventListener('pointerdown', onInput, true);
-      document.removeEventListener('keydown', onInput, true);
-    };
+    // r60: a click (a tap, or Enter on a link) is what opens a page; listening to every pointerdown and keydown measured
+    // layout on each touch, scroll start and keystroke of the whole site
+    document.addEventListener('click', onInput, true);
+    return () => document.removeEventListener('click', onInput, true);
   }, []);
 
   const animation = (types: string[]) => {
