@@ -68,7 +68,7 @@ export function SiteFooter() {
       >
         <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo-en.png" alt={t("common.appName")} style={{ height: 40, width: "auto" }} />
+          <img src="/images/logo-en-132.png" alt={t("common.appName")} style={{ height: 40, width: "auto" }} />
           <span style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--brand-700)" }}>
             {t("common.appName")}
           </span>

@@ -168,7 +168,7 @@ function useSwap() {
   };
 }
 
-export function Carousel({ photos, name, area, city }: { photos: KPlace['photos']; name?: string; area?: string; city?: string }) {
+export function Carousel({ photos, name, area, city, eager = true }: { photos: KPlace['photos']; name?: string; area?: string; city?: string; eager?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { c, lang } = useK();
@@ -203,7 +203,7 @@ export function Carousel({ photos, name, area, city }: { photos: KPlace['photos'
   return <>
     <div className="carousel" data-carousel ref={ref} onScroll={(e) => setAt(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}>
       
-      {photos.map((ph, i) => <img decoding="async" key={(ph.m || ph.s) + i} src={photoMedium(ph)} alt={name ? photoAlt(name, area || '', city || '', i, lang) : ''} draggable={false} loading={i ? 'lazy' : 'eager'} />)}
+      {photos.map((ph, i) => <img decoding="async" key={(ph.m || ph.s) + i} src={photoMedium(ph)} alt={name ? photoAlt(name, area || '', city || '', i, lang) : ''} draggable={false} loading={i || !eager ? 'lazy' : 'eager'} />)}
     </div>
     {photos.length > 1 ? <div className="dots"><button className="dot-nav press" data-act="car-step" aria-label={c.common.previousPhoto} onClick={(e) => step(e, -1)}><L n="chevron-left" /></button>{photos.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}<button className="dot-nav press" data-act="car-step" aria-label={c.common.nextPhoto} onClick={(e) => step(e, 1)}><L n="chevron-right" /></button></div> : null}
   </>;
@@ -472,8 +472,8 @@ export function Post({ p, surface, position, mark }: { p: KPlace } & CardTrack) 
   return (
     <article ref={ref} className="card post press" data-item data-open={p.slug} data-id={p.id} onClick={onClick}>
       
-      <header className="post-head"><img decoding="async" className="avatar" src={(p.photos[1] || p.photos[0])?.s} alt="" /><div className="post-who"><b dir="auto">{p.name}</b><Meta p={p} /></div>{st ? <StatePill st={st} /> : null}</header>
-      <div className="media"><Carousel photos={p.photos.slice(0, 5)} name={p.name} area={p.area} city={p.city} /></div>
+      <header className="post-head"><img decoding="async" className="avatar" src={(p.photos[1] || p.photos[0])?.s} alt="" loading={(position ?? 99) <= 2 ? undefined : 'lazy'} /><div className="post-who"><b dir="auto">{p.name}</b><Meta p={p} /></div>{st ? <StatePill st={st} /> : null}</header>
+      <div className="media"><Carousel photos={p.photos.slice(0, 5)} name={p.name} area={p.area} city={p.city} eager={(position ?? 99) <= 2} /></div>
       <div className="post-foot">{p.badges.length ? <p className="post-meta"><BadgeTags p={p} /></p> : null}
         <div className="post-actions"><Actions p={p} end={<Go5 p={p} />} /></div></div>
     </article>

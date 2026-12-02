@@ -1,0 +1,72 @@
+{
+ "Home": {
+  "perf": 49,
+  "lcp": 8600.3429,
+  "tbt": 1322.5000000000018,
+  "cls": 0,
+  "fcp": 1278.2014,
+  "lcpEl": "<img decoding=\"async\" src=\"https://storage.5argny.com/khargny/images/ecfc798b-791d-4d45-a1",
+  "bytes": 5445485,
+  "all": [
+   47,
+   49,
+   49
+  ]
+ },
+ "Explore": {
+  "perf": 54,
+  "lcp": 7331.976000000001,
+  "tbt": 813.4999999999995,
+  "cls": 0,
+  "fcp": 1121.984,
+  "lcpEl": "<h1 class=\"t-display page-pad\" style=\"margin: 2px 0px 10px;\">",
+  "bytes": 926329,
+  "all": [
+   54,
+   54,
+   54
+  ]
+ },
+ "City": {
+  "perf": 54,
+  "lcp": 6809.924675,
+  "tbt": 989.5,
+  "cls": 0,
+  "fcp": 1448.41425,
+  "lcpEl": "<img src=\"https://storage.5argny.com/khargny/images/48ebff88-feed-4063-a944-75a4aa49…\" src",
+  "bytes": 4472794,
+  "all": [
+   53,
+   54,
+   56
+  ]
+ },
+ "Place": {
+  "perf": 41,
+  "lcp": 13127.297499999997,
+  "tbt": 1803.0000000000055,
+  "cls": 0.08844741624823386,
+  "fcp": 1283.1460000000002,
+  "lcpEl": "<img decoding=\"async\" alt=\"Tout Ankh Amoun Restaurant — Luxor West Bank, photo 1\" draggabl",
+  "bytes": 6509162,
+  "all": [
+   40,
+   41,
+   42
+  ]
+ },
+ "Map": {
+  "perf": 53,
+  "lcp": 9625.6735,
+  "tbt": 954.5,
+  "cls": 0,
+  "fcp": 1113.0694,
+  "lcpEl": "<span class=\"grow\">",
+  "bytes": 1246487,
+  "all": [
+   53,
+   53,
+   53
+  ]
+ }
+}

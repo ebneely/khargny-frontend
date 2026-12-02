@@ -54,7 +54,7 @@ async function worker() {
       for (const key of ['name', 'url']) if (!biz[key]) problems.push(`missing ${key}`);
       if (!biz.address?.addressLocality) problems.push('missing addressLocality');
       if (!biz.image?.length) problems.push('no image');
-      if (biz.priceRange && !/EGP/.test(biz.priceRange)) problems.push('priceRange without EGP');
+      if (biz.priceRange && !/EGP|جنيه/.test(biz.priceRange)) problems.push('priceRange without a currency');
       for (const spec of biz.openingHoursSpecification ?? []) {
         if (!/^https:\/\/schema.org\/\w+day$/.test(spec.dayOfWeek) || !/^\d\d:\d\d$/.test(spec.opens) || !/^\d\d:\d\d$/.test(spec.closes)) { problems.push('bad hours spec'); break; }
       }
