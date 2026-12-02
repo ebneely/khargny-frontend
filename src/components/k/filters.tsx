@@ -205,7 +205,8 @@ export function useListQuery(f: F) {
   return {
     // categories still loading: wait, never the whole of Egypt by mistake; a category name that matches none finds nothing
     ready: !wantCats || cats.length > 0, none: wantCats && categories.length > 0 && !cats.length,
-    catIds: wantCats ? cats.map((x) => x.id) : [null],
+    // row 215: an activity of several categories is ONE request (the route takes categoryIds), so the server's order, cursor and paid places hold across all of them
+    catParam: (wantCats && cats.length > 1 ? { categoryIds: cats.map((x) => x.id).join(',') } : wantCats && cats.length === 1 ? { categoryId: cats[0].id } : {}) as { categoryId?: string; categoryIds?: string },
     params: { cityId: cityId ?? undefined, region: area ?? undefined, priceRange: bands || undefined, amenityIds: amen || undefined, when: f.when || undefined, near: around ?? undefined, radiusKm: around ? 30 : undefined },
     key: [cats.map((x) => x.id).join(','), cityId ?? '', area ?? '', bands, amen, f.when, around ?? ''] as const,
   };
@@ -249,7 +250,7 @@ export function useResultCount(f: F, q: string, badge: boolean) {
   const timed = useTimed(whenOnly ? f.when : '');
   const list = useQuery({
     queryKey: totalKey(L.key), enabled: !q && !badge && !plain && !whenOnly && L.ready && !L.none, staleTime: 60_000,
-    queryFn: async () => (await Promise.all(L.catIds.map((cat) => apiRequest<{ meta?: { total?: number } }>('GET', '/v1/places', { params: { ...L.params, categoryId: cat ?? undefined, limit: 1 } }).then((r) => r.meta?.total ?? 0)))).reduce((a, n) => a + n, 0),
+    queryFn: () => apiRequest<{ meta?: { total?: number } }>('GET', '/v1/places', { params: { ...L.params, ...L.catParam, limit: 1 } }).then((r) => r.meta?.total ?? 0),
   });
   if (q || badge) return null;
   if (L.none) return 0;

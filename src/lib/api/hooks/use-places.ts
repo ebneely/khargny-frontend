@@ -46,11 +46,15 @@ export function usePlace(slug: string | null | undefined) {
   });
 }
 
-/** GET /v1/places/:id/similar (answers the paged envelope `{ data, meta }`, like the list) */
-export function useSimilarPlaces(id: string | null | undefined) {
+/**
+ * The same category in the same city, busiest first (GET /v1/places?sort=hype): row 215, the order Explore's "See all" opens and the app's
+ * rail uses, with the full card. /v1/places/:id/similar answers newest first on a lean card, so it is not asked here.
+ */
+export function useSimilarPlaces(place: { id: string; catId: string; cityId: string } | null | undefined) {
+  const id = place?.id;
   return useQuery({
     queryKey: placesKeys.similar(id ?? ''),
-    queryFn: async (): Promise<Place[]> => normalizePlaceList(await apiRequest<unknown>('GET', `/v1/places/${id}/similar`)).items,
+    queryFn: async (): Promise<Place[]> => normalizePlaceList(await apiRequest<unknown>('GET', '/v1/places', { params: { categoryId: place!.catId || undefined, cityId: place!.cityId || undefined, sort: 'hype', limit: 9 } })).items,
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
   });

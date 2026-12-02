@@ -148,10 +148,10 @@ function Amenities({ p, all }: { p: KPlace; all?: boolean }) {
 
 function Similar({ p }: { p: KPlace }) {
   const { c, lang, setLoc, go, dismissAll } = useK(); // row 68: See all closes the sheet first, then lands on Explore with the place's city and category
-  const { data = [], isError, error, refetch, isFetching } = useSimilarPlaces(p.id);
+  const { data = [], isError, error, refetch, isFetching } = useSimilarPlaces(p);
   const { data: cities = [] } = useCities();
   const { data: categories = [] } = useCategories();
-  const here = usePosition(); // the similar route carries no distance: from the person's position when known (never asked here), as on the other cards
+  const here = usePosition(); // the list route carries no distance without near=: from the person's position when known (never asked here), as on the other cards
   const list = data.filter((x) => x.id !== p.id).slice(0, 8).map((x) => toK(x as never, { cities, categories }, lang)).map((x) => here && x.distanceKm == null && x.lat != null && x.lng != null ? { ...x, distanceKm: haversineKm(here, { lat: x.lat, lng: x.lng }) } : x);
   if (isError) return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2></div><Failed compact error={error} retry={refetch} busy={isFetching} /></section>;
   if (!list.length) return null;

@@ -31,7 +31,6 @@ import { EXPLORE_SEARCH_PAGE, exploreSearchKey } from '@/lib/explore-search';
 const PAGE = 24;
 // an intent opens one list per category at once: the first page of each is shorter, so the screen fills on one round of
 // requests instead of six full pages (issue #39). "Everything" stays a full page.
-const FIRST_IN_MANY = 12;
 type Cursors = Record<string, string | null>; // per category ('all' without one): '' = first page, null = no more
 type Page = { items: unknown[]; total: number; next: Cursors };
 
@@ -52,11 +51,11 @@ function useResults(f: ReturnType<typeof readF>, q: string, badge: boolean, near
   const apiSort = byDistance ? 'distance' : popular ? 'hype' : undefined;
   const list = useInfiniteQuery({
     queryKey: ['explore', ...L.key, near ?? '', apiSort ?? ''], enabled: !q && !badge && L.ready && !L.none, staleTime: 60_000,
-    initialPageParam: Object.fromEntries(L.catIds.map((id) => [id ?? 'all', ''])) as Cursors,
+    initialPageParam: { all: '' } as Cursors,
     queryFn: async ({ pageParam }): Promise<Page> => {
       const open = Object.entries(pageParam).filter(([, cur]) => cur !== null);
-      const limit = open.length > 1 ? FIRST_IN_MANY : PAGE;
-      const answers = await Promise.all(open.map(async ([id, cur]) => [id, await apiRequest<{ meta?: { nextCursor?: string | null } }>('GET', '/v1/places', { params: { ...L.params, categoryId: id === 'all' ? undefined : id, near: near ?? undefined, sort: apiSort, cursor: cur || undefined, limit } })] as const));
+      const limit = PAGE;
+      const answers = await Promise.all(open.map(async ([id, cur]) => [id, await apiRequest<{ meta?: { nextCursor?: string | null } }>('GET', '/v1/places', { params: { ...L.params, ...L.catParam, near: near ?? undefined, sort: apiSort, cursor: cur || undefined, limit } })] as const));
       const next: Cursors = { ...pageParam };
       for (const [id, raw] of answers) next[id] = raw.meta?.nextCursor || null;
       const pages = answers.map(([, raw]) => normalizePlaceList(raw));
@@ -129,8 +128,9 @@ export function ExploreView() {
   const res = useMemo(() => {
     // shortcut: search results (q) carry no distanceKm (the search route takes no near=), so Nearest orders them by the cards' own coordinates
     const km = (p: KPlace) => p.distanceKm ?? (here && p.lat != null && p.lng != null ? haversineKm(here, { lat: p.lat, lng: p.lng }) : Infinity);
-    // hype position first (merged category lists keep one order); search results carry no position and keep their 30-day views
-    const score = { popular: (p: KPlace) => (p.popularRank != null ? 1e9 - p.popularRank : p.d30?.views ?? 0), near: (p: KPlace) => -km(p) }[sort];
+    // row 215: the list route answers in the order that counts (hype or distance, paid places first, one cursor), and the search route in its
+    // relevance order with paid places first: both are kept as sent. Only a search asked Nearest is ordered here, because that route takes no near=.
+    const order = (pg: KPlace[]) => (q && sort === 'near' ? [...pg].sort((a, b) => km(a) - km(b)) : pg);
     // the list route filters by When itself; search does not, so its pages are filtered here (and the count is what is listed)
     const fit = (pg: KPlace[]) => (q && f.when ? pg.filter((p) => matchesWhen(p.hours, f.when as When, now.date)) : pg);
     // Open first (Filters' switch) rides on top of the row's order: a STABLE reorder, so the places open now rise to the
@@ -138,7 +138,7 @@ export function ExploreView() {
     // row 96: always on (open places first by default); the Filters switch now narrows to Open now instead
     const lift = (pg: KPlace[]) => { const open: KPlace[] = [], shut: KPlace[] = []; for (const p of pg) (openState(p, now, lang)?.open ? open : shut).push(p); return open.length ? [...open, ...shut] : pg; };
     // shortcut: each page is ordered on its own and appended, so loading more never reshuffles what is on screen
-    return res0.pages.flatMap((pg) => lift([...fit(pg)].sort((a, b) => Number(b.promoted) - Number(a.promoted) || score(b) - score(a)))); // paid places first inside a match, looking like any other
+    return res0.pages.flatMap((pg) => lift(order(fit(pg))));
   }, [res0.pages, q, f.when, sort, here, now, lang]);
   const total = q && f.when ? (res0.more ? null : res.length) : res0.total;
   // a search answer is shown (its first page, in the order listed)

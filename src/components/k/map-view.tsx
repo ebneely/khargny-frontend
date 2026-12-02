@@ -283,14 +283,14 @@ function MapChosen({ f, q: word, bar }: { f: F; q: string; bar: ReactNode }) {
         }
         return items;
       }
-      // the list route, one cursor per category of the chosen mood (the route takes one categoryId), merged in order
-      const cursors: Record<string, string | null> = Object.fromEntries(Lq.catIds.map((id) => [id ?? 'all', '']));
+      // the list route: one cursor, the server's order (row 215: the route takes categoryIds, an activity is one list)
+      const cursors: Record<string, string | null> = { all: '' };
       const items: unknown[] = [];
       for (let round = 0; round < 4 && items.length < 200; round++) {
         const open = Object.entries(cursors).filter(([, cur]) => cur !== null);
         if (!open.length) break;
         const answers = await Promise.all(open.map(async ([id, cur]) => {
-          const raw = await apiRequest<{ meta?: { nextCursor?: string | null } }>('GET', '/v1/places', { params: { ...Lq.params, categoryId: id === 'all' ? undefined : id, cursor: cur || undefined, limit: 50 } });
+          const raw = await apiRequest<{ meta?: { nextCursor?: string | null } }>('GET', '/v1/places', { params: { ...Lq.params, ...Lq.catParam, cursor: cur || undefined, limit: 50 } });
           return [id, raw.meta?.nextCursor || null, normalizePlaceList(raw).items] as const;
         }));
         for (const [id, next, page] of answers) { cursors[id] = next; items.push(...page); }
