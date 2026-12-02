@@ -3,6 +3,7 @@ import {
   areaKeyOf,
   introWordCount,
   joinList,
+  landingDescription,
   landingFaq,
   landingIntro,
   landingPath,
@@ -62,10 +63,26 @@ describe('URL scheme', () => {
 describe('headings', () => {
   it('should name an area+category page the way someone searches for it', () => {
     expect(landingTitle(facts('area-category'), 'en')).toBe('Cafés in Zamalek');
-    expect(landingTitle(facts('area-category'), 'ar')).toBe('كافيهات في الزمالك');
+    expect(landingTitle(facts('area-category'), 'ar')).toBe('كافيهات الزمالك');
     expect(landingTitle(facts('city-category'), 'en')).toBe('Cafés in Cairo');
     expect(landingTitle(facts('category'), 'ar')).toBe('كافيهات في مصر');
     expect(landingTitle(facts('city'), 'en')).toBe('Places in Cairo');
+  });
+
+  it('should use the Arabic shapes Egyptians type (S10)', () => {
+    expect(landingTitle(facts('city'), 'ar')).toBe('أماكن خروج في القاهرة');
+    expect(landingTitle(facts('area'), 'ar')).toBe('أماكن خروج في الزمالك');
+    expect(landingTitle(facts('city-category', { category: { name: 'مطاعم', nameEn: 'Restaurants', slug: 'restaurants' } }), 'ar')).toBe('مطاعم القاهرة');
+    // the catalogue's «مقاهي» is typed «كافيهات»
+    expect(landingTitle(facts('area-category', { category: { name: 'مقاهي', nameEn: 'Cafés', slug: 'cafes' } }), 'ar')).toBe('كافيهات الزمالك');
+  });
+
+  it('should keep titles within 60 and descriptions within 155 characters with the brand suffix', () => {
+    for (const type of ['city', 'area', 'category', 'city-category', 'area-category'] as LandingType[])
+      for (const locale of ['en', 'ar'] as const) {
+        expect(`${landingTitle(facts(type), locale)} | 5argny`.length).toBeLessThanOrEqual(60);
+        expect(landingDescription(facts(type), locale).length).toBeLessThanOrEqual(155);
+      }
   });
 });
 

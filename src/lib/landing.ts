@@ -129,9 +129,12 @@ export function areaKeyOf(region: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+// The catalogue says «مقاهي»; Egyptians search «كافيهات» (S10), so the Arabic page copy uses the word they type.
+const TYPED_CATEGORY_AR: Record<string, string> = { 'مقاهي': 'كافيهات', 'مقهى': 'كافيه' };
+
 const categoryName = (facts: LandingFacts, locale: Locale) =>  facts.category
     ? locale === 'ar'
-      ? facts.category.name
+      ? TYPED_CATEGORY_AR[facts.category.name] ?? facts.category.name
       : facts.category.nameEn || facts.category.name
     : '';
 
@@ -152,14 +155,17 @@ export function landingPlace(facts: LandingFacts, locale: Locale): string {
   return locale === 'ar' ? 'مصر' : 'Egypt';
 }
 
-/** The page's one H1 and its search title: "Cafés in Zamalek" / "كافيهات في الزمالك". */
+/**
+ * The page's one H1 and its search title: "Cafés in Zamalek" / «كافيهات الزمالك» (S10: the shape Egyptians type,
+ * «مطاعم الزمالك», «أماكن خروج في القاهرة»; Egypt-wide keeps «في مصر» because «مطاعم مصر» is not how anyone says it).
+ */
 export function landingTitle(facts: LandingFacts, locale: Locale): string {
   const ar = locale === 'ar';
   const place = landingPlace(facts, locale);
   const category = categoryName(facts, locale);
-  if (category) return ar ? `${category} في ${place}` : `${category} in ${place}`;
-  if (facts.type === 'city') return ar ? `أماكن في ${place}` : `Places in ${place}`;
-  return ar ? `أماكن في ${place}` : `Places in ${place}`;
+  if (!ar) return category ? `${category} in ${place}` : `Places in ${place}`;
+  if (!category) return `أماكن خروج في ${place}`;
+  return facts.city || facts.area ? `${category} ${place}` : `${category} في ${place}`;
 }
 
 /** Page 2+ of a list lives at `<path>/page/<n>` and is its own indexable page: self-canonical, its own title. */
@@ -179,10 +185,10 @@ export function landingDescription(facts: LandingFacts, locale: Locale): string 
   const open = facts.openNow;
   if (category)
     return ar
-      ? `${facts.count} ${category} في ${place}، ${open} منهم فاتحين دلوقتي. العنوان والمواعيد والصور لكل مكان على خرجني.`
+      ? `${landingTitle(facts, locale)}: ${facts.count} ${category} على خرجني، ${open} منهم فاتحين دلوقتي. العنوان والمواعيد والصور لكل مكان.`
       : `${facts.count} ${category.toLowerCase()} in ${place}, ${open} of them open right now. Addresses, photos and opening hours where known, on 5argny.`;
   return ar
-    ? `${placesText('ar', facts.count)} في ${place}، ${open} منهم فاتحين دلوقتي. كافيهات ومطاعم وأماكن خروج مختارة على خرجني.`
+    ? `${landingTitle(facts, locale)}: ${placesText('ar', facts.count)} على خرجني، ${open} منهم فاتحين دلوقتي. كافيهات ومطاعم وأماكن خروج مختارة.`
     : `${placesText('en', facts.count)} in ${place}, ${open} of them open right now. Cafés, restaurants and outings on 5argny.`;
 }
 
