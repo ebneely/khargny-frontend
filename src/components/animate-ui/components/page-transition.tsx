@@ -136,6 +136,55 @@ function morphRadius(name: string, from: string | undefined, to: string) {
 
 const middle = ({ top, bottom }: Frame) => `50% ${(top + bottom) / 2}px`;
 
+// The chop (rows 242, 246): Animate UI's slanted sweep (the new page's left edge runs from 120% to -20% across the visible
+// part of the page), now one morph: the leading corners start round and relax to square, the new page grows from
+// CHOP_SCALE and the old one shrinks to it, all on the same ease and the same 0.55 s, so they finish together. The clip is
+// sampled into path() frames (as the bands are) because a polygon cannot have round corners.
+const CHOP_TIME = 0.55;
+const CHOP_SCALE = 0.97;
+const CHOP_FRAMES = 20;
+const CHOP_RADIUS = 44;
+
+// cubic-bezier(x1, y1, x2, y2) solved for y at time x (bisection: the sampling runs once per page change)
+function bezier([x1, y1, x2, y2]: readonly number[], x: number) {
+  const at = (t: number, a: number, b: number) =>
+    3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(mid, x1!, x2!) < x) lo = mid;
+    else hi = mid;
+  }
+  return at((lo + hi) / 2, y1!, y2!);
+}
+
+function chopFrames(back: boolean, { width, top, bottom }: Frame) {
+  return Array.from({ length: CHOP_FRAMES + 1 }, (_, frame) => {
+    const p = bezier(ease.resize, frame / CHOP_FRAMES);
+    // forward: the edge's top runs from 100% to -20% of the width, its bottom from 120% to 0% (back mirrors it)
+    const a = (1 - p * 1.2) * width;
+    const d = (1.2 - p * 1.2) * width;
+    const edge = (x: number) => (back ? width - x : x);
+    const sign = back ? -1 : 1;
+    const far = back ? -0.2 * width : 1.2 * width;
+    const r = Math.min(CHOP_RADIUS * (1 - p), (bottom - top) / 2);
+    // the slant's unit direction, from the bottom corner up to the top one
+    const dx = edge(a) - edge(d);
+    const dy = top - bottom;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = (dx / len) * r;
+    const uy = (dy / len) * r;
+    const A = [edge(a), top];
+    const D = [edge(d), bottom];
+    const f = (n: number) => n.toFixed(1);
+    return (
+      `path("M${f(A[0]! + sign * r)} ${f(top)}L${f(far)} ${f(top)}L${f(far)} ${f(bottom)}L${f(D[0]! + sign * r)} ${f(bottom)}` +
+      `Q${f(D[0]!)} ${f(bottom)} ${f(D[0]! + ux)} ${f(bottom + uy)}L${f(A[0]! - ux)} ${f(top - uy)}Q${f(A[0]!)} ${f(top)} ${f(A[0]! + sign * r)} ${f(top)}Z")`
+    );
+  });
+}
+
 const EFFECTS: Record<
   Effect,
   (back: boolean, enter: Frame, exit: Frame) => EffectAnimation
@@ -259,22 +308,20 @@ const EFFECTS: Record<
       },
     };
   },
-  chop: (back, { top, bottom }) => ({
+  chop: (back, enter, exit) => ({
     enter: {
-      clipPath: back
-        ? [
-            `polygon(0% ${top}px, -20% ${top}px, 0% ${bottom}px, 0% ${bottom}px)`,
-            `polygon(0% ${top}px, 120% ${top}px, 100% ${bottom}px, 0% ${bottom}px)`,
-          ]
-        : [
-            `polygon(100% ${top}px, 100% ${top}px, 100% ${bottom}px, 120% ${bottom}px)`,
-            `polygon(-20% ${top}px, 100% ${top}px, 100% ${bottom}px, 0% ${bottom}px)`,
-          ],
-      transition: { duration: 0.55, ease: ease.inOut },
+      clipPath: chopFrames(back, enter),
+      transform: [`scale(${CHOP_SCALE})`, 'none'],
+      transformOrigin: [middle(enter), middle(enter)],
+      transition: {
+        clipPath: { duration: CHOP_TIME, ease: 'linear' },
+        transform: { duration: CHOP_TIME, ease: ease.resize },
+      },
     },
     exit: {
-      transform: ['none', `translateX(${back ? 6 : -6}%)`],
-      transition: { duration: 0.55, ease: ease.inOut },
+      transform: ['none', `translateX(${back ? 6 : -6}%) scale(${CHOP_SCALE})`],
+      transformOrigin: [middle(exit), middle(exit)],
+      transition: { duration: CHOP_TIME, ease: ease.resize },
     },
   }),
 };
@@ -400,23 +447,22 @@ function PageTransition({
       `::view-transition-old(*.${className}),::view-transition-new(*.${className}){background-color:${backgroundOf(localRef.current)}}`;
   };
 
-  React.useLayoutEffect(refreshStyle);
+  // r60: not on every render (it reads layout and rewrites a style element each time): when the page changes
+  React.useLayoutEffect(refreshStyle, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
     const onInput = (event: Event) => {
       if (!localRef.current) return;
       pointRef.current =
-        event instanceof PointerEvent
+        event instanceof MouseEvent && event.detail > 0
           ? { x: event.clientX, y: event.clientY }
           : undefined;
       exitRef.current = frameOf(localRef.current, pointRef.current);
     };
-    document.addEventListener('pointerdown', onInput, true);
-    document.addEventListener('keydown', onInput, true);
-    return () => {
-      document.removeEventListener('pointerdown', onInput, true);
-      document.removeEventListener('keydown', onInput, true);
-    };
+    // r60: a click (a tap, or Enter on a link) is what opens a page; listening to every pointerdown and keydown measured
+    // layout on each touch, scroll start and keystroke of the whole site
+    document.addEventListener('click', onInput, true);
+    return () => document.removeEventListener('click', onInput, true);
   }, []);
 
   const animation = (types: string[]) => {
