@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { currentLocale, pageMetadata } from '@/lib/seo';
 import { TripsClient } from './TripsClient';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await currentLocale();
@@ -22,10 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
       });
 }
 
-export default function TripsPage() {
+export default async function TripsPage() {
+  const locale = await currentLocale();
   return (
-    <Suspense>
-      <TripsClient />
-    </Suspense>
+    <>
+      <BreadcrumbJsonLd locale={locale} name={locale === 'ar' ? 'رحلات' : 'Trips'} path="/trips" />
+      <Suspense>
+        <TripsClient />
+      </Suspense>
+    </>
   );
 }

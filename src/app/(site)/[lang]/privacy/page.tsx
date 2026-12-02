@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PrivacyPolicyContent } from "@/components/privacy/PrivacyPolicyContent";
+import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { alternatesFor, currentLocale, ogLocale, urlFor } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,5 +26,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PrivacyPolicy() {
-  return <PrivacyPolicyContent locale={await currentLocale()} />;
+  const locale = await currentLocale();
+  return <><BreadcrumbJsonLd locale={locale} name={locale === "ar" ? "سياسة الخصوصية" : "Privacy policy"} path="/privacy" /><PrivacyPolicyContent locale={locale} /></>;
 }

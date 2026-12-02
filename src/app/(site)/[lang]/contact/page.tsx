@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { alternatesFor, currentLocale, ogLocale, urlFor } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ContactPage() {
-  return <ContactForm />;
+export default async function ContactPage() {
+  const locale = await currentLocale();
+  return <><BreadcrumbJsonLd locale={locale} name={locale === "ar" ? "تواصل معنا" : "Contact us"} path="/contact" /><ContactForm /></>;
 }
