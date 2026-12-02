@@ -39,8 +39,13 @@ const spring = (t: number) => Math.min(1, (1 - (1 + 9 * t) * Math.exp(-9 * t)) /
 export const motion = (duration: number) => ({ duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration, easing: spring });
 
 /** row 135: tearing a GL map down (context, workers, sources) is one 100 to 200 ms task; it runs after the next frame has drawn,
- *  so a closing sheet or a tab change is never held by it. */
-export const later = (m: MlMap | null) => { if (m) requestAnimationFrame(() => setTimeout(() => m.remove(), 0)); };
+ *  so a closing sheet or a tab change is never held by it. A page change waits for its chop to end first (the teardown
+ *  landed in the middle of it, the longest frame of the Home to Explore move). */
+export const later = (m: MlMap | null) => {
+  if (!m) return;
+  const vt = (document as Document & { activeViewTransition?: { finished: Promise<void> } | null }).activeViewTransition;
+  void (vt ? vt.finished.catch(() => {}) : Promise.resolve()).then(() => requestAnimationFrame(() => setTimeout(() => m.remove(), 0)));
+};
 
 /** A circle of `metres` around a point, as a GeoJSON polygon (it keeps its size on the ground at every zoom). */
 function circle({ lat, lng }: LatLng, metres: number) {

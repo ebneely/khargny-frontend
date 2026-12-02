@@ -328,7 +328,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
     const el = card.current?.querySelector<HTMLElement>('.tm-deal') ?? card.current;
     if (!el) return;
     const chrome = document.querySelector('.chrome-top')?.getBoundingClientRect().bottom ?? 0;
-    const tr = document.querySelector('.gbar, .tabbar')?.getBoundingClientRect();
+    const tr = document.querySelector('.bnav, .tabbar')?.getBoundingClientRect();
     const tab = tr && tr.height > 0 && tr.top > 0 ? tr.top : window.innerHeight;
     const r = el.getBoundingClientRect();
     if (r.top >= chrome + 8 && r.bottom <= tab - 8) return; // already whole on screen: no movement at all

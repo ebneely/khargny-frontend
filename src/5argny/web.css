@@ -211,7 +211,8 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
   .sidebar{display:block;position:sticky;top:calc(var(--chrome-h,60px) + 16px);align-self:start;max-height:calc(100dvh - var(--chrome-h,60px) - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.sidebar::-webkit-scrollbar{display:none} /* a long sidebar scrolls inside itself, so its footer is always reachable */
   .sidebar .nav-item{position:relative;display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:12px;font-weight:650;color:var(--ink)}
   .sidebar .nav-item[aria-current="page"]{color:var(--accent)}
-  .sidebar .pill{background:var(--card);box-shadow:var(--sh1);border-radius:12px}
+  .sidebar nav [data-slot=motion-highlight-item-container]{position:relative}
+  .sidebar .nav-pill{inset:0;background:var(--card);box-shadow:var(--sh1);border-radius:12px;pointer-events:none}
   .sidebar nav{position:relative;isolation:isolate;display:grid;gap:2px}
   .sidebar .side-section{margin-top:18px}
   .sidebar .side-section .t-micro{padding:0 12px 6px}
@@ -261,7 +262,7 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
   .place-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px}
   /* The place page's own text below it (SEO Stage 3: About, Nearby, questions): it belongs in the
      content column, not beside the sidebar, and it fills the page width on a phone. */
-  .layout > .khg-place-seo{grid-column:2/3;min-width:0;width:100%;max-width:932px;margin:0 auto}
+  .pt-page > .khg-place-seo{grid-column:1/2;min-width:0;width:100%;max-width:932px;margin:0 auto}
   .place-side{position:sticky;top:calc(var(--chrome-h,60px) + 16px);align-self:start}
   .place-wrap .place-media{border-radius:var(--r-card);overflow:hidden;aspect-ratio:16/10}
   .place-wrap .place-head,.place-wrap .place-tools{padding-inline:0}
@@ -1144,7 +1145,7 @@ input,textarea,select{font-size:16px}
 .hype,.open-tl,.place-head{max-width:100%;overflow-x:clip}
 
 /* form pages: the send bar owns the bottom of the screen; back is a clear labelled button at the top */
-body.form-page .gbar{display:none}
+body.form-page .bnav{display:none}
 body.form-page #chrome .actionbar{bottom:max(12px,env(safe-area-inset-bottom))}
 .corr .icon-btn[data-act="page-back"]{width:auto;padding:0 12px 0 8px;gap:4px;border-radius:999px}
 .corr .icon-btn[data-act="page-back"]::after{content:attr(aria-label);font-size:13.5px;font-weight:700}
@@ -1336,7 +1337,7 @@ html{scrollbar-gutter:stable}
   .locbar-space{display:block;height:52px}
   .sidebar,.rail-right{top:128px}
   /* the page itself starts right under the top bar, where the prototype has it (T050 row 13); only the columns keep the row */
-  .locbar-space + .layout > .page{margin-top:-52px}
+  .locbar-space + .layout .pt-page > .page{margin-top:-52px}
 }
 
 
@@ -1465,24 +1466,40 @@ h1 > .sk,h2 > .sk,h3 > .sk,p > .sk:not(.cat-bubble):not(.live-pill),.ov-skel p >
 /* the bar only slides, never fades (owner 2026-11-14) */
 .chrome-top.compact .locbar-wrap{transform:translateY(-100%);opacity:1;pointer-events:none}
 
-/* the phone tab bar (GlassTabBar, owner 2026-11-14): a floating Liquid Glass capsule. The glass is one static layer (bent
-   through #gbar-lens on Chromium, frosted elsewhere); the selection pill moves by transform only. */
-.gbar{--gbar-tint:rgba(251,246,238,.62);--gbar-pill:rgba(217,98,42,.15);--gbar-ink:var(--ink2);--gbar-on:var(--accent);--gbar-rim:rgba(255,255,255,.55);--gbar-shadow:0 -4px 14px -8px rgba(36,28,22,.22);
-  position:fixed;z-index:45;left:14px;right:14px;bottom:max(12px,env(safe-area-inset-bottom));height:62px;display:flex;align-items:stretch;padding:4px;border-radius:31px;
-  isolation:isolate;contain:layout style;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-[data-theme=dark] .gbar{--gbar-tint:rgba(30,24,20,.58);--gbar-pill:rgba(232,116,58,.22);--gbar-rim:rgba(255,255,255,.14);--gbar-shadow:0 -4px 14px -8px rgba(0,0,0,.55)}
-.gbar-glass{position:absolute;inset:0;z-index:-2;border-radius:inherit;background:var(--gbar-tint);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
-  box-shadow:inset 0 1px 0 var(--gbar-rim),inset 1px 0 0 rgba(255,255,255,.06),inset -1px 0 0 rgba(255,255,255,.06),var(--gbar-shadow)}
-.gbar.lens .gbar-glass{-webkit-backdrop-filter:blur(3px) url(#gbar-lens) blur(9px) saturate(180%);backdrop-filter:blur(3px) url(#gbar-lens) blur(9px) saturate(180%)}
-.gbar-pill{position:absolute;z-index:-1;top:4px;bottom:4px;left:0;border-radius:27px;background:var(--gbar-pill);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);will-change:transform;pointer-events:none}
-.gbar-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--gbar-ink);text-decoration:none;border-radius:27px;-webkit-touch-callout:none}
-.gbar-item svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.gbar-item span{font-size:10.5px;font-weight:600;line-height:1;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.gbar-item[aria-current=page]{color:var(--gbar-on)}
-.gbar-item:active svg{transform:scale(.92);transition:transform .1s ease-out}
-.gbar-defs{position:absolute;width:0;height:0;overflow:hidden}
-@media (min-width:1024px){ .gbar{display:none} }
-@media (prefers-reduced-transparency: reduce){ .gbar-glass,.gbar.lens .gbar-glass{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} }
+/* the phone tab bar (TabBar, owner 2026-12-02): Animate UI's BottomNavigation on the same floating glass capsule. Its one
+   highlight pill springs (stiffness 300 / damping 30) to the current tab; the items press to .97 on a spring. */
+.bnav{--bnav-tint:rgba(251,246,238,.62);--bnav-pill:rgba(217,98,42,.15);--bnav-rim:rgba(255,255,255,.55);--bnav-shadow:0 -4px 14px -8px rgba(36,28,22,.22);
+  position:fixed;z-index:45;left:14px;right:14px;bottom:max(12px,env(safe-area-inset-bottom));height:62px;padding:4px;border-radius:31px;
+  background:var(--bnav-tint);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--bnav-rim),inset 1px 0 0 rgba(255,255,255,.06),inset -1px 0 0 rgba(255,255,255,.06),var(--bnav-shadow);
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[data-theme=dark] .bnav{--bnav-tint:rgba(30,24,20,.58);--bnav-pill:rgba(232,116,58,.22);--bnav-rim:rgba(255,255,255,.14);--bnav-shadow:0 -4px 14px -8px rgba(0,0,0,.55)}
+.bnav-row{display:flex;height:100%;margin:0;padding:0;list-style:none}
+.bnav-row>li,.bnav-row [data-slot=bottom-navigation-highlight-item]{flex:1;min-width:0;display:flex}
+.bnav-row [data-slot=bottom-navigation-highlight-item]{position:relative}
+.bnav-pill{inset:0;border-radius:27px;background:var(--bnav-pill);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);pointer-events:none}
+.bnav-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink2);text-decoration:none;border-radius:27px;-webkit-touch-callout:none}
+.bnav-item svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bnav-label{font-size:10.5px;font-weight:600;line-height:1;letter-spacing:.01em}
+.bnav-item[aria-current=page]{color:var(--accent)}
+@media (min-width:1024px){ .bnav{display:none} }
+@media (prefers-reduced-transparency: reduce){ .bnav{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} }
+/* the page chop (Animate UI PageTransition, owner 2026-12-02): only the page is a view-transition layer. The fixed top bar and
+   the tab bar get their own layers, stacked above the page's (the browser put the entering page over them), shown live and
+   never animated. */
+.chrome-top{view-transition-name:kh-top}
+.bnav{view-transition-name:kh-tabbar}
+::view-transition-group(kh-top),::view-transition-group(kh-tabbar){z-index:2}
+::view-transition-group(kh-tabbar){clip-path:inset(0 round 31px)} /* the snapshot drew the bar's blur as a square box */
+::view-transition-group(kh-top),::view-transition-group(kh-tabbar),::view-transition-new(kh-top),::view-transition-new(kh-tabbar){animation:none}
+::view-transition-old(kh-top),::view-transition-old(kh-tabbar){display:none}
+/* React shrinks the overlay to 0x0 when the root does not animate; with dir=rtl its inset:0 then keeps right:0 and every layer
+   lands off screen (the Arabic site went blank for the whole chop) */
+::view-transition{right:auto}
+@media (min-width:1024px){
+  /* the page box spans the page column and the right rail and keeps the layout's columns (subgrid), so nothing moves */
+  .pt-page{grid-column:2/-1;display:grid;grid-template-columns:subgrid;row-gap:32px;min-width:0}
+}
 
 /* cards inside a sheet sit on the sheet itself (owner 2026-11-14): no drop shadow on a surface of the same colour, a soft
    raised fill instead, so they blend with what is under them instead of floating on a dark slab */
@@ -1532,8 +1549,6 @@ html.off-loops #app *,html.off-loops #app *::before,html.off-loops #app *::after
 html.off-cv .tile,html.off-cv .post,html.off-cv .rail-row > *{content-visibility:visible!important}
 html.off-layer #app{will-change:auto!important}
 
-/* PageMotion's outgoing copy is one still frame: nothing loops inside it (issue #39). It is aria-hidden and never tapped. */
-.pm-ghost,.pm-ghost *,.pm-ghost *::before,.pm-ghost *::after{animation:none!important;transition:none!important}
 
 /* Take me out's flowing dashes and the dice hold still while the card is off screen */
 .tm-still .tm-line,.tm-still .tm-dice .lucide{animation-play-state:paused}
@@ -1775,7 +1790,7 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 @media (min-width:1024px){ body:has(.map-sheet.immersive) .place-over{z-index:210!important;inset-inline-start:0;inset-inline-end:0;padding-inline:max(24px,calc((100vw - 980px) / 2))} }
 @media (min-width:1024px) and (prefers-reduced-motion: reduce){ .map-page{transition:none} }
 .map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
-body:has(.map-sheet.immersive) .gbar{display:none}
+body:has(.map-sheet.immersive) .bnav{display:none}
 /* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */
 
 
@@ -1872,14 +1887,6 @@ body:has(.map-sheet.immersive) .gbar{display:none}
 .trend-stat .live{width:6px;height:6px;box-shadow:none;margin-inline-end:4px;align-self:flex-start;margin-top:5px;flex:none}
 @keyframes sgFade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){ .sg-trend{animation:none} }
-/* row 219: the map page fades in and scales from .98 over 220 ms; leaving is the reverse (class set by map-page.tsx). The page keeps var(--fill) under the canvas, so no white flash */
-.map-page{animation:mapIn .22s cubic-bezier(.2,.9,.3,1)}
-.map-page.map-leaving{animation:mapOut .22s cubic-bezier(.4,0,1,1) forwards}
-@keyframes mapIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
-@keyframes mapOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
-@keyframes mapFadeIn{from{opacity:0}to{opacity:1}}
-@keyframes mapFadeOut{from{opacity:1}to{opacity:0}}
-@media (prefers-reduced-motion: reduce){ .map-page{animation:mapFadeIn .12s linear} .map-page.map-leaving{animation:mapFadeOut .12s linear forwards} }
 /* row 220: the logo on the Map page (the top bar is hidden here): a glass chip left of the search on phones, the sidebar's top corner on desktop; the full-screen map hides it with everything else */
 .map-brand{position:fixed;z-index:11;top:calc(env(safe-area-inset-top,0px) + 22px);inset-inline-start:12px;width:44px;height:44px;display:grid;place-items:center;border-radius:16px;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--sh1)}
 .map-brand .brand-mark{padding:0;margin:0;max-width:none}

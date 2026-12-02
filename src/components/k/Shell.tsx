@@ -2,11 +2,15 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is (photos come from the storage CDN in their sizes) */
 // The shell from proto/app.js shell(): one top chrome (top bar with the search, the location bar folding under it),
 // the sidebar on desktop, the page, the right rail; the tab bar lives in the layout (TabNav) so it persists across pages.
-import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import * as React from 'react';
+import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { GlassTabBar } from './GlassTabBar';
+import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
+import { spring as springs } from '@animate-ui/react/utils/motion';
+import { PageTransition } from '@/components/animate-ui/components/page-transition';
+import { TabBar } from './TabBar';
 import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
 import { useCities } from '@/lib/api/hooks/use-cities';
@@ -16,7 +20,6 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
 import { regionLabel } from '@/lib/egypt-regions';
 import { L, Ic, Gov } from './icons';
-import { slidePill } from './bits';
 import { INTENTS, moment, k } from './rules';
 import { intentFor, highlightRange, haversineKm } from '@5argny/core/rules';
 import { toK, placeHref, type KPlace } from './data';
@@ -31,17 +34,43 @@ import { SearchTrending } from './trend-data';
 import { useK, useKS, haptic, reduce, spring, type Tab } from './KProvider';
 import { useAreaCounts, CategoryPicker } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
-import { useSearchParams, usePathname } from 'next/navigation';
+import { useSearchParams, usePathname, useSelectedLayoutSegments } from 'next/navigation';
 
 // row 119: Home, Explore, Map, Marketplace, Account; Saved moved into Account (a row at its top), Settings became Account
 export const NAV: [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][] = [['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['map', '/map/', 'map'], ['market', '/marketplace/', 'market'], ['profile', '/account/', 'account']];
-let lastNavTab: Tab | null = null;
 const noop = () => () => {};
 
+/** The desktop sidebar's tabs (owner 2026-12-02): the phone bar's Animate UI highlight, one pill springing between the items. */
 function NavItems({ cur }: { cur: Tab }) {
   const { lang, c, setTab } = useK();
   // the tab takes the selection on press, before the page arrives; prefetch brings the page in while the finger is still on its way
-  return <>{NAV.map(([key, href, icon]) => <Link key={key} className="nav-item press" href={`${langPrefix(lang)}${href}`} prefetch onClick={() => setTab(key)} aria-current={cur === key ? 'page' : undefined}><Ic n={icon} /><span>{c.nav[key]}</span></Link>)}</>;
+  return <Highlight controlledItems value={cur} click={false} transition={springs.selection} className="nav-pill">
+    {NAV.map(([key, href, icon]) => <HighlightItem key={key} value={key}><Link className="nav-item press" href={`${langPrefix(lang)}${href}`} prefetch onClick={() => setTab(key)} aria-current={cur === key ? 'page' : undefined}><Ic n={icon} /><span>{c.nav[key]}</span></Link></HighlightItem>)}
+  </Highlight>;
+}
+
+// React 19.3 (the canary the App Router bundles) has addTransitionType and ViewTransition; @types/react 19.0 knows neither yet
+const { addTransitionType, ViewTransition } = React as unknown as { addTransitionType?: (type: string) => void; ViewTransition?: React.ComponentType<{ update?: string; children: ReactNode }> };
+/** Changes inside a page (Reset re-asking the same page, the map's code arriving) are not page changes: no crossfade. */
+const StillPage = ({ children }: { children: ReactNode }) => (ViewTransition ? <ViewTransition update="none">{children}</ViewTransition> : <>{children}</>);
+/**
+ * The chop's direction (owner 2026-12-02): a page opened by a tap (a link, or a button that calls the router) is
+ * 'nav-forward'; in Arabic it is 'nav-back', because forward reads from the left there and the chop's 'nav-back' sweep is
+ * the one that enters from the left. Marked as a short async action so the router's own transition, started by a later
+ * listener of the same click, is entangled with it and carries the type. Back (history.back, the browser's or iOS's swipe) never chops: React flushes a popstate transition at once, with
+ * the sync lane, and starts no view transition for it, which also keeps iOS's own swipe animation from playing twice.
+ */
+function useNavDirection() {
+  useEffect(() => {
+    if (!addTransitionType) return;
+    const onClick = (e: globalThis.MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // held until the click has finished dispatching (a task, not a microtask: one runs between two listeners of an event)
+      startTransition(async () => { addTransitionType(document.documentElement.dir === 'rtl' ? 'nav-back' : 'nav-forward'); await new Promise((done) => setTimeout(done, 0)); });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 }
 
 /**
@@ -127,6 +156,10 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
     addEventListener('scroll', onScroll, { passive: true });
     return () => { removeEventListener('scroll', onScroll); top.classList.remove('loc-away'); };
   }, []);
+  useNavDirection();
+  // the page's key for the chop: the route below this layout, never the address. A place sheet on a phone pushes its own
+  // address (the page under it must not move or remount) and Explore's filters live in the query (no chop for those).
+  const pageKey = useSelectedLayoutSegments().join('/');
   // one showing tracker for the frame (search results in the top bar); each page opens its own inside (one visit = one scope)
   return <FrameCtx.Provider value={set}><ShowingScope>
     {/* FIXED, like the tab bar (owner 2026-11-29, row 52): outside #app, because #app carries will-change: transform on touch
@@ -139,7 +172,8 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
       {showLoc || showMarket ? null : <div className="locbar-space" aria-hidden="true" />}
       <div className={`layout ${frame.wide ? 'wide' : ''}`}>
         <Sidebar cur={tab} />
-        {children}
+        {/* the page (column and right rail) changes with Animate UI's chop; the top bar, sidebar and tab bar stay still */}
+        <PageTransition effect="chop" pageKey={pageKey} className="pt-page"><StillPage>{children}</StillPage></PageTransition>
       </div>
     </div>
   </ShowingScope></FrameCtx.Provider>;
@@ -166,15 +200,8 @@ function Sidebar({ cur }: { cur: Tab }) {
   const { data: mine = [] } = useMine();
   const { data: saved = [] } = useSavedSections();
   const cols = useCollections([...mine.map((m) => m.slug), ...saved.map((x) => x.key)]);
-  const nav = useRef<HTMLElement>(null);
-  // 5 random shortcuts per visit: the same first 5 render on the server, the pick is made after mount and kept in sessionStorage
-  useLayoutEffect(() => {
-    const el = nav.current; if (!el) return;
-    const from = lastNavTab && lastNavTab !== cur ? el.querySelectorAll('.nav-item')[NAV.findIndex((n) => n[0] === lastNavTab)] : null;
-    slidePill(el, !!from, from); lastNavTab = cur;
-  }, [cur]);
   return (
-    <aside className="sidebar"><nav data-slider="nav" ref={nav}><span className="pill" /><NavItems cur={cur} /></nav>
+    <aside className="sidebar"><nav><NavItems cur={cur} /></nav>
       {cols.length ? <div className="side-section"><div className="t-micro">{c.sidebar.collections}</div>{cols.map((col) => <Link key={col.id} className="side-link press" href={`${langPrefix(lang)}/c/${col.slug}/`}>{col.places[0] ? <img decoding="async" src={col.places[0].photos[0]?.s} alt="" /> : <L n="library" />}{col.title}</Link>)}</div> : null}
       <div className="side-section"><div className="t-micro">{c.settings.help}</div><Link className="side-link press" href={`${langPrefix(lang)}/contact/`}><L n="message-circle" />{c.contact.title}</Link><Link className="side-link press" href={`${langPrefix(lang)}/settings/report/`}><Ic n="flag" />{c.settings.report}</Link></div>
       <div className="side-section side-quiet"><FootLinks cls="side-link press" /></div>
@@ -182,14 +209,14 @@ function Sidebar({ cur }: { cur: Tab }) {
   );
 }
 
-/** The phone tab bar (GlassTabBar: Liquid Glass, compositor-only motion). It lives in the layout, so it never remounts. */
-/** The phone tab bar: one bar on every phone (owner 2026-11-14: smooth on iOS too once its spring ran as keyframes). */
+/** The phone tab bar (TabBar: Animate UI's BottomNavigation). It lives in the layout, so it never remounts. */
 export function TabNav() {
-  const { lang, c } = useK(), tab = useKS((s) => s.tab);
+  const { lang, c, setTab } = useK(), tab = useKS((s) => s.tab);
   const items = useMemo(() => NAV.map(([key, href, icon]) => ({ key, href: `${langPrefix(lang)}${href}`, label: c.nav[key], icon })), [lang, c]);
+  const pick = useCallback((key: string) => setTab(key as Tab), [setTab]);
   return <>
     <div id="chrome" />
-    <GlassTabBar items={items} current={tab} label={c.nav.tabsAria} dir={lang === 'ar' ? 'rtl' : 'ltr'} />
+    <TabBar items={items} current={tab} label={c.nav.tabsAria} dir={lang === 'ar' ? 'rtl' : 'ltr'} onPick={pick} />
   </>;
 }
 
