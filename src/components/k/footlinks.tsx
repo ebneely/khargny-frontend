@@ -24,6 +24,7 @@ export function FootLinks({ cls, skipPrivacy }: { cls: string; skipPrivacy?: boo
   return (
     <>
       {skipPrivacy ? null : <Link className={cls} href={`${langPrefix(lang)}/privacy/`}><L n="lock" />{c.sidebar.privacy}</Link>}
+      <Link className={cls} href={`${langPrefix(lang)}/contact/`}><L n="message-circle" />{c.sidebar.contact}</Link>
       {socials.map((x) => <a key={x.k} className={cls} href={x.href!} {...ext}>{x.icon}{x.label}</a>)}
       <button type="button" className={cls} style={{ width: '100%' }} onClick={openGetApp}><L n="smartphone" />{c.sidebar.getTheApp}</button>
       <a className={cls} href={`mailto:${EMAIL}`}><L n="message-circle" />{EMAIL}</a>
