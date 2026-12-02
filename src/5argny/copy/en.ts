@@ -96,7 +96,7 @@ export const en = {
     title: 'Marketplace', all: 'All', verifiedOnly: 'Verified only', verified: 'Verified', notVerified: 'Not verified', trips: '{n} trips', seatsLeft: '{n} seats left',
     perPerson: 'per person', hostKinds: { guide: 'Guide', individual: 'Individual', office: 'Travel Manager' },
     host: 'Your host', hostLine: '{kind}, {n} trips on {brand}', checkedId: "We checked this host's ID.", checkedIdLicence: "We checked this host's ID and tourism licence.",
-    notChecked: "We haven't checked this host. Meet in public places and don't pay before you see the trip.", included: 'Included',
+    notChecked: "We haven't checked this host. Meet in public places and don't pay before you see the trip.", included: 'Included', from: 'From {city}', openRoute: 'Open the route in Google Maps',
     messageHost: 'Message the host', openingWhatsApp: 'Opening WhatsApp', reportTrip: 'Report this trip', whatWrong: 'What is wrong?',
     reasons: ['Wrong hours', 'Wrong location', 'Closed for good', 'Wrong photos', 'Something else'], reported: 'Thanks. Our team will look at it',
     about: 'About', tripsBy: 'Trips by {name}', since: 'On {brand} since {year}', idLicence: 'ID and licence verified', reviewsOfHost: 'Reviews of the host', reviewsOfTrip: 'Reviews of this trip',

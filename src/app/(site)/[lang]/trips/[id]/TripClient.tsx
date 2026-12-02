@@ -37,6 +37,8 @@ import {
   useTripText,
 } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
+import { L, iconOr } from '@/components/k/icons';
+import { tripRoute } from '@/lib/trips/route';
 import s from '@/components/trips/Trips.module.css';
 
 const viewed = new Set<string>();
@@ -66,7 +68,8 @@ export function TripClient({ id }: { id: string }) {
     );
   const data = trip.data;
   const cover = coverSrc(data);
-  const includes = (data.includes ?? '')
+  const items = data.includeItems ?? [];
+  const includes = (items.length ? '' : (data.includes ?? ''))
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
@@ -92,13 +95,9 @@ export function TripClient({ id }: { id: string }) {
             {title(data)}
           </h1>
           <div className={s.facts}>
-            <span className={s.fact}>
+            <span className={s.fact} data-route>
               <MapPin size={16} aria-hidden="true" />
-              {data.destination}
-            </span>
-            <span className={s.fact}>
-              <Navigation size={16} aria-hidden="true" />
-              {t('trips.from', { city: data.departureCity })}
+              {tripRoute(data, locale, t('trips.from'))}
             </span>
             <span className={s.fact}>
               <CalendarDays size={16} aria-hidden="true" />
@@ -135,6 +134,32 @@ export function TripClient({ id }: { id: string }) {
             <section className={s.section}>
               <h2 className={s.h2}>{t('trips.about')}</h2>
               <p className={s.body}>{data.description}</p>
+            </section>
+          )}
+          {data.destinationMapsUrl && (
+            <a
+              className={`${s.secondary} ${s.small}`}
+              style={{ minHeight: 44 }}
+              data-act="open-route"
+              href={data.destinationMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Navigation size={18} aria-hidden="true" />
+              {t('trips.openRoute')}
+            </a>
+          )}
+          {items.length > 0 && (
+            <section className={s.section}>
+              <h2 className={s.h2}>{t('trips.includes')}</h2>
+              <ul className={s.includeRows}>
+                {items.map((item) => (
+                  <li key={item.id} data-include={item.slug}>
+                    <L n={iconOr(item.icon, 'check')} />
+                    {locale === 'ar' ? item.nameAr : item.nameEn}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           {includes.length > 0 && (

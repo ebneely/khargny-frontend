@@ -11,7 +11,8 @@ import { useQueries } from '@tanstack/react-query';
 import { fill } from '@5argny/core/copy';
 import { apiRequest } from '@/lib/api/client';
 import { useTrips, useTrip, useRatings, useLister, tripsRequest, coverSrc, type Trip, type Rating } from '@/lib/trips/api';
-import { L, Ic } from './icons';
+import { tripRoute } from '@/lib/trips/route';
+import { L, Ic, iconOr } from './icons';
 import { Btn, IconBtn, Group, Tag, Bit, Seg } from './bits';
 import { dur } from './rules';
 import { useShare } from './place';
@@ -88,7 +89,7 @@ export function MarketView() {
     {isLoading ? <MarketSkeleton /> : isError && !trips.length ? <Failed error={error} retry={refetch} /> : list.length ? list.map((t) => { const kind = kindOf(t.agency.kind); return <Link key={t.id} className="card post press" data-item href={`${langPrefix(lang)}/marketplace/${t.id}/`} style={{ display: 'block' }}>
       <div className="media" style={{ aspectRatio: '16/11' }}><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
       <div style={{ padding: '12px 14px 14px' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><Verified on={t.agency.verified} /><span className="t-small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><L n={kindIcon[kind]} />{c.market.hostKinds[kind]}</span><HostTrips id={t.agency.id} /><span className="grow" /></div>
-        <b className="t-head" style={{ display: 'block' }}>{tripTitle(t, lang)}</b><p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} /></div></Link>; })
+        <b className="t-head" style={{ display: 'block' }}>{tripTitle(t, lang)}</b><p className="t-small" data-route style={{ marginTop: 2 }}>{tripRoute(t, lang, c.market.from)}</p><p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} /></div></Link>; })
       : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}
   </Shell>;
 }
@@ -119,17 +120,21 @@ export function ListingBody({ id }: { id: string }) {
   const kind = kindOf(t.agency.kind), on = liked ?? t.liked;
   // Save, as the prototype draws it; a trip's save is the trips API's like (one per device)
   const like = () => { haptic(); setLiked(!on); void tripsRequest(on ? 'DELETE' : 'POST', `/trips/${t.id}/like`).catch(() => setLiked(on)); };
-  const includes = (t.includes || '').split(/\n|,/).map((x) => x.trim()).filter(Boolean);
+  // row 252: the catalogue's includes with their icons; an old trip still has its free text
+  const items = t.includeItems ?? [];
+  const includes = items.length ? [] : (t.includes || '').split(/\n|,/).map((x) => x.trim()).filter(Boolean);
   const rate = host?.metrics.rating ?? null;
   return <>
     <div className="place-media"><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
-    <div className="place-head"><h1 className="t-display">{tripTitle(t, lang)}</h1><p className="bits"><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} big /></div>
+    <div className="place-head"><h1 className="t-display">{tripTitle(t, lang)}</h1><p className="bits" data-route><Bit icon="route"><span style={{ whiteSpace: 'normal' }}>{tripRoute(t, lang, c.market.from)}</span></Bit></p><p className="bits"><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} big /></div>
     <div className="place-tools"><IconBtn icon="saved" label={c.common.save} cls={on ? 'on' : ''} act="save" pressed={on} onClick={like} /><IconBtn icon="share" label={c.common.share} act="share" onClick={() => share({ href: `${langPrefix(lang)}/marketplace/${t.id}/` })} /><span className="grow" /><IconBtn icon="more" label={c.common.more} cls="filled" act="listing-more" onClick={() => report(t)} /></div>
     <Group title={c.market.host}><Link className="row press host-link" href={`${langPrefix(lang)}/host/${t.agency.id}/`} style={{ alignItems: 'flex-start', gap: 12 }}><span className="host-av sm">{t.agency.name[0]}</span><span className="grow"><b>{t.agency.name}</b>
       {rate ? <span className="host-rate"><Stars r={rate} /><b>{rate.toFixed(1)}</b><span className="t-small">{fill(c.market.reviewsN, { n: host!.metrics.ratingCount })}</span></span> : null}
       {host ? <span className="t-small" style={{ display: 'block' }}>{fill(host.metrics.trips === 1 ? c.market.hostLineOne : c.market.hostLine, { kind: c.market.hostKinds[kind], n: host.metrics.trips, brand: c.brand })}</span> : null}
       <span className="t-small" style={{ display: 'block', color: t.agency.verified ? 'var(--good)' : 'var(--warn)', marginTop: 4 }}>{t.agency.verified ? (kind === 'office' ? c.market.checkedIdLicence : c.market.checkedId) : c.market.notChecked}</span></span><L n="chevron-right" /></Link></Group>
-    {includes.length ? <Group title={c.market.included}>{includes.map((x) => <div key={x} className="row"><Ic n="check" /><span className="grow">{x}</span></div>)}</Group> : null}
+    {t.destinationMapsUrl ? <div className="page-pad" style={{ margin: '12px 0' }}><a className="btn secondary wide press" data-act="open-route" href={t.destinationMapsUrl} target="_blank" rel="noopener noreferrer" style={{ height: 44 }}><L n="navigation" />{c.market.openRoute}</a></div> : null}
+    {items.length ? <Group title={c.market.included}>{items.map((x) => <div key={x.id} className="row" data-include={x.slug}><L n={iconOr(x.icon, 'check')} /><span className="grow">{lang === 'ar' ? x.nameAr : x.nameEn}</span></div>)}</Group>
+      : includes.length ? <Group title={c.market.included}>{includes.map((x) => <div key={x} className="row"><Ic n="check" /><span className="grow">{x}</span></div>)}</Group> : null}
     <Reviews list={ratings} title={c.market.reviewsOfTrip} />
   </>;
 }

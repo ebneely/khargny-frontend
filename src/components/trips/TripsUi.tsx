@@ -10,6 +10,7 @@ import { SiteHeader } from '@/components/ds/SiteHeader';
 import { LikeIcon } from '@/components/ds/LikeIcon';
 import { compactCount } from '@/lib/compact-count';
 import { tripsRequest, coverSrc, useMe, useTripsToken, type Trip } from '@/lib/trips/api';
+import { tripRoute } from '@/lib/trips/route';
 import card from '@/components/ds/PostCard.module.css';
 import s from './Trips.module.css';
 
@@ -192,7 +193,7 @@ export function ListerName({ agency }: { agency: Trip['agency'] }) {
 }
 
 export function TripCard({ trip }: { trip: Trip }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { href, title, price, date, number } = useTripText();
   const link = href(`/trips/${trip.id}`);
   const cover = coverSrc(trip);
@@ -217,7 +218,7 @@ export function TripCard({ trip }: { trip: Trip }) {
         </span>
         <span className={card.meta}>
           <MapPin size={14} aria-hidden="true" />
-          {trip.destination} · <CalendarDays size={14} aria-hidden="true" />
+          {tripRoute(trip, locale, t('trips.from'))} · <CalendarDays size={14} aria-hidden="true" />
           {date(trip.startsAt)} – {date(trip.endsAt)}
         </span>
         <span className={card.meta}>

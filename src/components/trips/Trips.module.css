@@ -366,6 +366,26 @@
   color: var(--text-secondary);
   font: var(--type-body-lg);
 }
+.includeRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font: var(--type-body-lg);
+}
+.includeRows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.includeRows svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--text-primary);
+}
 .disclaimer {
   display: flex;
   gap: var(--space-3);
