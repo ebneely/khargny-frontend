@@ -176,8 +176,8 @@ export const en = {
     title: 'Verify your phone', why: 'We text a code to every new account, so each reward goes to a real person. It takes a few seconds.',
     yourNumber: 'Your number', change: 'Change', save: 'Save', cancel: 'Cancel', send: 'Send code', sending: 'Sending…',
     sentTo: 'We sent a 6-digit code to {phone}.', codeLabel: 'Code from the SMS', checking: 'Checking…', done: 'Phone verified',
-    resend: 'Send a new code', resendIn: 'New code in {seconds} s', signOut: 'Sign out',
-    errors: { wrong: 'Wrong code. Check the SMS and try again', expired: 'That code expired. Send a new one', tooSoon: 'Wait {seconds} s before a new code', limit: 'Too many codes. Try again later', smsFailed: "We couldn't send the SMS. Try again", unavailable: 'Verification is not available right now. Try again in a little while', phoneTaken: 'That number is already verified on another account', mobile: 'Egyptian mobile number, 11 digits starting with 01', failed: 'That did not go through. Try again', network: 'No connection. Try again' },
+    resend: 'Send a new code', resendIn: 'New code in {seconds} s', signOut: 'Sign out', changeNumber: 'Change number',
+    errors: { proof: 'The check ran out. Send a new code', wrong: 'Wrong code. Check the SMS and try again', expired: 'That code expired. Send a new one', tooSoon: 'Wait {seconds} s before a new code', limit: 'Too many codes. Try again later', smsFailed: "We couldn't send the SMS. Try again", unavailable: 'Verification is not available right now. Try again in a little while', phoneTaken: 'That number is already verified on another account', mobile: 'Egyptian mobile number, 11 digits starting with 01', failed: 'That did not go through. Try again', network: 'No connection. Try again' },
   },
   contact: {
     title: 'Contact us', intro: 'Suggest a place, fix wrong info, or talk business. A person reads every message.',
