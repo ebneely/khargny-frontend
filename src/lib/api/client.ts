@@ -21,6 +21,8 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body?.error?.code || 'UNKNOWN_ERROR';
     this.requestId = body?.requestId;
+    // seconds in the body (the SMS code wait) when there is no Retry-After header
+    if (typeof body?.error?.retryAfter === 'number') this.retryAfter = body.error.retryAfter;
     if (retryAfter) {
       const seconds = Number(retryAfter);
       const delay = Number.isFinite(seconds) ? seconds : (Date.parse(retryAfter) - Date.now()) / 1000;

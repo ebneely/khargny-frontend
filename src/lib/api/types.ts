@@ -21,7 +21,7 @@ export interface ApiSuccess<T> {
 
 export interface ApiErrorBody {
   success: false;
-  error: { code: string; message: string };
+  error: { code: string; message: string; retryAfter?: number };
   timestamp: string;
   requestId?: string;
 }

@@ -171,13 +171,13 @@ export const en = {
     },
     errors: { phone: 'Check the phone number', failed: 'That did not go through. Try again', switch: "Couldn't open it. Try again", email: 'That email is already used. Sign in instead', credentials: 'Wrong email or password', pending: 'Your request is already with us', tooSoon: 'You can ask again later', open: 'You already have an open application', decided: 'Your application was already decided', phoneTaken: 'That phone is already used by another place. Contact us', passwordShort: 'At least 8 characters', mismatch: "Passwords don't match", mobile: 'Egyptian mobile number, 11 digits starting with 01', emailBad: 'Check the email address', network: 'No connection. Try again' },
   },
-  // Row 232: the phone check with the Telegram bot, a full screen nobody can dismiss into the app
+  // Row 239: the phone check with an SMS code, a full screen nobody can dismiss into the app
   verify: {
-    title: 'Verify your phone', why: 'We check every account with Telegram, so each reward goes to a real person. It takes a few seconds.',
-    yourNumber: 'Your number', change: 'Change', save: 'Save', cancel: 'Cancel', cta: 'Verify with Telegram',
-    waiting: 'Waiting for Telegram…', waitingSub: 'In Telegram tap Start, then Share my phone number. It must be {phone}.', openAgain: 'Open Telegram again',
-    noTelegram: "Don't have Telegram?", getTelegram: 'Get it', signOut: 'Sign out',
-    errors: { expired: 'That link expired. Start again', unavailable: 'Verification is not available right now. Try again in a little while', phoneTaken: 'That number is already verified on another account', mobile: 'Egyptian mobile number, 11 digits starting with 01', failed: 'That did not go through. Try again', network: 'No connection. Try again' },
+    title: 'Verify your phone', why: 'We text a code to every new account, so each reward goes to a real person. It takes a few seconds.',
+    yourNumber: 'Your number', change: 'Change', save: 'Save', cancel: 'Cancel', send: 'Send code', sending: 'Sending…',
+    sentTo: 'We sent a 6-digit code to {phone}.', codeLabel: 'Code from the SMS', checking: 'Checking…', done: 'Phone verified',
+    resend: 'Send a new code', resendIn: 'New code in {seconds} s', signOut: 'Sign out',
+    errors: { wrong: 'Wrong code. Check the SMS and try again', expired: 'That code expired. Send a new one', tooSoon: 'Wait {seconds} s before a new code', limit: 'Too many codes. Try again later', smsFailed: "We couldn't send the SMS. Try again", unavailable: 'Verification is not available right now. Try again in a little while', phoneTaken: 'That number is already verified on another account', mobile: 'Egyptian mobile number, 11 digits starting with 01', failed: 'That did not go through. Try again', network: 'No connection. Try again' },
   },
   contact: {
     title: 'Contact us', intro: 'Suggest a place, fix wrong info, or talk business. A person reads every message.',
