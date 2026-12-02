@@ -87,8 +87,13 @@ export async function placesSitemapFileDate(index: number): Promise<Date | undef
 /** How many landing-*.xml files the qualifying landing pages need right now. */
 export async function landingSitemapFileCount(): Promise<number> {
   if (isPreviewDeployment()) return 0;
-  const { data } = await getLandingIndex();
-  return data.length ? landingFileCount(data.length) : 0;
+  try {
+    const { data } = await getLandingIndex();
+    return data.length ? landingFileCount(data.length) : 0;
+  } catch {
+    // A failing landing index must not take the whole index down: place and image files still go out.
+    return 0;
+  }
 }
 
 /** One numbered landing sitemap (1-based), or null when the site has fewer files. */
