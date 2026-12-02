@@ -124,8 +124,8 @@ export function brandAlternateNames(): string[] {
 /** The home page's title is the one place a title carries both spellings. */
 export function homeTitle(locale: Locale): string {
   return locale === 'ar'
-    ? `اكتشف أحلى أماكن تخرج فيها في مصر · خرجني (${BRAND_SPELLING})`
-    : `Find your next outing in Egypt · ${BRAND_SPELLING} (Khargny)`;
+    ? `محرك اكتشاف مصر · خرجني (${BRAND_SPELLING})`
+    : `The discovery engine for Egypt · ${BRAND_SPELLING} (Khargny)`;
 }
 
 export function pageMetadata({ path, locale, title, description, image = defaultShareImage(), type = 'website', noindex = false, titleFitted = false }: {

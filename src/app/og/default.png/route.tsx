@@ -16,7 +16,7 @@ export async function GET(): Promise<ImageResponse> {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
         <img src={`data:image/svg+xml;base64,${arabicName}`} width={392} height={160} alt="خرجني" />
         <div style={{ fontSize: 76, fontWeight: 400 }}>Khargny</div>
-        <div style={{ fontSize: 26, opacity: 0.85 }}>Find your next outing in Egypt</div>
+        <div style={{ fontSize: 26, opacity: 0.85 }}>The discovery engine for Egypt</div>
       </div>
     </div>,
     { width: 1200, height: 630, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000' } },

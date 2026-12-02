@@ -3,12 +3,13 @@ import { SITE_URL } from "@/lib/config";
 import { localeOf, homeTitle, pageMetadata } from "@/lib/seo";
 
 // The root metadata, shared by both root layouts: (site) for the pages not yet rebuilt and (k) for the 5argny redesign.
-const TITLE_AR = "خرجني — اكتشف أحلى أماكن تخرج فيها في مصر";
-const TITLE_EN = "Khargny — Find your next outing in Egypt";
+// S16 positioning: "The discovery engine for Egypt" (Egyptian Arabic: «محرك اكتشاف مصر»). Keep in step with homeTitle in seo.ts.
+const TITLE_AR = "خرجني — محرك اكتشاف مصر";
+const TITLE_EN = "Khargny — The discovery engine for Egypt";
 const DESC_AR =
-  "خرجني (5argny) دليلك لأحلى الأماكن في مصر: مطاعم وكافيهات وشواطئ وفنادق ومعالم في القاهرة والإسكندرية والأقصر وأسوان.";
+  "خرجني (5argny) محرك اكتشاف مصر: تخرج فين الليلة، تعمل إيه الويك إند، تسافر فين، وأنهي رحلات تستاهل.";
 const DESC_EN =
-  "5argny (Khargny) is a curated guide to Egypt's best places: restaurants, cafes, beaches, hotels and landmarks in Cairo, Alexandria, Luxor and Aswan.";
+  "5argny (Khargny) is the discovery engine for Egypt: where to go tonight, what to do this weekend, where to travel and which trips are worth it.";
 
 /**
  * Root metadata is per-language because the canonical depends on the `[lang]` segment the middleware rewrote the URL

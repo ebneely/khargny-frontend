@@ -21,7 +21,7 @@ export const LOCALE_LABEL: Record<Locale, string> = {
 const en = {
   common: {
     appName: "Khargny",
-    tagline: "Discover the best places in Egypt",
+    tagline: "The discovery engine for Egypt",
     search: "Search",
     searchPlaces: "Search places…",
     close: "Close",
@@ -439,7 +439,7 @@ const en = {
 const ar: typeof en = {
   common: {
     appName: "خرجني",
-    tagline: "اكتشف أحلى الأماكن في مصر",
+    tagline: "محرك اكتشاف مصر",
     search: "دوّر",
     searchPlaces: "دوّر على مكان…",
     close: "اقفل",

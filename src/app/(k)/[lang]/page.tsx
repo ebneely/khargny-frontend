@@ -20,6 +20,15 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   // An API outage while this page is being rendered must not break the build or the whole site: Home's client-side blend
   // fills the rows in, and the page revalidates in 300 s.
-  const data = await getHomeData(localeOf(lang)).catch(() => ({ pool: [], trending: [], collections: [], categories: [], openByCategory: null }));
-  return <HomeView data={data} />;
+  const locale = localeOf(lang);
+  const data = await getHomeData(locale).catch(() => ({ pool: [], trending: [], collections: [], categories: [], openByCategory: null }));
+  // S16: the positioning in words a crawler reads (the screen shows the feed); same copy as the title and meta.
+  return (
+    <>
+      <p className="sr-only">{locale === 'ar'
+        ? 'خرجني محرك اكتشاف مصر: تخرج فين الليلة، تعمل إيه الويك إند، تسافر فين، وأنهي رحلات تستاهل.'
+        : 'The discovery engine for Egypt: where to go tonight, what to do this weekend, where to travel, and which trips are worth it.'}</p>
+      <HomeView data={data} />
+    </>
+  );
 }
