@@ -174,8 +174,11 @@ export function useFluidPill(items: string, label: string, index: number): Fluid
       geo.current = { top: list[0].offsetTop, r };
       centers.current = list.map((it) => it.offsetLeft + it.offsetWidth / 2);
       widths.current = list.map((it) => Math.min(max, Math.max(2 * r, (it.querySelector<HTMLElement>(label)?.offsetWidth ?? it.offsetWidth) + 2 * PAD)));
-      // keep the pill inside the bar
-      centers.current = centers.current.map((c, i) => Math.min(max - widths.current[i] / 2, Math.max(widths.current[i] / 2, c)));
+      // the two end tabs (r80, owner: Home's pill must mirror Account's): the pill fills the whole slot, so its outer edge sits
+      // exactly at the bar's padding, concentric with the bar's rounded end; a wider label still wins. Then keep it inside the bar.
+      const pad = Math.min(...list.map((it) => it.offsetLeft)), order = centers.current.map((_, i) => i).sort((a, b) => centers.current[a] - centers.current[b]);
+      for (const i of [order[0], order[order.length - 1]]) widths.current[i] = Math.max(widths.current[i], list[i].offsetWidth);
+      centers.current = centers.current.map((c, i) => Math.min(max - pad - widths.current[i] / 2, Math.max(pad + widths.current[i] / 2, c)));
       for (const k of p.children) { (k as HTMLElement).style.height = `${h}px`; }
       (p.children[0] as HTMLElement).style.width = (p.children[2] as HTMLElement).style.width = `${r}px`;
       stop();

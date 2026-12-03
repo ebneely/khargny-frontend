@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAG_SLOP, isDrag, isStale, isSwallowing, restingTab, swallowUntil } from './tab-gesture';
+import { DRAG_SLOP, isDrag, isStale, isSwallowing, restingTab, settleTo, swallowUntil, MAX_SETTLE } from './tab-gesture';
 
 const slots = [35, 106, 177, 248, 319]; // slot centres, 71 px apart (390 px phone)
 
@@ -37,5 +37,19 @@ describe('a second tap on the tab that is already opening', () => {
   it('is held back for 4 s, then allowed again (a page that never came is not a dead tab)', () => {
     expect(isStale(1000, 2000)).toBe(false);
     expect(isStale(1000, 5100)).toBe(true);
+  });
+});
+
+describe('newest tap wins', () => {
+  it('an older push committed after the newest sends the newest again', () => {
+    expect(settleTo('market', 'explore', 0)).toBe('market');
+  });
+  it('nothing to do when the committed tab is the newest, or nothing was tapped', () => {
+    expect(settleTo('market', 'market', 0)).toBeNull();
+    expect(settleTo(null, 'explore', 0)).toBeNull();
+  });
+  it('gives up after MAX_SETTLE tries (no loop)', () => {
+    expect(settleTo('market', 'explore', MAX_SETTLE - 1)).toBe('market');
+    expect(settleTo('market', 'explore', MAX_SETTLE)).toBeNull();
   });
 });

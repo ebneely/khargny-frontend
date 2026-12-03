@@ -1,6 +1,7 @@
 'use client';
 // The phone tab bar (owner 2026-12-02): Animate UI's BottomNavigation on the 5argny glass. Items press to 0.97 on a spring,
-// labels always show, the bar never hides on scroll. The highlight pill (glide.ts, useFluidPill) hugs the active label's
+// the label shows only on the active tab (Animate UI's show="active", but compositor-only: every label is laid out once, only
+// its opacity and a small transform change, and the active icon lifts by a transform to make room), the bar never hides on scroll. The highlight pill (glide.ts, useFluidPill) hugs the active label's
 // width, as Animate UI's BottomNavigationHighlight does, and moves by transform only, as Animate UI's selection spring
 // played on the compositor: it answers on the press, before the page arrives, and React never re-renders it per frame.
 // Dragging along the bar moves the pill 1:1 with the finger and flings it to the tab its momentum projects (Apple's
@@ -8,13 +9,14 @@
 // still resets it (map-view.tsx catches the /map/ link click at the document).
 import { memo, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  BottomNavigation, BottomNavigationItem, BottomNavigationLabel,
+  BottomNavigation, BottomNavigationItem,
 } from '@animate-ui/react/primitives/bottom-navigation';
 import { Ic } from './icons';
 import { haptic } from './KProvider';
 import { useFluidPill } from './glide';
-import { isDrag, isSwallowing, isStale, restingTab, swallowUntil } from './tab-gesture';
+import { isDrag, isSwallowing, isStale, restingTab, settleTo, swallowUntil } from './tab-gesture';
 
 type Item = { key: string; href: string; label: string; icon: Parameters<typeof Ic>[0]['n'] };
 
@@ -27,12 +29,36 @@ export const TabBar = memo(function TabBar({ items, current, label, dir }: { ite
   const drag = useRef<{ id: number; i: number; x0: number; grab: number; moved: boolean; last: number; t: number; v: number } | null>(null);
   const swallow = useRef(0); // until when (timeStamp) the click that follows a drag is eaten
   const pending = useRef<{ i: number; at: number } | null>(null); // the tab a tap is opening, until its page arrives
+  const router = useRouter();
+  const intended = useRef<{ key: string; tries: number; at: number } | null>(null); // the newest tapped tab: it wins over any older push
   const tabs = () => [...(nav.current?.querySelectorAll<HTMLAnchorElement>('.bnav-item') ?? [])];
   const mark = (i: number | null) => {
     tabs().forEach((a, k) => a.classList.toggle('is-next', k === i));
     if (i == null) nav.current?.removeAttribute('data-next'); else nav.current?.setAttribute('data-next', '');
   };
-  useEffect(() => { mark(null); pending.current = null; }, [current]); // eslint-disable-line react-hooks/exhaustive-deps -- the real tab arrived
+  useEffect(() => {
+    // the real tab arrived. If the router committed an older push after the newest tap, send the newest again (replace: no
+    // in-between tabs in the history); the pressed tab stays marked until it is the real one.
+    const want = intended.current && !isStale(intended.current.at, performance.now()) ? intended.current : null, to = settleTo(want?.key ?? null, current, want?.tries ?? 0), it = items.find((x) => x.key === to);
+    if (want && it) { want.tries++; router.replace(it.href); return; }
+    intended.current = null; mark(null); pending.current = null;
+  }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // While a page change runs, the browser hit-tests the transition's layers and a tap on the bar lands on the page behind it
+  // (measured r80: the second tap of a quick pair hit .shell, not the tab). Such a tap is sent to the tab under it.
+  useEffect(() => {
+    const through = (e: MouseEvent) => {
+      const bar = nav.current, vt = (document as unknown as { activeViewTransition?: unknown }).activeViewTransition;
+      if (!e.isTrusted || !bar || !vt || (e.target instanceof Node && bar.contains(e.target))) return;
+      const r = bar.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      const a = tabs().find((t) => { const b = t.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right; });
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation(); mark(tabs().indexOf(a)); go(tabs().indexOf(a)); a.click();
+    };
+    document.addEventListener('click', through, true);
+    return () => document.removeEventListener('click', through, true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onDown = (e: React.PointerEvent) => {
     swallow.current = 0; // every press starts clean: a flag left over from a drag can never eat this tap
@@ -77,15 +103,18 @@ export const TabBar = memo(function TabBar({ items, current, label, dir }: { ite
       // again while it is still arriving). A tap on any other tab is never dropped: the newest target wins.
       const i = tabs().indexOf((e.target as Element).closest('.bnav-item') as HTMLAnchorElement), p = pending.current;
       if (e.isTrusted && (isSwallowing(swallow.current, e.timeStamp) || (p && p.i === i && !isStale(p.at, e.timeStamp)))) { e.preventDefault(); e.stopPropagation(); }
-      else pending.current = i >= 0 && i !== cur ? { i, at: e.timeStamp } : null;
+      else {
+        pending.current = i >= 0 && i !== cur ? { i, at: e.timeStamp } : null;
+        if (i >= 0) { intended.current = i === cur && !p ? null : { key: items[i].key, tries: 0, at: performance.now() }; (document as unknown as { activeViewTransition?: { skipTransition(): void } }).activeViewTransition?.skipTransition(); }
+      }
       swallow.current = 0;
     }}>
     <span ref={pill} className="bnav-pill" aria-hidden="true"><span /><span /><span /></span>
     <ul className="bnav-row">
       {items.map((it) => <li key={it.key}>
         <BottomNavigationItem value={it.key} asChild tapScale={0.97}>
-          <Link href={it.href} prefetch className="bnav-item" draggable={false}>
-            <Ic n={it.icon} /><BottomNavigationLabel show="always" className="bnav-label">{it.label}</BottomNavigationLabel>
+          <Link href={it.href} prefetch className="bnav-item" draggable={false} aria-label={it.label}>
+            <Ic n={it.icon} /><span className="bnav-label">{it.label}</span>
           </Link>
         </BottomNavigationItem>
       </li>)}
