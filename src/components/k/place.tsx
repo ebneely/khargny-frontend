@@ -18,6 +18,7 @@ import { useCities } from '@/lib/api/hooks/use-cities';
 import { regionLabel } from '@/lib/egypt-regions';
 import { photoAlt } from '@/lib/place-seo';
 import { likeStore } from '@/lib/likes';
+import { addGo, useGoes } from '@/lib/place-go';
 import { saveStore } from '@/lib/saves';
 import { trackPlaceAction, trackPlaceShowing, trackPlaceView, trackSearchTap, type ShowingSurface } from '@/lib/analytics/track';
 import { trackPromo } from '@/lib/ads/promo-send';
@@ -234,7 +235,7 @@ function useDirections() {
     // straight to directions to the place; the name and address only when it has no coordinates
     const links = [ll ? `https://www.google.com/maps/dir/?api=1&destination=${ll}` : `https://www.google.com/maps/dir/?api=1&destination=${q}`, ll ? `https://maps.apple.com/?daddr=${ll}` : `https://maps.apple.com/?daddr=${q}`];
     const icons = ['/maps/google-maps.svg', '/maps/apple-maps.svg'];
-    openSheet(c.go5.mapsSheet, <>{p.address || p.area ? <p className="t-small" style={{ padding: '0 4px 8px' }}>{p.address || p.area}</p> : null}{c.go5.maps.map((n, i) => <button key={n} className="option press map-opt" data-act="go-maps" data-v={n} onClick={() => { closeTop(); haptic(); toast(fill(c.common.opening, { name: n })); window.open(links[i], '_blank', 'noopener'); }}><img decoding="async" className="map-ic" src={icons[i]} alt="" width={28} height={28} /><span className="grow">{n}</span></button>)}</>);
+    openSheet(c.go5.mapsSheet, <>{p.address || p.area ? <p className="t-small" style={{ padding: '0 4px 8px' }}>{p.address || p.area}</p> : null}{c.go5.maps.map((n, i) => <button key={n} className="option press map-opt" data-act="go-maps" data-v={n} onClick={() => { closeTop(); haptic(); toast(fill(c.common.opening, { name: n })); addGo(p.id, p.dir); trackPlaceAction('directions', p.id); /* a 5argny! counts when a map is chosen: +1 on every card at once, the backend counts it in the background */ window.open(links[i], '_blank', 'noopener'); }}><img decoding="async" className="map-ic" src={icons[i]} alt="" width={28} height={28} /><span className="grow">{n}</span></button>)}</>);
   };
 }
 
@@ -242,13 +243,13 @@ function useDirections() {
 export function Go5({ p, wide, small }: { p: KPlace; wide?: boolean; small?: boolean }) {
   const { c } = useK();
   const directions = useDirections();
-  const [taps, setTaps] = useState(0);
+  const goes = useGoes(p.id, p.dir);
   const busy = useRef(false);
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault(); e.stopPropagation(); if (busy.current) return; busy.current = true; haptic();
     const el = e.currentTarget, icn = el.querySelector<HTMLElement>('.go5-ic')!, word = el.querySelector('b');
     const home = () => { busy.current = false; icn.style.opacity = ''; animate(icn, { transform: ['translate(-8px,8px) scale(.5)', 'translate(0,0) scale(1)'], opacity: [0, 1] }, spring(0.25, 0.4)); };
-    const goNow = () => { directions(p); setTaps((n) => n + 1); trackPlaceAction('directions', p.id); /* counted from this event only: the old POST /directions counts nothing */ setTimeout(home, 250); };
+    const goNow = () => { directions(p); setTimeout(home, 250); };
     if (reduce()) { goNow(); return; }
     animate(el, { transform: ['scale(1)', 'scale(.94)', 'scale(1.04)', 'scale(1)'] }, { duration: 0.5 });
     if (word) animate(word, { transform: ['translateY(0)', 'translateY(-3px)', 'translateY(0)'] }, { duration: 0.45 });
@@ -264,7 +265,7 @@ export function Go5({ p, wide, small }: { p: KPlace; wide?: boolean; small?: boo
   return (
     <button className={`btn primary press go5 ${wide ? 'wide' : ''} ${small ? 'go5-sm' : ''}`} data-act="go5" data-id={p.id} aria-label={c.go5.aria} onClick={onClick}>
       <span className="go5-ic"><L n="navigation" /></span><b>{c.go5.label}</b>
-      {small ? null : <em className="go5-n" title={c.stats.goBefore}><L n="users" /><Cnt base={p.dir + taps} /></em>}
+      {small ? null : <em className="go5-n" title={c.stats.goBefore}><L n="users" /><Cnt base={goes} /></em>}
     </button>
   );
 }
@@ -293,11 +294,11 @@ export function Actions({ p, end }: { p: KPlace; end?: ReactNode }) {
 export function Stats({ p }: { p: KPlace }) {
   const { c } = useK();
   const s = usePlaceStats(p.id, !p.d30); // a card carries its own 30-day numbers: no request per card
-  const love = useLove(p), save = useSave(p), mine = useMyViews(p.id), shared = useMyShares(p.id);
+  const love = useLove(p), save = useSave(p), mine = useMyViews(p.id), shared = useMyShares(p.id), goes = useGoes(p.id, p.dir);
   const d = s?.d30 ?? p.d30; // the card's 30-day numbers when the stats route is not loaded
   const st = (icon: 'eye' | 'heart' | 'saved' | 'share' | 'go', title: string, base: number | null) => base == null ? null : <span className="views" title={title}><Ic n={icon} /><Cnt base={base} /></span>;
   return <span className="stats">
-    {st('eye', c.stats.views30, d ? d.views + mine : null)}{st('heart', c.stats.loves, love.count)}{st('saved', c.stats.saves30, d ? d.saves + save.delta : null)}{st('share', c.stats.shares30, d ? d.shares + shared : null)}{st('go', c.stats.goTotal, p.dir)}
+    {st('eye', c.stats.views30, d ? d.views + mine : null)}{st('heart', c.stats.loves, love.count)}{st('saved', c.stats.saves30, d ? d.saves + save.delta : null)}{st('share', c.stats.shares30, d ? d.shares + shared : null)}{st('go', c.stats.goTotal, goes)}
   </span>;
 }
 
@@ -333,7 +334,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const tid = useId();
   const open = useSyncExternalStore(subscribeOpen, () => getOpen() === `${tid}p`, () => false);
   const chipOpen = useSyncExternalStore(subscribeOpen, () => getOpen() === `${tid}c`, () => false); // row 176: the achievement chip, expanded in place
-  const love = useLove(p), mine = useMyViews(p.id);
+  const love = useLove(p), mine = useMyViews(p.id), goes = useGoes(p.id, p.dir);
   const route = usePlateRoute(p);
   useShowing(ref, surface, p.id, position, p.promo);
   // the first row of a grid arrives with the page; further cards wait until they are near the screen. The leading photo
@@ -373,7 +374,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
       <Link className="tile-hit" href={href} prefetch={false} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={() => { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); }}>
         <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
       </Link>
-      <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>
+      <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}<Ic n="go" />{goes}</span>
       {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">
         {best ? <button type="button" className={`tile-chip tile-ach${chipOpen ? ' on' : ''}`} aria-expanded={chipOpen} aria-label={[best.text, best.city].filter(Boolean).join(' ')} data-act="badge-chip"
@@ -388,7 +389,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
             <span className="m"><L n={catIcon(p.cat)} /><span>{[p.catLabel, route.area].filter(Boolean).join(' · ')}</span></span>
             {openLine ? <span className={`m ${st?.open ? 'op' : 'cl'}`}>{openLine}</span> : null}
             {route.km ? <span className="m k"><L n="route" /><span>{[route.km, route.min].filter(Boolean).join(' · ')}</span></span> : null}
-            <span className="s"><span><Ic n="eye" />{views}</span><span><Ic n="heart" />{love.count}</span><span><Ic n="saved" />{saves}</span></span>
+            <span className="s"><span><Ic n="eye" />{views}</span><span><Ic n="heart" />{love.count}</span><span><Ic n="saved" />{saves}</span><span><Ic n="go" />{goes}</span></span>
           </span>
         </button>
       </div>

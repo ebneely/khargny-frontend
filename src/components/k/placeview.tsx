@@ -10,6 +10,7 @@ import { amenityIcons, amenityIconFallback } from '@5argny/core/icons';
 import { fill } from '@5argny/core/copy';
 import { usePlace, useSimilarPlaces, usePlaceEvents } from '@/lib/api/hooks/use-places';
 import { useCities } from '@/lib/api/hooks/use-cities';
+import { useGoes } from '@/lib/place-go';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { priceBandLabel } from '@/lib/price-bands';
 import { L, Ic } from './icons';
@@ -109,13 +110,15 @@ function HypeLine({ days }: { days: number[] }) {
 function Overview({ s, id }: { s: KStats; id: string }) {
   const { c } = useK();
   const mine = useMyViews(id); // this session's own view, as the counts show it
+  const goAll = useGoes(id, s.all?.goes);
   if (!s.d30 || !s.all) return null;
+  const goExtra = (goAll ?? s.all.goes) - s.all.goes; // this device's 5argny! taps the server has not counted yet
   const row = (icon: 'eye' | 'heart' | 'saved' | 'share' | 'go', l: string, a: number, b: number) => <div className="row"><span className="grow"><Ic n={icon} /> {l}</span><b style={{ minWidth: 64, textAlign: 'end' }}>{k(a)}</b><span className="t-small" style={{ minWidth: 64, textAlign: 'end' }}>{k(b)}</span></div>;
   return (
     <section className="group" aria-label={fill(c.overview.title, { brand: c.brand })}><div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}><h2 className="group-title" style={{ margin: 0 }}>{withBrand(c.overview.title)}</h2></div>
       <p style={{ margin: '8px 0 2px' }}><b style={{ font: '900 24px/1 var(--display)' }}>{k(s.d30.views + mine)}</b> <span className="t-small">{c.overview.viewed}</span></p>{s.d30.days?.length === 30 ? <HypeLine days={s.d30.days} /> : null}
       <div className="row t-micro"><span className="grow" /><span style={{ minWidth: 64, textAlign: 'end' }}>{c.overview.days30}</span><span style={{ minWidth: 64, textAlign: 'end' }}>{c.overview.allTime}</span></div>
-      {row('eye', c.overview.rows.views, s.d30.views + mine, s.all.views + mine)}{row('heart', c.overview.rows.likes, s.d30.likes, s.all.likes)}{row('saved', c.overview.rows.saves, s.d30.saves, s.all.saves)}{row('share', c.overview.rows.shares, s.d30.shares, s.all.shares)}{row('go', c.overview.rows.go, s.d30.goes, s.all.goes)}</section>
+      {row('eye', c.overview.rows.views, s.d30.views + mine, s.all.views + mine)}{row('heart', c.overview.rows.likes, s.d30.likes, s.all.likes)}{row('saved', c.overview.rows.saves, s.d30.saves, s.all.saves)}{row('share', c.overview.rows.shares, s.d30.shares, s.all.shares)}{row('go', c.overview.rows.go, s.d30.goes + goExtra, s.all.goes + goExtra)}</section>
   );
 }
 

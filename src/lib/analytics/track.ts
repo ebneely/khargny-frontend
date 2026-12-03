@@ -19,7 +19,7 @@ type AnalyticsEvent =
   | { type: "city_view"; cityId: string }
   | { type: "search" }
   | { type: "search_click"; term: string; placeId: string; position: number; cityId?: string; locale: 'ar' | 'en' }
-  | { type: "directions" | "save" | "share"; placeId: string }
+  | { type: "directions" | "save" | "share"; placeId: string; eventId?: string }
   // decision 0006: what was shown, and what a search showed and got tapped
   | { type: "place_showing"; placeId: string; surface: ShowingSurface; position: number }
   | { type: "search_results"; term: string; placeIds: string[] }
@@ -137,7 +137,8 @@ export function trackPlaceAction(
   type: "directions" | "save" | "share",
   placeId: string | undefined | null,
 ): void {
-  if (placeId && UUID.test(placeId)) enqueue({ type, placeId });
+  // a directions tap carries its own id, so a batch the server saw twice counts it once
+  if (placeId && UUID.test(placeId)) enqueue(type === 'directions' ? { type, placeId, eventId: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}` } : { type, placeId });
 }
 
 /** A card was at least half on screen for 1 s (once per card per screen visit; the rule lives in rules/showing.ts). */
