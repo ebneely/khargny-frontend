@@ -50,12 +50,16 @@ export function openState(hours: HoursRow[] | null | undefined, now: Date): Open
 export const dayLabel = (st: { inDays: number; weekday: number }, lang: Lang = 'en') =>
   st.inDays === 0 ? '' : st.inDays === 1 ? copy[lang].days.tomorrow : copy[lang].days.short[st.weekday]!;
 
-// 12-hour time, western digits: '17:36' or a Date -> '5:36 pm'; '09:00' -> '9 am'
+// 12-hour time, western digits: '17:36' or a Date -> '5:36 PM'; '09:00' -> '9 AM'
 export function t12(v: string | Date, lang: Lang = 'en') {
   const [H, M] = v instanceof Date ? [v.getHours(), v.getMinutes()] : v.slice(0, 5).split(':').map(Number) as [number, number];
   const u = copy[lang].units;
   return `${((H + 11) % 12) + 1}${M ? ':' + String(M).padStart(2, '0') : ''} ${H < 12 ? u.am : u.pm}`;
 }
+
+const CAIRO_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true });
+/** Time of day in Cairo, always English 12-hour with Western digits: "3:04 PM" (owner, row 7: both languages). */
+export const time12 = (at: Date | number | string) => CAIRO_TIME.format(new Date(at));
 
 // minutes -> '3 h 46 min', '2 h', '45 min'
 export function dur(n: number, lang: Lang = 'en') {

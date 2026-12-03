@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayLabel, dur, matchesWhen, openAt, openState, t12, timeLeftText, type HoursRow } from './openState.ts';
+import { dayLabel, dur, matchesWhen, openAt, openState, t12, time12, timeLeftText, type HoursRow } from './openState.ts';
 
 // 2026-11-15 is a Sunday, so at(3, ...) is a Wednesday
 const at = (day: number, h: number, m = 0) => new Date(2026, 10, 15 + day, h, m);
@@ -45,12 +45,16 @@ describe('openState', () => {
 
 describe('t12, dur and the time-left line', () => {
   it('12-hour time, minutes only when not zero', () => {
-    expect(t12('17:36:00')).toBe('5:36 pm');
-    expect(t12('09:00')).toBe('9 am');
-    expect(t12('00:00')).toBe('12 am');
-    expect(t12('12:05')).toBe('12:05 pm');
-    expect(t12(new Date(2026, 10, 15, 19, 0))).toBe('7 pm');
-    expect(t12('17:00', 'ar')).toBe('5 م');
+    expect(t12('17:36:00')).toBe('5:36 PM');
+    expect(t12('09:00')).toBe('9 AM');
+    expect(t12('00:00')).toBe('12 AM');
+    expect(t12('12:05')).toBe('12:05 PM');
+    expect(t12(new Date(2026, 10, 15, 19, 0))).toBe('7 PM');
+    expect(t12('17:00', 'ar')).toBe('5 PM');
+  });
+  it('time12 is English 12-hour in Cairo, Western digits, both languages (row 7)', () => {
+    expect(time12('2026-12-03T13:04:00Z')).toBe('3:04 PM');
+    expect(t12('09:00', 'ar')).toBe('9 AM');
   });
   it('durations in hours and minutes', () => {
     expect(dur(226)).toBe('3 h 46 min');

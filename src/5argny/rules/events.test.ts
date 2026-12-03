@@ -11,23 +11,23 @@ const test: (name: string, fn: () => void) => void = vitest ? vitest.it : (await
 // Egypt reads UTC+2 in winter and UTC+3 in its summer time (April to October), so the same UTC instant lands on a
 // different Cairo hour in the two halves of the year — the same split nowIn is tested with.
 test('eventWhen, Cairo wall clock: a summer instant under UTC+3', () => {
-  assert.equal(eventWhen('2026-07-15T17:00:00Z', 'en', Date.UTC(2026, 6, 1)), 'Wed 15 Jul · 8:00 pm');
+  assert.equal(eventWhen('2026-07-15T17:00:00Z', 'en', Date.UTC(2026, 6, 1)), 'Wed 15 Jul · 8:00 PM');
 });
 test('eventWhen, Cairo wall clock: a winter instant under UTC+2', () => {
-  assert.equal(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2025, 11, 1)), 'Thu 15 Jan · 8:00 pm');
+  assert.equal(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2025, 11, 1)), 'Thu 15 Jan · 8:00 PM');
 });
 test('eventWhen, Cairo wall clock: Today against the clock it is given', () => {
-  assert.equal(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30)), 'Today · 8:00 pm');
+  assert.equal(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30)), 'Today · 8:00 PM');
 });
 test('eventWhen, Cairo wall clock: Tomorrow against the clock it is given', () => {
-  assert.equal(eventWhen('2026-01-16T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30)), 'Tomorrow · 8:00 pm');
+  assert.equal(eventWhen('2026-01-16T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30)), 'Tomorrow · 8:00 PM');
 });
 test('eventWhen, Cairo wall clock: labelled by Cairo day, not UTC day', () => {
   // 21:00Z is already midnight in Cairo's summer time, so it is Tomorrow even though UTC still says Wednesday
-  assert.equal(eventWhen('2026-07-15T21:00:00Z', 'en', Date.UTC(2026, 6, 15, 10, 0)), 'Tomorrow · 12:00 am');
+  assert.equal(eventWhen('2026-07-15T21:00:00Z', 'en', Date.UTC(2026, 6, 15, 10, 0)), 'Tomorrow · 12:00 AM');
 });
 test('eventWhen, Cairo wall clock: Arabic names with western digits', () => {
-  assert.equal(eventWhen('2026-01-16T18:00:00Z', 'ar', Date.UTC(2026, 0, 15, 10, 30)), 'بكرة · 8:00 م');
+  assert.equal(eventWhen('2026-01-16T18:00:00Z', 'ar', Date.UTC(2026, 0, 15, 10, 30)), 'بكرة · 8:00 PM');
 });
 
 test('eventPrice: drops the .00 of a whole price', () => {

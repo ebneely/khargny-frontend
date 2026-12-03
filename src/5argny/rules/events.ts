@@ -1,8 +1,9 @@
 import { copy, type Lang } from '../copy/index.ts';
+import { time12 } from './openState.ts';
 
 // A place's upcoming events (GET /v1/places/:idOrSlug/events): the when-line and the price text, in Cairo's wall
-// clock and the site's digit rule (12-hour time, western digits) — 'Today · 8:00 pm', 'Tomorrow · 8:00 pm',
-// 'Fri 5 Dec · 8:00 pm'; '150.00' shows as '150', and null is the copy's Free word.
+// clock and the site's digit rule (12-hour time, western digits) — 'Today · 8:00 PM', 'Tomorrow · 8:00 PM',
+// 'Fri 5 Dec · 8:00 PM'; '150.00' shows as '150', and null is the copy's Free word.
 
 const loc = (lang: Lang) => (lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'); // Arabic names, western digits
 const fmts = new Map<string, Intl.DateTimeFormat>();
@@ -30,7 +31,7 @@ export function eventWhen(startsAt: string, lang: Lang, now: number): string {
   const inDays = (utc(cairoDay(at)) - utc(cairoDay(now))) / 86_400_000;
   const when = inDays === 0 ? copy[lang].days.today : inDays === 1 ? copy[lang].days.tomorrow
     : fmt(loc(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(at).replace(/[,،]/g, '');
-  const time = fmt(loc(lang), { hour: 'numeric', minute: '2-digit', hour12: true }).format(at);
+  const time = time12(at);
   return `${when} · ${time}`;
 }
 
