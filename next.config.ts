@@ -33,15 +33,15 @@ export function buildContentSecurityPolicy({
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    // `blob:` because MapLibre's tile worker is started from a Blob URL (its own chunk runs inside it)
-    `script-src 'self' 'unsafe-inline' blob:${production ? "" : " 'unsafe-eval'"}`,
+    // MapKit JS (Apple Maps): its script from cdn.apple-mapkit.com, its workers from blob: URLs
+    `script-src 'self' 'unsafe-inline' blob: https://cdn.apple-mapkit.com${production ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline'",
-    // the map's tiles: OpenFreeMap (vector tiles, sprites, glyphs), no key and no billing
-    `img-src 'self' data: blob: https: https://tiles.openfreemap.org`,
+    // the map's tiles and images: Apple (https: is already allowed; named here so the need stays visible)
+    `img-src 'self' data: blob: https: https://*.apple-mapkit.com`,
     "media-src 'self' https:",
     "font-src 'self' data:",
     "worker-src 'self' blob:",
-    `connect-src 'self' ${connections} https://tiles.openfreemap.org`,
+    `connect-src 'self' ${connections} https://*.apple-mapkit.com https://*.ls.apple.com`,
     "frame-src 'none'",
     // The e2e stack uses HTTP; upgrading redirect targets would break localhost requests.
     ...(production && process.env.NEXT_PUBLIC_ENV !== 'e2e' ? ["upgrade-insecure-requests"] : []),

@@ -2,6 +2,7 @@
 // Explore's filter state and the Filters sheet (proto app.js readF/FiltersBody/FiltersFoot/refreshFilters).
 // The state lives in the URL (?intent ?cat ?when ?f=amenityId,band:N ?q ?sort ?badge) so the query is kept on reload and Back.
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { useQuery } from '@tanstack/react-query';
 import { animate } from 'motion';
@@ -138,8 +139,11 @@ export function MoodPicker({ intent, onPick }: { intent: string; onPick: (intent
  * category, both as the photo tiles of the Everything sheet (row 112); a category with 0 places is not shown, one with none open
  * says Closed (row 118). It only reports the choice; the caller applies it to the address (the same ?intent / ?cat Filters writes).
  */
-export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: string; onPick: (next: { intent: string; cat: string }) => void }) {
+export function CategoryPicker({ intent, cat, onPick, onOpen }: { intent: string; cat: string; onPick: (next: { intent: string; cat: string; open: boolean }) => void; onOpen?: (open: boolean) => void }) {
   const { c, lang } = useK();
+  // r78: Open now, the SAME state as the Filters sheet's switch (the address's `when`, read through readF); here it applies at once
+  // where the page filters in place (onOpen), else it rides with the pick
+  const sp = useSearchParams(), [open, setOpen] = useState(() => readF(sp).when === 'now');
   const { data: categories = [] } = useCategories();
   const counts = useTileCounts();
   const photosOf = usePhotosOf();
@@ -150,15 +154,19 @@ export function CategoryPicker({ intent, cat, onPick }: { intent: string; cat: s
   const moods = INTENTS.map((x) => ({ x, n: counts(x.cats) })).filter((r) => tileShown(r.n));
   const any = !!(intent || cat);
   return <div className="cat-pick">
+    <label className="fl-open press" style={{ marginBottom: 10 }}>
+      <span className="fl-ic"><L n="clock" /></span><b className="grow">{c.filters.sort}</b>
+      <button type="button" className="switch press" role="switch" aria-checked={open} aria-label={c.filters.sort} data-act="cat-open" onClick={(e) => { e.preventDefault(); haptic(); const on = !open; setOpen(on); onOpen?.(on); }}><i /></button>
+    </label>
     {categories.length > 8 ? <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--card)', paddingBottom: 8 }}><label className="search"><Ic n="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={c.filters.findCat} aria-label={c.filters.findCat} autoComplete="off" enterKeyHint="search" /></label></div> : null}
     {/* row 136: Moods are hidden from the Activity sheet for now (owner); flip SHOW_MOODS to bring them back */}
     {n || !SHOW_MOODS ? null : <section className="sp-group" aria-label={c.filters.moods}>
-      <h3 className="sp-title"><L n="sparkles" />{c.filters.moods}{any ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '' })}>{c.filters.clear}</button> : null}</h3>
-      <div className="tm-sheet">{moods.map(({ x, n: cn }, i) => <CatTile key={x.key} i={i} icon={x.icon} label={c.intents[x.key]} urls={photosOf(x.cats)} n={cn} on={intent === x.key} act="pick-mood" onClick={() => onPick({ intent: intent === x.key ? '' : x.key, cat: '' })} />)}</div>
+      <h3 className="sp-title"><L n="sparkles" />{c.filters.moods}{any ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '', open })}>{c.filters.clear}</button> : null}</h3>
+      <div className="tm-sheet">{moods.map(({ x, n: cn }, i) => <CatTile key={x.key} i={i} icon={x.icon} label={c.intents[x.key]} urls={photosOf(x.cats)} n={cn} on={intent === x.key} act="pick-mood" onClick={() => onPick({ intent: intent === x.key ? '' : x.key, cat: '', open })} />)}</div>
     </section>}
     {rows.length ? <section className="sp-group" aria-label={c.filters.categories}>
-      <h3 className="sp-title"><L n="party-popper" />{c.filters.categories}{any && !SHOW_MOODS ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '' })}>{c.filters.clear}</button> : null}</h3>
-      <div className="tm-sheet">{rows.map((r, i) => <CatTile key={r.x.id} i={i} icon={catIcon(r.x.nameEn || '')} label={r.label} urls={photosOf([r.x.nameEn || ''])} n={r.n} on={cat === r.key} act="f-cat" onClick={() => onPick({ intent: '', cat: r.key })} />)}</div>
+      <h3 className="sp-title"><L n="party-popper" />{c.filters.categories}{any && !SHOW_MOODS ? <button type="button" className="cp-clear press" data-act="f-any" onClick={() => onPick({ intent: '', cat: '', open })}>{c.filters.clear}</button> : null}</h3>
+      <div className="tm-sheet">{rows.map((r, i) => <CatTile key={r.x.id} i={i} icon={catIcon(r.x.nameEn || '')} label={r.label} urls={photosOf([r.x.nameEn || ''])} n={r.n} on={cat === r.key} act="f-cat" onClick={() => onPick({ intent: '', cat: r.key, open })} />)}</div>
     </section> : <div className="empty" style={{ padding: 18 }}><L n="search-x" /><p className="t-head">{fill(c.filters.noCat, { q: q.trim() })}</p></div>}
   </div>;
 }

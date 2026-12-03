@@ -5,7 +5,7 @@
 // all on one translucent material. The sheet's choices ARE the page's choices — the loc store and the address — and
 // closing it leaves the list with the same selection. Round buttons at the reading-direction end locate, zoom and re-aim north. Every change re-asks the pins with the same params the Explore list uses (useListQuery + q), pages
 // of 50 up to 200 pins, and fits the map to them; with nothing chosen it keeps today's behaviour: the nearest 50 to the
-// map's centre, re-asked on pan. maplibre-gl rides in this module's chunk only (see gl-map.tsx), fetched on first open.
+// map's centre, re-asked on pan. MapKit JS rides on the map's first build only (see mapkit.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -19,13 +19,14 @@ import { L } from './icons';
 import { LocBar, Results, type MapPick } from './Shell';
 import { readF, useListQuery, useCatIds, useLocIds, type F } from './filters';
 import { useK, useKS, haptic } from './KProvider';
-import { usePosition, posAccuracy, askPosition, askFail, readPosition, KmAway, ApproxNote, exactPosition } from './near';
+import { usePosition, posAccuracy, askPosition, askFail, readPosition, KmAway, ApproxNote, exactPosition, useApproxHere } from './near';
 import { NearbyMap, type MapApi, type MapPin } from './gl-map';
 import { haversineKm, isFar } from '@5argny/core/rules';
 import { fill } from '@5argny/core/copy';
 import { Go5 } from './place';
 import { beginStart, forgetMap, peekStart, rememberMap, recallMap } from './map-memory';
-import { askRoad } from './road-retry';
+import { getRoad } from './directions';
+import { snapLine } from './map-math';
 
 /** row 235: the Map tab tapped while on the map: every map surface goes back to its default view */
 const RESET = 'map-reset';
@@ -48,15 +49,20 @@ const CARD_OUT_MS = 300;
 
 /** One shared pin surface: the map, the small card a pin opens (the distance from the person only, as today), the choice
  *  bar floating at the bottom (it rises with a spring while a card is open) and the map's own buttons. */
-function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar, focus, go, onClose }: {
+function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, bar, focus, go, onClose, persist }: {
   pins: MapPin[]; places: KPlace[]; here: { lat: number; lng: number } | null; accuracy: number | null;
   refit: boolean; onMove: (centre: { lat: number; lng: number }) => void; error: unknown; retry: () => void; bar: ReactNode;
   /** row 89: open with this place's card up and its road drawn; `go` puts the 5argny! hand-off on the card */
   focus?: string; go?: boolean;
   /** row 199: a focused card (`go`) with this gets an X that clears the focus, so the whole map is free again */
   onClose?: () => void;
+  /** the Map page's own map is built once and kept across visits (r72); the place's route sheet builds its own */
+  persist?: boolean;
 }) {
   const { c, lang } = useK();
+  const approx = useApproxHere();
+  // MapKit could not load (no keys, no network): the same .map-fail, its Retry builds the map again
+  const [attempt, setAttempt] = useState(0), [mapFail, setMapFail] = useState(false);
   const [picked, setPicked] = useState<string | null>(focus ?? peekStart()?.picked ?? null);
   const [shown, setShown] = useState<string | null>(focus ?? peekStart()?.picked ?? null); // the card being drawn: it outlives `picked` while it slides away
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,7 +99,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     return isFar(d) ? d : null;
   }, [hLat, hLng, tLat, tLng]);
   const [road, setRoad] = useState<{ id: string; km: number; min: number | null; mode: 'road' | 'off' | 'wait' } | null>(null);
-  const [again, setAgain] = useState(0); // the Try again pill: asks the road once more
+  const [again, setAgain] = useState(0), fresh = useRef(false); // the Try again pill: asks the road once more, past the cache
   const lastPick = useRef<string | null>(null);
   useEffect(() => {
     if (lastPick.current !== picked) api.current?.route(null); // never a line of the previous pick, and no straight placeholder while the road is on its way
@@ -101,23 +107,19 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     if (!picked || hLat == null || hLng == null || tLat == null || tLng == null) return;
     if (farKm != null) { api.current?.route(null); return; }
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, straight = haversineKm(from, { lat: tLat, lng: tLng });
-    let live = true, ac: AbortController | null = null;
+    let live = true;
     // a road already on the card (a refined position re-asks) stays until the new one lands; anything else shows the dots
     setRoad((r) => (r?.id === picked && r.mode === 'road' ? r : { id: picked, km: straight, min: null, mode: 'wait' }));
-    // each try gets its own 8 s; a gone pick aborts the one in flight and stops the retry
-    const ask = () => {
-      if (!live) return Promise.reject(new Error('gone'));
-      const a = (ac = new AbortController()), timer = setTimeout(() => a.abort(), 8000);
-      return apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: picked }, signal: a.signal })
-        .finally(() => clearTimeout(timer));
-    };
-    void askRoad(ask).then((r) => {
+    // Apple's directions first, then our route service with its one retry (directions.ts); a gone pick ends the ask
+    void getRoad(from, { lat: tLat, lng: tLng, id: picked }, lang, { fresh: fresh.current, gone: () => !live }).then((r) => {
+      fresh.current = false;
       if (!live) return;
-      api.current?.route(r?.line ?? null);
+      // the drawn line starts on the person's dot and ends on the place's dot (owner r78)
+      api.current?.route(r?.line ? snapLine(r.line, { lat: hLat, lng: hLng }, { lat: tLat, lng: tLng }) : null);
       setRoad(r ? { id: picked, km: r.km, min: r.min, mode: 'road' } : { id: picked, km: straight, min: null, mode: 'off' });
     });
-    return () => { live = false; ac?.abort(); };
-  }, [picked, hLat, hLng, tLat, tLng, farKm, again]);
+    return () => { live = false; };
+  }, [picked, hLat, hLng, tLat, tLng, farKm, again, lang]);
   const compass = useRef<HTMLButtonElement>(null);
   const [rotated, setRotated] = useState(false);
   // the angle goes straight to the compass element (no render per frame of a turn); only on/off is state
@@ -175,9 +177,9 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   }, []);
   return (
     <div ref={wrap} className={`map-sheet-map${picked ? ' has-card' : ''}`}>
-      <NearbyMap pins={allPins} here={here} accuracy={accuracy} picked={picked} lang={lang} onMove={onMove} refit={refit}
+      <NearbyMap key={attempt} persist={persist} pins={allPins} here={here} accuracy={accuracy} picked={picked} lang={lang} onMove={onMove} refit={refit} onFail={() => setMapFail(true)}
         api={api} onBearing={onBearing} onPick={(id) => { haptic(); pick(id); }} />
-      {error ? <div className="map-fail" role="alert"><L n="map-pin-off" /><span className="grow">{c.common.failed}</span><button className="btn secondary press" onClick={retry}>{c.states.retry}</button></div> : null}
+      {error || mapFail ? <div className="map-fail" role="alert"><L n="map-pin-off" /><span className="grow">{c.common.failed}</span><button className="btn secondary press" onClick={mapFail ? () => { setMapFail(false); setAttempt((n) => n + 1); } : retry}>{c.states.retry}</button></div> : null}
       <div className="map-notes">
         <ApproxNote className="map-note" />
         {note ? <p className="t-small map-note" role="status"><L n="map-pin-off" />{note}</p> : null}
@@ -197,13 +199,14 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
             {card.photos[0] ? <img decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
             <span className="grow"><b dir="auto">{card.name}</b><span className="t-small">{card.area || card.city}</span>
               {/* the card measures from the person, never from the map's centre (row 20, as today) */}
-              {card.id === picked && farKm != null ? <span className="map-road"><L n="map-pin" />{fmtRoad({ km: farKm, min: null, mode: 'far' }, lang, c.units.kmAway)}</span>
+              {card.id === picked && farKm != null ? approx ? null : <span className="map-road"><L n="map-pin" />{fmtRoad({ km: farKm, min: null, mode: 'far' }, lang, c.units.kmAway)}</span>
                 : road?.id === card.id && farKm == null && road.mode === 'wait' ? <span className="map-road" role="status"><L n="route" /><span className="road-dots" aria-hidden="true"><i /><i /><i /></span><span className="road-wait">{m.roadWait}</span></span>
                 : road?.id === card.id && farKm == null && road.mode === 'off' ? <span className="map-road"><L n="route" />{m.roadOff}
-                  <span className="road-retry press" role="button" tabIndex={0} data-act="map-road-retry" onClick={(e) => { e.preventDefault(); e.stopPropagation(); haptic(); setAgain((n) => n + 1); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setAgain((n) => n + 1); } }}>{c.states.retry}</span></span>
-                : road?.id === card.id && farKm == null ? <span className="map-road"><L n="route" />{fmtRoad(road, lang, c.units.kmAway)}</span>
-                : here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
+                  <span className="road-retry press" role="button" tabIndex={0} data-act="map-road-retry" onClick={(e) => { e.preventDefault(); e.stopPropagation(); haptic(); fresh.current = true; setAgain((n) => n + 1); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fresh.current = true; setAgain((n) => n + 1); } }}>{c.states.retry}</span></span>
+                                : road?.id === card.id && farKm == null ? <span className="map-road"><L n="route" />{fmtRoad(road, lang, c.units.kmAway)}
+</span>
+                : !approx && here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
             <L n="chevron-right" />
           </Link>
           {/* row 93: every pin's card hands off with 5argny!, as the place's own route sheet does; the map keeps its X */}
@@ -257,7 +260,7 @@ function MapNear({ bar }: { bar: ReactNode }) {
   const pins: MapPin[] = useMemo(() => places.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, lat: p.lat!, lng: p.lng!, name: p.name })), [places]);
   const noop = useCallback(() => {}, []);
   return <MapArea pins={pins} places={places} here={pos ? { lat: pos.lat, lng: pos.lng } : null} accuracy={posAccuracy(pos)}
-    refit={false} onMove={noop} error={q.isError ? q.error : null} retry={() => void q.refetch()} bar={bar} />;
+    refit={false} onMove={noop} error={q.isError ? q.error : null} retry={() => void q.refetch()} bar={bar} persist />;
 }
 
 /** Something chosen (city, area, mood or a search): the same places the Explore list shows, up to 200 pins, framed to fit. */
@@ -303,7 +306,7 @@ function MapChosen({ f, q: word, bar }: { f: F; q: string; bar: ReactNode }) {
   const places = useMemo(() => (list.data ?? []).map((r) => toK(r as never, { cities, categories }, lang)).filter((p) => p.photos.length), [list.data, cities, categories, lang]);
   const pins: MapPin[] = useMemo(() => places.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, lat: p.lat!, lng: p.lng!, name: p.name })), [places]);
   return <MapArea pins={pins} places={places} here={pos ? { lat: pos.lat, lng: pos.lng } : null} accuracy={posAccuracy(pos)}
-    refit onMove={() => { /* a chosen list is never re-asked by a pan (row 20) */ }} error={list.isError ? list.error : null} retry={() => void list.refetch()} bar={bar} />;
+    refit onMove={() => { /* a chosen list is never re-asked by a pan (row 20) */ }} error={list.isError ? list.error : null} retry={() => void list.refetch()} bar={bar} persist />;
 }
 
 /**
@@ -347,7 +350,7 @@ export function MapSheet() {
     history.replaceState(null, '', `${location.pathname}${n.toString() ? '?' + n : ''}`);
   }, [tab]);
   const bar = <LocBar withFilters={tab === 'explore'} inMap />;
-  const chosen = !!(loc.city || loc.area || f.intent || f.cat || word);
+  const chosen = !!(loc.city || loc.area || f.intent || f.cat || f.when || word);
   // the top bar's own suggestions (places, areas, intents), restricted to the map: a place shows its road, km and 5argny!;
   // an area or an intent shows its pins; "see everything" shows the search's pins
   const pick = (x: MapPick) => {
