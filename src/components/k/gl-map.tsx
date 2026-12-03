@@ -18,7 +18,7 @@ export type LatLng = { lat: number; lng: number };
 /** What the map sheet's floating buttons ask of the map. */
 export type MapApi = { zoomBy: (by: number) => void; flyTo: (to: LatLng) => void; resetNorth: () => void; route: (line: [number, number][] | null, straight?: boolean) => void;
   /** row 109: the locate button's views: a point at an exact zoom, and the whole drawn route again (false when there is none) */
-  view: (to: LatLng, zoom: number) => void; frameRoute: () => boolean;
+  view: (to: LatLng, zoom: number, ms?: number) => void; frameRoute: () => boolean;
   /** row 235: the Map tab tapped while on the map: back to the default view (the person, else every pin), animated */
   home: () => void };
 
@@ -159,7 +159,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
           r.set(line, !!straight);
           frame(m1, el, boundsOf(line), 700);
         },
-        view: (to, zoom) => GO(to, zoom, 720),
+        view: (to, zoom, ms = 720) => GO(to, zoom, ms),
         home: () => {
           const h = hereRef.current, ps = pinsRef.current;
           if (h) { GO(h, 13, 720); return; }
@@ -259,10 +259,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
     }
   }, [ready, pins, refit, picked]);
 
-  // Picking a pin eases the map to it with a short spring; the framing above does not re-run for it.
+  // Picking a pin eases the map to it with a short spring (zoom 15, the place at reading distance); the framing above does not re-run for it.
   useEffect(() => {
     const m = map.current, at = picked ? pinsRef.current.find((p) => p.id === picked) : null;
-    if (ready && m && at) fly(m, { lat: at.lat, lng: at.lng, zoom: cam(m).zoom }, 520);
+    if (ready && m && at) fly(m, { lat: at.lat, lng: at.lng, zoom: Math.max(cam(m).zoom, 15) }, 520);
   }, [ready, picked]);
 
   // The person: a blue dot and the accuracy circle the browser reported (at least 100 m, the rounding of the position).

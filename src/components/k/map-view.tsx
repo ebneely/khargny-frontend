@@ -211,7 +211,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
           </Link>
           {/* row 93: every pin's card hands off with 5argny!, as the place's own route sheet does; the map keeps its X */}
           <Go5 p={card} small />
-          {go && !onClose ? null : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => (onClose ? onClose() : pick(null))}><L n="x" /></button>}
+          {go && !onClose ? null : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => { if (here) api.current?.view(here, 15.5, 700); if (onClose) onClose(); else pick(null); }}><L n="x" /></button>}
         </div>
       ) : null}
       <div className="map-bottom">{bar}</div>
