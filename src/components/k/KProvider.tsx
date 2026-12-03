@@ -172,6 +172,7 @@ export function KProvider({ lang, time, initialTab, renderedAt, children }: { la
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null; if (!a || a.target) return;
       if (a.closest('[data-in-map]')) return; // row 94: the map's own suggestions act inside the map
+      if (a.contains((e.target as Element).closest?.('[role="button"]') ?? null)) return; // a pill inside a link (map card Steps / Try again) acts on its own
       // row 129: a place opened from the map is a sheet over it at every width, so X / back returns to the map as it was
       const inMap = !!a.closest('.map-sheet, .place-over');
       if (desk() && !inMap) return;

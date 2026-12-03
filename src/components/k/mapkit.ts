@@ -11,7 +11,7 @@ const SRC = 'https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js';
 export const MAPKIT_UNCONFIGURED = 'MAPKIT_UNCONFIGURED';
 
 async function token(): Promise<string> {
-  const res = await fetch('/api/mapkit-token', { cache: 'no-store', credentials: 'same-origin' });
+  const res = await fetch('/api/mapkit-token/', { cache: 'no-store', credentials: 'same-origin' });
   if (!res.ok) throw new Error(res.status === 503 ? MAPKIT_UNCONFIGURED : `MAPKIT_TOKEN_${res.status}`);
   return ((await res.json()) as { token: string }).token;
 }
