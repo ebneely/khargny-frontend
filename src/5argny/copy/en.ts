@@ -250,6 +250,7 @@ export const en = {
     search: { action: 'Browse every place' },
     surpriseEmpty: 'Nothing to pick here yet. Try all of Egypt',
   },
+  menu: { title: 'Services', full: 'See all services', other: 'Other items or services', unavailable: 'Unavailable' },
 };
 
 export type Copy = typeof en;

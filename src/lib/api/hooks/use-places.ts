@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
 import { normalizePlaceFlags } from '@/lib/api/normalize-place';
-import type { Place, PlaceDetail, PlaceEvent, PlaceFilters } from '@/lib/api/types';
+import { normalizeMenu } from '@/lib/api/normalize-menu';
+import type { Place, PlaceDetail, PlaceEvent, PlaceFilters, PlaceMenu } from '@/lib/api/types';
 import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 export { normalizePlaceList } from '@/lib/api/normalize-place-list';
 
@@ -11,6 +12,7 @@ export const placesKeys = {
   detail: (slug: string) => ['places', 'detail', slug] as const,
   similar: (id: string) => ['places', 'similar', id] as const,
   events: (id: string) => ['places', 'events', id] as const,
+  menu: (slug: string) => ['places', 'menu', slug] as const,
 };
 
 /** GET /v1/places. `enabled` gates the query — pass false while a required filter
@@ -79,5 +81,24 @@ export function usePlacePastEvents(id: string | null | undefined) {
     queryFn: async () => apiRequest<PlaceEvent[]>('GET', `/v1/places/${id}/events/past`),
     enabled: Boolean(id),
     staleTime: 60 * 1000,
+  });
+}
+
+/** GET /v1/places/:slug/menu — the place's services menu (rows 1 and 12), the same items the app shows. The route
+ * answers 404 when nothing is visible, so the queryFn catches every failure and answers null: a place without a menu
+ * never draws an empty section. Client-only like the events query, so the ISR HTML stays exactly as it was. */
+export function usePlaceMenu(slug: string | null | undefined, hasMenu: boolean) {
+  return useQuery({
+    queryKey: placesKeys.menu(slug ?? ''),
+    queryFn: async (): Promise<PlaceMenu | null> => {
+      try {
+        return normalizeMenu(await apiRequest<unknown>('GET', `/v1/places/${encodeURIComponent(slug!)}/menu`));
+      } catch {
+        return null;
+      }
+    },
+    enabled: hasMenu === true && !!slug,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }

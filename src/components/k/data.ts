@@ -26,6 +26,8 @@ export type KPlace = {
   promo: Promo | null;
   /** the last 30 days, carried by every public card (views, saves, shares); loves and 5argny taps stay all-time */
   d30: { views: number; saves: number; shares: number } | null;
+  /** the place has at least one visible services-menu item, so GET /v1/places/:slug/menu is worth asking (rows 1, 12) */
+  hasMenu: boolean;
   /** km from the person, only on cards fetched with near= (GET /v1/places?near=lat,lng); never guessed */
   distanceKm: number | null;
   /** position in the dashboard's hype order, only on cards fetched with sort=hype (1 = most popular); never shown, never the score */
@@ -72,6 +74,7 @@ export function toK(raw: Raw, catalog: KCatalog, lang: Lang): KPlace {
     distanceKm: typeof raw.distanceKm === 'number' && Number.isFinite(raw.distanceKm) ? raw.distanceKm : null,
     popularRank: typeof raw.popularRank === 'number' && Number.isFinite(raw.popularRank) ? raw.popularRank : null,
     d30: raw.d30 && typeof raw.d30 === 'object' ? { views: num((raw.d30 as Record<string, unknown>).views), saves: num((raw.d30 as Record<string, unknown>).saves), shares: num((raw.d30 as Record<string, unknown>).shares) } : null,
+    hasMenu: raw.hasMenu === true,
   };
 }
 

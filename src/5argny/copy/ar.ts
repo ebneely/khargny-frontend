@@ -247,4 +247,5 @@ export const ar: Copy = {
     search: { action: 'شوف كل الأماكن' },
     surpriseEmpty: 'لسه مفيش حاجة نختارها هنا. جرب مصر كلها',
   },
+  menu: { title: 'الخدمات', full: 'شوف كل الخدمات', other: 'أصناف أو خدمات أخرى', unavailable: 'غير متاح' },
 };
