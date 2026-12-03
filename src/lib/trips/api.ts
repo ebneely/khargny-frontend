@@ -193,6 +193,8 @@ export async function signOut() {
       headers: { Authorization: `Bearer ${token}` },
     }).catch(() => {});
 }
+/** Row 22: the account is gone (the server revoked every session); this device forgets the token too. */
+export async function deleteAccount() { await tripsRequest('POST', '/me/delete', { confirm: 'DELETE' }); write(TOKEN_KEY, null); }
 
 export const coverSrc = (trip: Pick<Trip, 'coverUrl'>) =>
   trip.coverUrl ? `${getApiBaseUrl()}${trip.coverUrl}` : undefined;

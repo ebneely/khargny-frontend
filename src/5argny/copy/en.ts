@@ -158,6 +158,10 @@ export const en = {
   account: {
     title: 'Your 5argny account', signedOut: 'Sign in or create an account',
     signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', close: 'Close',
+    deleteAccount: 'Delete account', deleteTitle: 'Delete your account?',
+    deleteIntro: 'Your name, phone, email and 5argny code are removed and you are signed out on every device. Upcoming bookings are cancelled. Past trips stay only as anonymous records. This cannot be undone.',
+    deleteConfirm: 'I understand, delete my account', deleteButton: 'Delete my account', deleting: 'Deleting…',
+    deleted: 'Your account was deleted', deleteHasTrips: 'You have upcoming trips. Cancel them first, then delete the account.',
     name: 'Full name', email: 'Email', phone: 'Mobile number', password: 'Password', confirm: 'Confirm password', passwordHint: 'At least 8 characters',
     acceptTerms: 'I accept the terms and conditions', termsWord: 'terms and conditions', termsRequired: 'Accept the terms to continue',
     haveAccount: 'I have an account', noAccount: "I'm new here",

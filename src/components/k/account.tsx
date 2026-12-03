@@ -6,7 +6,7 @@ import { khargnyQrSvg } from '@/lib/khargny-qr';
 import { apiRequest } from '@/lib/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
-import { signIn, signOut, tripsRequest, useMe } from '@/lib/trips/api';
+import { deleteAccount, signIn, signOut, tripsRequest, useMe } from '@/lib/trips/api';
 import { egyptPhone, phoneDigits, signUpIssue, type SignUpField } from '@/lib/trips/validate';
 import { fill } from '@5argny/core/copy';
 import { Btn, Group, Tag } from './bits';
@@ -114,6 +114,10 @@ function AccountBody() {
       {options.data?.canListTrips ? <ManagerRow icon="briefcase" title={a.tripManager} sub={a.tripManagerSub} target="mp" act="open-mp" /> : null}
       {options.data?.canListPlace ? <ManagerRow icon="store" title={a.placeManager} sub={a.placeManagerSub} target="subs" act="open-subs" /> : null}
     </>}
+    {/* Row 22 (Apple 5.1.1(v)): destructive, irreversible, so it hides behind a confirm sheet; the red row keeps it apart from every other action. */}
+    <button type="button" className="row press" style={{ width: '100%', textAlign: 'start', color: '#F05252' }} data-act="account-delete" onClick={() => openSheet(a.deleteTitle, <DeleteSheet />)}>
+      <L n="x" /><span className="grow"><b>{a.deleteAccount}</b></span>
+    </button>
   </Group>;
 }
 
@@ -184,6 +188,35 @@ function MonetizeSheet() {
     <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} style={{ marginTop: 4 }} data-act="monetize-accept" /><span className="t-small grow"><TermsText text={m.accept} word={m.termsWord} /></span></label>
     {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
     <button type="submit" className="btn primary wide press" disabled={!ok || busy} aria-busy={busy} data-act="monetize-send">{m.send}</button>
+  </form>;
+}
+
+function DeleteSheet() {
+  const { c, closeTop, toast } = useK();
+  const a = c.account, x = c.account.errors, queries = useQueryClient();
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ok || busy) return;
+    setBusy(true); setError('');
+    try {
+      await deleteAccount();
+      await queries.invalidateQueries({ queryKey: ['account'] });
+      toast(a.deleted);
+      closeTop();
+    } catch (err) {
+      // 401: the token expired mid-session; the sheet closes and the signed-out account state takes over.
+      if (err instanceof ApiError && err.status === 401) { closeTop(); return; }
+      setError(err instanceof ApiError && err.code === 'ACCOUNT_HAS_ACTIVE_TRIPS' ? a.deleteHasTrips : x.failed);
+    } finally { setBusy(false); }
+  };
+  return <form className="corr" onSubmit={(e) => void send(e)} style={{ padding: '4px 16px 16px' }} data-form="account-delete">
+    <p className="t-small" style={{ margin: '0 0 12px' }}>{a.deleteIntro}</p>
+    <label className="row" style={{ alignItems: 'flex-start', marginBottom: 12 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} style={{ marginTop: 4 }} data-act="account-delete-check" /><span className="t-small grow">{a.deleteConfirm}</span></label>
+    {error ? <p className="t-small" role="alert" style={{ color: 'var(--warn)', fontWeight: 700, margin: '0 0 10px' }}>{error}</p> : null}
+    <button type="submit" className="btn primary wide press" style={{ background: '#F05252', color: '#fff' }} disabled={!ok || busy} aria-busy={busy} data-act="account-delete-send">{busy ? a.deleting : a.deleteButton}</button>
   </form>;
 }
 

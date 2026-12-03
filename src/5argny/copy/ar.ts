@@ -159,6 +159,10 @@ export const ar: Copy = {
   account: {
     title: 'حسابك على خرجني', signedOut: 'سجّل دخول أو اعمل حساب جديد',
     signIn: 'تسجيل الدخول', signUp: 'حساب جديد', signOut: 'خروج', close: 'قفل',
+    deleteAccount: 'امسح الحساب', deleteTitle: 'تمسح حسابك؟',
+    deleteIntro: 'اسمك ورقمك وإيميلك وكود خرّجني هيتمسحوا وهتخرج من كل الأجهزة. الحجوزات الجاية هتتلغي. الرحلات اللي فاتت بتفضل كسجلات من غير اسم. مينفعش ترجّعه.',
+    deleteConfirm: 'فاهم، امسح حسابي', deleteButton: 'امسح حسابي', deleting: 'بيتمسح…',
+    deleted: 'حسابك اتمسح', deleteHasTrips: 'عندك رحلات جاية. الغيها الأول وبعدين امسح الحساب.',
     name: 'الاسم بالكامل', email: 'الإيميل', phone: 'رقم الموبايل', password: 'كلمة السر', confirm: 'تأكيد كلمة السر', passwordHint: '8 حروف على الأقل',
     acceptTerms: 'أوافق على الشروط والأحكام', termsWord: 'الشروط والأحكام', termsRequired: 'وافق على الشروط علشان تكمّل',
     haveAccount: 'عندي حساب', noAccount: 'أنا جديد',
