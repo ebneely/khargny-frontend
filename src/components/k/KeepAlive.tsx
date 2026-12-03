@@ -61,17 +61,23 @@ export function KeepAlive({ pageKey, children }: { pageKey: string; children: Re
     kept.current.set(tab, was && !own ? { ...live, path: was.path, search: was.search } : live);
   });
   // row 32: the page scroll is the window's, one shared by every tab page, and Next scrolls it to the top on each
-  // navigation, so a kept page came back at the top. Where a tab was scrolled to is saved the moment it stops being
-  // current (still before Next's own reset, which runs after the commit) and put back when the tab is current again,
-  // before the frame paints. A first visit has nothing saved (the top, as always); a tap on the tab already current
-  // keeps today's behavior; the Map is never kept, so it always starts fresh at the top.
+  // navigation, so a kept page came back at the top. Where each tab is scrolled to is kept from the window's own
+  // scroll events, not read at the moment of the switch: the page transition (React ViewTransition) clamps the
+  // scroller for its snapshot during the commit, and what window.scrollY reads there is not where the person was.
+  // The saved place is put back when the tab is current again, before the frame paints. A first visit has nothing
+  // saved (the top, as always); a tap on the tab already current keeps today's behavior (its own scroll-to-top
+  // arrives as an event and re-saves itself); the Map is never kept, so it always starts fresh at the top.
   const scrollAt = useRef(new Map<string, number>());
-  const wasTab = useRef<string | null>(null);
+  const curTab = useRef<string | null>(null);
   const raf = useRef(0);
+  useEffect(() => {
+    const save = () => { if (curTab.current) scrollAt.current.set(curTab.current, window.scrollY); };
+    addEventListener('scroll', save, { passive: true });
+    return () => removeEventListener('scroll', save);
+  }, []);
   useLayoutEffect(() => {
-    const from = wasTab.current; wasTab.current = tab;
+    const from = curTab.current; curTab.current = tab;
     if (from === tab) return;
-    if (from) scrollAt.current.set(from, window.scrollY);
     const back = tab ? scrollAt.current.get(tab) : undefined;
     if (back == null) return;
     window.scrollTo(0, back); // no smooth: the page is simply where it was
