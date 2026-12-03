@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { DRAG_SLOP, isDrag, isStale, isSwallowing, restingTab, swallowUntil } from './tab-gesture';
+
+const slots = [35, 106, 177, 248, 319]; // slot centres, 71 px apart (390 px phone)
+
+describe('tab bar drag', () => {
+  it('a press is a drag only from 16 px', () => {
+    expect(isDrag(DRAG_SLOP - 1)).toBe(false);
+    expect(isDrag(-DRAG_SLOP)).toBe(true);
+    expect(isDrag(9)).toBe(false); // ordinary finger drift on a tap
+  });
+  it('a 14 px drift at 0.3 px/ms stays on the pressed tab (was projected onto the next one)', () => {
+    expect(restingTab(slots, 1, 106 + 14, 0.3)).toBe(1);
+  });
+  it('a fast flick with no travel is not projected', () => {
+    expect(restingTab(slots, 1, 106 + 20, 2)).toBe(1);
+  });
+  it('a slow drag settles on the tab nearest to the pill, not further', () => {
+    expect(restingTab(slots, 1, 106 + 50, 0.2)).toBe(2);
+    expect(restingTab(slots, 1, 106 + 30, 0.2)).toBe(1);
+  });
+  it('a real fling after real travel is projected', () => {
+    expect(restingTab(slots, 0, 35 + 60, 1.5)).toBe(4);
+    expect(restingTab(slots, 4, 319 - 60, -1.5)).toBe(0);
+  });
+});
+
+describe('swallowing the click after a drag', () => {
+  it('eats a click right after the release and nothing later', () => {
+    const until = swallowUntil(1000);
+    expect(isSwallowing(until, 1100)).toBe(true);
+    expect(isSwallowing(until, 1000 + 400)).toBe(false); // the next real tap is never eaten
+  });
+});
+
+describe('a second tap on the tab that is already opening', () => {
+  it('is held back for 4 s, then allowed again (a page that never came is not a dead tab)', () => {
+    expect(isStale(1000, 2000)).toBe(false);
+    expect(isStale(1000, 5100)).toBe(true);
+  });
+});

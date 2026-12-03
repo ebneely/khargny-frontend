@@ -1,61 +1,86 @@
 'use client';
 // The phone tab bar (owner 2026-12-02): Animate UI's BottomNavigation on the 5argny glass. Items press to 0.97 on a spring,
-// labels always show, the bar never hides on scroll. The highlight pill (glide.ts) is moved by transform only, as
-// Animate UI's selection spring played on the compositor: it answers on the press, before the page arrives, and React
-// never re-renders it per frame. Dragging along the bar moves the pill 1:1 with the finger and flings it to the tab its
-// momentum projects (Apple's projection), then opens that tab. Under reduced motion the pill jumps. A tap on Map while
-// on the map still resets it (map-view.tsx catches the /map/ link click at the document).
-import { memo, useRef } from 'react';
+// labels always show, the bar never hides on scroll. The highlight pill (glide.ts, useFluidPill) hugs the active label's
+// width, as Animate UI's BottomNavigationHighlight does, and moves by transform only, as Animate UI's selection spring
+// played on the compositor: it answers on the press, before the page arrives, and React never re-renders it per frame.
+// Dragging along the bar moves the pill 1:1 with the finger and flings it to the tab its momentum projects (Apple's
+// projection, tab-gesture.ts), then opens that tab. Under reduced motion the pill jumps. A tap on Map while on the map
+// still resets it (map-view.tsx catches the /map/ link click at the document).
+import { memo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   BottomNavigation, BottomNavigationItem, BottomNavigationLabel,
 } from '@animate-ui/react/primitives/bottom-navigation';
 import { Ic } from './icons';
 import { haptic } from './KProvider';
-import { usePill } from './glide';
+import { useFluidPill } from './glide';
+import { isDrag, isSwallowing, isStale, restingTab, swallowUntil } from './tab-gesture';
 
 type Item = { key: string; href: string; label: string; icon: Parameters<typeof Ic>[0]['n'] };
 
-// The bar does not set the tab on a press (that re-rendered the whole frame in the tap's frame, holding the pill's first
-// frame back): the pill moves on its own, and the tab follows when the page arrives, as before.
+// The bar does not set the tab on a press through React (that re-rendered the whole frame in the tap's frame, holding the
+// pill's first frame back): the pill moves on its own and the pressed tab takes the accent colour straight on the DOM
+// (mark), and React sets the real tab when the page arrives.
 export const TabBar = memo(function TabBar({ items, current, label, dir }: { items: Item[]; current: string; label: string; dir: 'ltr' | 'rtl' }) {
-  const { box: nav, pill, go, set, slots, at } = usePill('.bnav-item', Math.max(0, items.findIndex((i) => i.key === current)), 'x');
-  const drag = useRef<{ id: number; x0: number; grab: number; moved: boolean; last: number; t: number; v: number } | null>(null);
-  const swallowClick = useRef(false);
+  const cur = Math.max(0, items.findIndex((i) => i.key === current));
+  const { box: nav, pill, go, set, centers, at } = useFluidPill('.bnav-item', '.bnav-label', cur);
+  const drag = useRef<{ id: number; i: number; x0: number; grab: number; moved: boolean; last: number; t: number; v: number } | null>(null);
+  const swallow = useRef(0); // until when (timeStamp) the click that follows a drag is eaten
+  const pending = useRef<{ i: number; at: number } | null>(null); // the tab a tap is opening, until its page arrives
   const tabs = () => [...(nav.current?.querySelectorAll<HTMLAnchorElement>('.bnav-item') ?? [])];
+  const mark = (i: number | null) => {
+    tabs().forEach((a, k) => a.classList.toggle('is-next', k === i));
+    if (i == null) nav.current?.removeAttribute('data-next'); else nav.current?.setAttribute('data-next', '');
+  };
+  useEffect(() => { mark(null); pending.current = null; }, [current]); // eslint-disable-line react-hooks/exhaustive-deps -- the real tab arrived
 
   const onDown = (e: React.PointerEvent) => {
+    swallow.current = 0; // every press starts clean: a flag left over from a drag can never eat this tap
     const a = (e.target as Element).closest<HTMLAnchorElement>('.bnav-item'), i = tabs().indexOf(a as HTMLAnchorElement);
     if (i < 0) return;
     haptic();
-    drag.current = { id: e.pointerId, x0: e.clientX, grab: e.clientX - (slots.current[i] ?? 0), moved: false, last: e.clientX, t: e.timeStamp, v: 0 };
-    go(i); // the press answers at once, on the compositor
+    drag.current = { id: e.pointerId, i, x0: e.clientX, grab: e.clientX - (centers.current[i] ?? 0), moved: false, last: e.clientX, t: e.timeStamp, v: 0 };
+    mark(i); go(i); // the press answers at once, on the compositor
   };
   const onMove = (e: React.PointerEvent) => {
     const g = drag.current; if (!g || g.id !== e.pointerId) return;
-    if (!g.moved && Math.abs(e.clientX - g.x0) < 8) return;
-    if (!g.moved) { g.moved = true; nav.current?.setPointerCapture(e.pointerId); }
+    if (!g.moved) {
+      if (!isDrag(e.clientX - g.x0)) return;
+      g.moved = true; g.last = e.clientX; g.t = e.timeStamp; // capture only now: a tap never has it, so its click lands on its own link
+      nav.current?.setPointerCapture(e.pointerId);
+    }
     const dt = Math.max(1, e.timeStamp - g.t); g.v = 0.8 * ((e.clientX - g.last) / dt) + 0.2 * g.v; g.last = e.clientX; g.t = e.timeStamp;
-    const xs = slots.current, min = Math.min(...xs), max = Math.max(...xs);
-    let x = e.clientX - g.grab;
-    if (x < min) x = min - Math.sqrt(min - x) * 2; else if (x > max) x = max + Math.sqrt(x - max) * 2; // rubber band at the ends
-    set(x);
+    const xs = centers.current, min = Math.min(...xs), max = Math.max(...xs);
+    let c = e.clientX - g.grab;
+    if (c < min) c = min - Math.sqrt(min - c) * 2; else if (c > max) c = max + Math.sqrt(c - max) * 2; // rubber band at the ends
+    set(c);
   };
   const onUp = (e: React.PointerEvent) => {
-    const g = drag.current; drag.current = null; if (!g || g.id !== e.pointerId || !g.moved) return;
-    swallowClick.current = true;
-    // where the fling would come to rest (deceleration 0.998 per ms), then the tab nearest to it
-    const projected = at() + (g.v * 0.998) / (1 - 0.998);
-    let i = 0; slots.current.forEach((s, k) => { if (Math.abs(s - projected) < Math.abs(slots.current[i] - projected)) i = k; });
+    const g = drag.current; if (!g || g.id !== e.pointerId) return;
+    drag.current = null;
+    if (!g.moved) return; // a tap: the browser's own click on the link opens the tab
+    swallow.current = swallowUntil(e.timeStamp);
+    const i = restingTab(centers.current, g.i, at(), g.v);
     haptic(); go(i);
-    const a = tabs()[i]; if (a && a.getAttribute('aria-current') !== 'page') a.click();
+    const a = tabs()[i];
+    if (a && a.getAttribute('aria-current') !== 'page') { mark(i); a.click(); } else mark(null);
+  };
+  const onCancel = (e: React.PointerEvent) => {
+    const g = drag.current; if (!g || g.id !== e.pointerId) return;
+    drag.current = null; mark(null); go(cur); // the browser took the gesture (a vertical pan): back to the real tab
   };
 
   return <BottomNavigation ref={nav} value={current} scrollBehavior="none" className="bnav" aria-label={label} dir={dir}
-    onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
-    onPointerCancel={() => { if (drag.current?.moved) go(Math.max(0, items.findIndex((i) => i.key === current))); drag.current = null; }}
-    onClickCapture={(e) => { if (swallowClick.current && e.isTrusted) { swallowClick.current = false; e.preventDefault(); e.stopPropagation(); } }}>
-    <span ref={pill} className="bnav-pill" aria-hidden="true" />
+    onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onLostPointerCapture={(e) => { if (e.target === e.currentTarget) onCancel(e); }}
+    onClickCapture={(e) => {
+      // the click after a drag is eaten; so is a second tap on the tab that is already opening (every extra push re-renders the page
+      // again while it is still arriving). A tap on any other tab is never dropped: the newest target wins.
+      const i = tabs().indexOf((e.target as Element).closest('.bnav-item') as HTMLAnchorElement), p = pending.current;
+      if (e.isTrusted && (isSwallowing(swallow.current, e.timeStamp) || (p && p.i === i && !isStale(p.at, e.timeStamp)))) { e.preventDefault(); e.stopPropagation(); }
+      else pending.current = i >= 0 && i !== cur ? { i, at: e.timeStamp } : null;
+      swallow.current = 0;
+    }}>
+    <span ref={pill} className="bnav-pill" aria-hidden="true"><span /><span /><span /></span>
     <ul className="bnav-row">
       {items.map((it) => <li key={it.key}>
         <BottomNavigationItem value={it.key} asChild tapScale={0.97}>
