@@ -44,6 +44,22 @@ export const TabBar = memo(function TabBar({ items, current, label, dir }: { ite
     intended.current = null; mark(null); pending.current = null;
   }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // While a page change runs, the browser hit-tests the transition's layers and a tap on the bar lands on the page behind it
+  // (measured r80: the second tap of a quick pair hit .shell, not the tab). Such a tap is sent to the tab under it.
+  useEffect(() => {
+    const through = (e: MouseEvent) => {
+      const bar = nav.current, vt = (document as unknown as { activeViewTransition?: unknown }).activeViewTransition;
+      if (!e.isTrusted || !bar || !vt || (e.target instanceof Node && bar.contains(e.target))) return;
+      const r = bar.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      const a = tabs().find((t) => { const b = t.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right; });
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation(); mark(tabs().indexOf(a)); go(tabs().indexOf(a)); a.click();
+    };
+    document.addEventListener('click', through, true);
+    return () => document.removeEventListener('click', through, true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onDown = (e: React.PointerEvent) => {
     swallow.current = 0; // every press starts clean: a flag left over from a drag can never eat this tap
     const a = (e.target as Element).closest<HTMLAnchorElement>('.bnav-item'), i = tabs().indexOf(a as HTMLAnchorElement);
