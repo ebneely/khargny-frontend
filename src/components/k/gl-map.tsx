@@ -57,16 +57,23 @@ function clusterElement(count: number, r: number) {
  *  search field, above the pills bar or the card (the higher one), clear of the controls stack on its side, 24 px of air from
  *  each, and 44 px more at the top for the place's pin and its name over it. Other side 32. Read from layout (offsets, not
  *  rects), so a card still sliding in or a bar still rising is measured where it will rest. */
+/** How far up from the map's bottom edge our own pieces reach right now (the pills bar rising over an open card, or the card, the
+ *  higher one): read from layout (offsets), so a card still sliding in is measured where it will rest. */
+function bottomReach(c: HTMLElement) {
+  const host = c.closest<HTMLElement>('.map-sheet-map'), H = c.clientHeight;
+  if (!host) return 0;
+  const bar = host.querySelector<HTMLElement>('.map-bottom'), card = host.querySelector<HTMLElement>('.map-card:not(.out)');
+  const high = Math.min(bar ? bar.offsetTop - (card ? card.offsetHeight + 12 : 0) : H, card ? card.offsetTop : H);
+  return Math.max(0, H - high);
+}
 function routePad(c: HTMLElement) {
   const host = c.closest<HTMLElement>('.map-sheet-map'), W = c.clientWidth, H = c.clientHeight;
   const pad = { top: 120, bottom: 230, left: 48, right: 48 };
   if (!host) return pad;
-  const q = host.parentElement?.querySelector<HTMLElement>('.map-sheet-q'), bar = host.querySelector<HTMLElement>('.map-bottom'), card = host.querySelector<HTMLElement>('.map-card:not(.out)'), ctl = host.querySelector<HTMLElement>('.map-ctl');
+  const q = host.parentElement?.querySelector<HTMLElement>('.map-sheet-q'), ctl = host.querySelector<HTMLElement>('.map-ctl');
   const hr = host.getBoundingClientRect();
   if (q) pad.top = Math.max(0, q.getBoundingClientRect().bottom - hr.top) + 24 + 44;
-  const lift = card ? card.offsetHeight + 12 : 0;
-  const high = Math.min(bar ? bar.offsetTop - lift : H, card ? card.offsetTop : H);
-  pad.bottom = Math.max(0, H - high) + 24;
+  pad.bottom = bottomReach(c) + 24;
   if (ctl) {
     const r = ctl.getBoundingClientRect(), end = r.left + r.width / 2 > hr.left + W / 2 ? 'right' : 'left';
     const other = end === 'right' ? 'left' : 'right';
@@ -81,11 +88,9 @@ function frame(m: MKMap, el: HTMLElement, b: Bounds, ms: number, maxZoom = 16) {
   const c = fitCamera(b, { ...pad, bottom: Math.max(0, pad.bottom - p) }, { w: el.clientWidth, h: el.clientHeight - p }, maxZoom);
   fly(m, { lat: c.lat, lng: c.lng, zoom: c.zoom - 0.6 }, ms);
 }
-/** Apple's logo and legal link stay visible: lifted above the bar (rest position) at the bottom of the Map page. */
-function liftLogo(m: MKMap, el: HTMLElement) {
-  const bar = el.closest('.map-sheet-map')?.querySelector<HTMLElement>('.map-bottom');
-  setPadding(m, bar ? Math.max(0, el.clientHeight - bar.offsetTop) + 8 : 0);
-}
+/** Apple's logo and legal link stay visible above everything of ours (r78): the map's bottom padding is the measured reach of the
+ *  card and the bar, 8 px of air; it follows the card opening and closing (see the effect in NearbyMap). */
+function liftLogo(m: MKMap, el: HTMLElement) { setPadding(m, bottomReach(el) + 8); }
 
 /**
  * The nearby map: the places of the current list (at most 200 pins), the person as a blue dot with an accuracy circle,
@@ -208,6 +213,18 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       else later(owned.map);
     };
   }, [lang, api, persist]);
+
+  // r78: Apple's logo and Legal stay clear of the card: measured when the card opens or closes (before the pick's move below starts
+  // from the shifted middle) and whenever the card, the bar or the map change size
+  useEffect(() => {
+    const m = map.current, el = box.current, host = el?.closest('.map-sheet-map');
+    if (!ready || !m || !el || !host) return;
+    const set = () => liftLogo(m, el);
+    set();
+    const ro = new ResizeObserver(set);
+    for (const n of [host, host.querySelector('.map-card'), host.querySelector('.map-bottom')]) if (n) ro.observe(n);
+    return () => ro.disconnect();
+  }, [ready, picked]);
 
   // Pins: the cluster index holds every place but the picked one; the picked one is its own always-on pin (row 187).
   useEffect(() => {

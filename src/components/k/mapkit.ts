@@ -2,7 +2,7 @@
 // Apple Maps for the website (MapKit JS): the lazy loader, the map's settings, our own camera spring and the road overlays.
 // Loaded only when a map is about to be built (never in a first load). Camera moves are ours (the spring below, one rAF write
 // of centre + distance per frame), so every duration stays exact; MapKit's own animation is never used.
-import { boundsOf, DEFAULT_K, distanceToZoom, revealLine, zoomToDistance, type Pt } from './map-math';
+import { boundsOf, DEFAULT_K, distanceToZoom, revealLine, southBy, zoomToDistance, type Pt } from './map-math';
 
 declare global { interface Window { mapkit?: any; __mapkitReady?: () => void } }
 export type MKMap = any;
@@ -83,7 +83,14 @@ export function createMap(mk: any, host: HTMLElement, o: MapOptions): MKMap {
 
 /** Apple's logo and legal link sit at the bottom-left; `bottom` px of padding lifts them above the card and bar. The map's
  *  middle is the middle of what is left, so framing uses `padBottom`. */
-export function setPadding(m: MKMap, bottom: number) { pads.set(m, bottom); m.padding = new window.mapkit.Padding({ top: 0, right: 0, bottom, left: 0 }); }
+export function setPadding(m: MKMap, bottom: number) {
+  const was = pads.get(m) ?? 0;
+  if (Math.round(was) === Math.round(bottom)) return;
+  const c = cam(m);
+  pads.set(m, bottom); m.padding = new window.mapkit.Padding({ top: 0, right: 0, bottom, left: 0 });
+  // the padding moves the middle of the picture by half the change: the camera goes the other way, so nothing on the map jumps
+  m.center = coord(window.mapkit, southBy(c, c.zoom, (bottom - was) / 2));
+}
 export const padBottom = (m: MKMap) => pads.get(m) ?? 0;
 
 /** A critically damped spring (no overshoot): the camera's easing everywhere. */

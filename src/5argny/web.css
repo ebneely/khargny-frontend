@@ -1591,12 +1591,17 @@ html.off-layer #app{will-change:auto!important}
 .road-retry:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){ .road-dots{display:none} .road-wait{position:static;width:auto;height:auto;overflow:visible;clip-path:none} }
 .place-map-view{position:relative}
-.place-map-tap{position:absolute;inset:0;z-index:1;border:0;background:transparent;cursor:pointer}
+.place-map-tap{position:absolute;inset:0 0 36px;z-index:1;border:0;background:transparent;cursor:pointer}
 /* row 101: the still map's own zoom, smaller than the map sheet's, above the tap layer */
 .place-map-zoom{z-index:2;inset-inline-end:10px;gap:8px}
 .place-map-zoom button{width:36px;height:36px}
 .place-map-zoom .lucide{width:18px;height:18px}
 .map-pin.on .pin-name{opacity:1;background:var(--accent);color:#fff}
+/* r78: the dot and its name both pick the place; on a touch screen the dot's hit area is 44 px */
+.map-pin .pin-name{pointer-events:auto;cursor:pointer}
+.map-pin::before{content:'';position:absolute;inset:0}
+@media (pointer:coarse){ .map-pin::before{inset:-10px} }
+.loc-pill .loc-open{width:14px;height:14px}
 /* row 132: with a place picked, every other pin and its name steps back; only the picked dot and name stay fully clear */
 .has-card .map-pin:not(.on){opacity:.32!important;transition:opacity .25s ease-out} /* row 170: !important because MapKit writes inline styles on every annotation */
 .has-card .map-pin:not(.on):hover{opacity:.7!important}
@@ -1683,16 +1688,6 @@ body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-
 .map-card{inset-inline:12px;bottom:var(--edge);min-height:72px;max-width:520px;margin-inline:auto;animation:map-card-in .45s var(--spring) both}
 /* it leaves along the path it came in by: the same frames, the curve mirrored */
 .map-card.out{animation:map-card-out .3s cubic-bezier(.7,0,.8,.1) both;pointer-events:none}
-/* r77: the step list rises from the card on the same spring and leaves on the same curve; rows enter 30 ms apart (first 8 only) */
-.map-steps{position:absolute;z-index:5;inset-inline:12px;bottom:calc(var(--edge) + var(--lift));max-width:520px;margin-inline:auto;max-height:min(46vh,380px);overflow:auto;padding:6px 14px 10px;box-shadow:var(--sh2);animation:map-card-in .45s var(--spring) both}
-.map-steps.out{animation:map-card-out .3s cubic-bezier(.7,0,.8,.1) both;pointer-events:none}
-.map-steps-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-6px;padding:4px 0;background:var(--card)}
-.map-steps ol{margin:0;padding:0;list-style:none}
-.map-steps li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
-.map-steps li small{flex:none;color:var(--ink2);font-variant-numeric:tabular-nums}
-.map-steps li.in{animation:map-step-in .3s var(--spring) both;animation-delay:calc(var(--i)*30ms + 120ms)}
-@keyframes map-step-in{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion: reduce){ .map-steps,.map-steps li.in{animation:none} }
 @keyframes map-card-in{from{transform:translateY(calc(100% + 28px));opacity:0}to{transform:none;opacity:1}}
 @keyframes map-card-out{from{transform:none;opacity:1}to{transform:translateY(calc(100% + 28px));opacity:0}}
 .map-notes{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 76px);inset-inline:12px;display:grid;justify-items:start;gap:6px;pointer-events:none}
@@ -1835,12 +1830,12 @@ body:has(.map-sheet.immersive) .bnav{display:none}
 .nl-pill .lucide{width:16px;height:16px}
 .nl-map{position:relative;height:200px;border-radius:18px;overflow:hidden;background:var(--fill);isolation:isolate}
 .nl-map.dim .gl-map-canvas{filter:saturate(.55)}
-.nl-map.dim::after{content:"";position:absolute;inset:0;background:rgba(20,14,10,.4);z-index:1;pointer-events:none}
+.nl-map.dim::after{content:"";position:absolute;inset:0;background:rgba(20,14,10,.4);z-index:1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent calc(100% - 20px));mask-image:linear-gradient(#000 calc(100% - 44px),transparent calc(100% - 20px))} /* the dim fades out before Apple's logo and Legal */
 .nl-invite{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,300px);display:grid;justify-items:center;gap:10px;padding:14px;border-radius:20px;text-align:center;background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.55)}
 [data-theme=dark] .nl-invite{background:rgba(30,24,20,.72);border-color:rgba(255,255,255,.14)}
 .nl-invite p{margin:0;font-size:14px;font-weight:650;line-height:1.35;color:var(--ink)}
 .nl-invite .near-ask-why{margin:0;text-align:center;justify-content:center}
-.nl-tap{position:absolute;inset:0;z-index:2}
+.nl-tap{position:absolute;inset:0 0 36px;z-index:2} /* r78: the bottom strip is Apple's logo and Legal, never under our tap layer */
 .nl-note{margin:8px 0 0}
 .nl-strip{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:48px;color:var(--ink);animation:nlIn .22s cubic-bezier(.23,1,.32,1) both}
 .nl-strip.skel{animation:none}

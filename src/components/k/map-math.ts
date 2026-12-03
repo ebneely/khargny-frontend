@@ -32,6 +32,12 @@ const groundHeight = (zoom: number, lat: number, heightPx: number) => (heightPx 
 export const zoomToDistance = (zoom: number, lat: number, heightPx: number, k = DEFAULT_K) => k * groundHeight(zoom, lat, heightPx);
 export const distanceToZoom = (distance: number, lat: number, heightPx: number, k = DEFAULT_K) => Math.log2((k * heightPx * EQUATOR_M * Math.cos((lat * Math.PI) / 180)) / (TILE * distance));
 
+/** The point `dy` screen px south of `c` at `zoom`: moving the map's padding moves its middle by half the change, and the camera
+ *  moves this much the other way so the picture does not jump. */
+export function southBy(c: Pt, zoom: number, dy: number): Pt {
+  return { lat: latOf(my(c.lat) + dy / (TILE * 2 ** zoom)), lng: c.lng };
+}
+
 /** The first `f` (0..1) of a line, by length: the road drawing itself from the person to the place. */
 export function revealLine(line: readonly (readonly [number, number])[], f: number): [number, number][] {
   if (f >= 1 || line.length < 2) return line.map((p) => [p[0], p[1]]);
@@ -61,3 +67,20 @@ export function visibleNames<T extends Pt>(items: readonly T[], centre: Pt, cap 
 
 /** Apple writes numbers in the phone's numerals; the site always shows 0-9. */
 export const westernDigits = (s: string) => s.replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) & 0xf)).replace(/٫/g, '.').replace(/٬/g, ',');
+
+/** Metres between two points (flat-earth, exact enough at the 60 m scale of a hook). */
+const metres = (a: Pt, b: Pt) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 111320 * Math.cos(((a.lat + b.lat) / 2 * Math.PI) / 180));
+/** The road as drawn (owner r78): it starts exactly on the person's dot and ends exactly on the place's dot. A routing engine
+ *  snaps both ends to the nearest road, which leaves a hook round each dot: within the last `tailM` of the line, the vertex nearest the
+ *  dot, if it is within `nearM` of it, is the new end (the part past it doubles back and is dropped); then the dot itself is the
+ *  first / last point. A longer detour is a real road and stays. */
+export function snapLine(line: readonly (readonly [number, number])[], from: Pt, to: Pt, tailM = 250, nearM = 60): [number, number][] {
+  const pts = line.map(([lng, lat]) => ({ lng, lat }));
+  const trim = (p: typeof pts, dot: Pt) => { // p runs towards the dot's end; returns it cut at the vertex nearest the dot among the last tailM metres
+    let best = p.length - 1, run = 0;
+    for (let i = p.length - 1; i > 0 && run <= tailM; i--) { if (metres(p[i]!, dot) < metres(p[best]!, dot)) best = i; run += metres(p[i]!, p[i - 1]!); }
+    return metres(p[best]!, dot) <= nearM ? p.slice(0, best + 1) : p;
+  };
+  const end = trim(pts, to), start = trim(end.slice().reverse(), from).reverse();
+  return [from, ...start, to].map((p) => [p.lng, p.lat]);
+}

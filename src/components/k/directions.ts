@@ -4,19 +4,16 @@
 import { apiRequest } from '@/lib/api/client';
 import { makeRoadCache } from './road-cache';
 import { askRoad } from './road-retry';
-import { westernDigits } from './map-math';
 
-export type Step = { text: string; m: number };
-export type Road = { km: number; min: number | null; line: [number, number][]; steps: Step[] };
+export type Road = { km: number; min: number | null; line: [number, number][] };
 type Pt = { lat: number; lng: number };
 
-/** Apple's route as ours: km, minutes (driving), the line as [lng, lat], and the turn-by-turn text in Western digits. */
-export function fromApple(r: { distance: number; expectedTravelTime: number; path: { latitude: number; longitude: number }[][]; steps?: { instructions?: string; distance?: number }[] }): Road | null {
+/** Apple's route as ours: km, minutes (driving) and the line as [lng, lat]. */
+export function fromApple(r: { distance: number; expectedTravelTime: number; path: { latitude: number; longitude: number }[][] }): Road | null {
   const line = r.path.flat().map((c): [number, number] => [c.longitude, c.latitude]);
   if (line.length < 2) return null;
   return {
     km: r.distance / 1000, min: Math.max(1, Math.round(r.expectedTravelTime / 60)), line,
-    steps: (r.steps ?? []).map((s) => ({ text: westernDigits((s.instructions ?? '').trim()), m: s.distance ?? 0 })).filter((s) => s.text),
   };
 }
 
@@ -50,7 +47,7 @@ export async function getRoad(from: Pt, to: Pt & { id: string }, lang: string, o
       const a = new AbortController(), timer = setTimeout(() => a.abort(), TIMEOUT_MS);
       return apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: to.id }, signal: a.signal }).finally(() => clearTimeout(timer));
     });
-    road = r ? { km: r.km, min: r.min, line: r.line as [number, number][], steps: [] } : null;
+    road = r ? { km: r.km, min: r.min, line: r.line as [number, number][] } : null;
   }
   if (!o.gone?.()) cache.set(k, road, !!road);
   return road;

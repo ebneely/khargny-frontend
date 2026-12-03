@@ -32,7 +32,7 @@ import { MarketBar, TripResults, onMarket, marketUrl } from './market-bar';
 import { usePosition } from './near';
 import { SearchTrending } from './trend-data';
 import { useK, useKS, haptic, reduce, spring, type Tab } from './KProvider';
-import { useAreaCounts, CategoryPicker } from './filters';
+import { useAreaCounts, CategoryPicker, readF } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname, useSelectedLayoutSegments } from 'next/navigation';
 
@@ -489,23 +489,30 @@ function MoodPill({ explore }: { explore: boolean }) {
   const intent = INTENTS.find((x) => x.key === intentKey);
   const cat = catKey ? categories.find((x) => (x.nameEn || x.nameAr) === catKey || x.slug === catKey || x.id === catKey) : null;
   const catLabel = cat ? (lang === 'ar' ? cat.nameAr : cat.nameEn || cat.nameAr) || cat.slug : catKey;
+  const openNow = readF(sp).when === 'now'; // r78: the Filters sheet's own state, shown on the chip too
   const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.category;
   const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'party-popper'; // row 137: Activity's own icon
-  const apply = (next: { intent: string; cat: string }) => {
-    if (explore || document.querySelector('.map-page')) { // row 154: on the Map page the choice filters the map in place, it never leaves for Explore
-      const q = new URLSearchParams(sp.toString());
+  const inPlace = () => explore || !!document.querySelector('.map-page'); // row 154: on the Map page the choice filters the map in place, it never leaves for Explore
+  const setOpenNow = (on: boolean) => { // the switch applies at once where the page filters in place
+    const q = new URLSearchParams(location.search);
+    if (on) q.set('when', 'now'); else q.delete('when'); q.delete('open'); if (q.get('sort') === 'open') q.delete('sort');
+    history.replaceState(null, '', `${location.pathname}${q.toString() ? '?' + q : ''}`);
+  };
+  const apply = (next: { intent: string; cat: string; open: boolean }) => {
+    if (inPlace()) {
+      const q = new URLSearchParams(location.search);
       q.delete('intent'); q.delete('cat');
       if (next.intent) q.set('intent', next.intent);
       if (next.cat) q.set('cat', next.cat);
       history.replaceState(null, '', `${location.pathname}${q.toString() ? '?' + q : ''}`);
     } else {
-      const qs = next.intent ? `?intent=${next.intent}` : next.cat ? `?cat=${encodeURIComponent(next.cat)}` : '';
-      go(`${langPrefix(lang)}/explorer/${qs}`);
+      const qs = [next.intent && `intent=${next.intent}`, !next.intent && next.cat && `cat=${encodeURIComponent(next.cat)}`, next.open && 'when=now'].filter(Boolean).join('&');
+      go(`${langPrefix(lang)}/explorer/${qs ? '?' + qs : ''}`);
     }
   };
-  return <button className={`loc-pill press ${intent || cat ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.category}
-    onClick={() => openSheet(c.location.category, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); dismissAll(() => apply(next)); }} />)}>
-    <L n={icon} /><b>{label}</b><L n="chevron-down" cls="chev" /></button>;
+  return <button className={`loc-pill press ${intent || cat || openNow ? 'on' : ''}`} data-act="mood" aria-haspopup="dialog" aria-label={c.location.category}
+    onClick={() => openSheet(c.location.category, <CategoryPicker intent={intentKey} cat={catKey} onPick={(next) => { haptic(); dismissAll(() => apply(next)); }} onOpen={inPlace() ? setOpenNow : undefined} />)}>
+    <L n={icon} /><b>{label}</b>{openNow ? <L n="clock" cls="loc-open" /> : null}<L n="chevron-down" cls="chev" /></button>;
 }
 /** The Mood pill reads ?intent/?cat with useSearchParams, which a kept (statically rendered) page loads inside a boundary. */
 function MoodSlot({ explore }: { explore: boolean }) {

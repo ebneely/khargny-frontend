@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abbreviate, boundsOf, clusterRadius, DEFAULT_K, distanceToZoom, fitCamera, revealLine, visibleNames, westernDigits, zoomToDistance } from './map-math';
+import { abbreviate, boundsOf, clusterRadius, DEFAULT_K, distanceToZoom, fitCamera, revealLine, snapLine, southBy, visibleNames, westernDigits, zoomToDistance } from './map-math';
 import { makeClusters } from './map-cluster';
 
 const none = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -70,5 +70,36 @@ describe('clusters (radius 50, none from zoom 13)', () => {
     expect(out.find((i) => i.kind === 'cluster')).toMatchObject({ count: 3, r: 26 });
     expect(out.filter((i) => i.kind === 'pin').map((i) => i.id)).toEqual(['far']);
     expect(makeClusters(pins).at(all, 13).filter((i) => i.kind === 'pin')).toHaveLength(4);
+  });
+});
+
+describe('southBy', () => {
+  it('moves the point the given screen px south, and back', () => {
+    const c = { lat: 30, lng: 31 }, s = southBy(c, 12, 100);
+    expect(s.lat).toBeLessThan(c.lat); expect(s.lng).toBe(31);
+    expect(southBy(s, 12, -100).lat).toBeCloseTo(30, 9);
+    expect((c.lat - s.lat) * 111320 / 100).toBeCloseTo(Math.cos(30 * Math.PI / 180) * 40075016.686 / (512 * 2 ** 12), 1); // metres per px at that zoom and latitude
+  });
+});
+
+describe('snapLine (the road starts on the person and ends on the place)', () => {
+  const m = 1 / 111320; // one metre in degrees of latitude
+  const from = { lat: 30, lng: 31 }, to = { lat: 30.01, lng: 31 };
+  it('prepends the person and appends the place', () => {
+    const l = snapLine([[31, 30 + 20 * m], [31, 30.005], [31, 30.01 - 20 * m]], from, to);
+    expect(l[0]).toEqual([31, 30]); expect(l.at(-1)).toEqual([31, 30.01]); expect(l).toHaveLength(5);
+  });
+  it('drops a final hook that doubles back within 60 m', () => {
+    const hook: [number, number][] = [[31, 30.005], [31, 30.01 - 5 * m], [31 + 10 * m, 30.01 + 10 * m], [31 + 10 * m, 30.01 - 10 * m]];
+    const l = snapLine([[31, 30 + 5 * m], ...hook], from, to);
+    expect(l.at(-1)).toEqual([31, 30.01]); expect(l.at(-2)).toEqual([31, 30.01 - 5 * m]); expect(l).toHaveLength(5);
+  });
+  it('keeps a real detour longer than 60 m', () => {
+    const l = snapLine([[31, 30.005], [31, 30.01 - 5 * m], [31 + 200 * m, 30.01 + 100 * m], [31 + 200 * m, 30.01 - 100 * m]], from, to);
+    expect(l).toHaveLength(6);
+  });
+  it('drops a hook round the person too', () => {
+    const l = snapLine([[31 + 10 * m, 30 + 10 * m], [31 + 10 * m, 30 - 10 * m], [31, 30 + 4 * m], [31, 30.005], [31, 30.01]], from, to);
+    expect(l[1]).toEqual([31, 30 + 4 * m]); expect(l).toHaveLength(5);
   });
 });

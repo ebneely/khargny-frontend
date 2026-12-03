@@ -22,7 +22,7 @@ import { StatePill } from './place';
 import { Failed, Sk, StateBlock } from './states';
 import { useK, haptic } from './KProvider';
 import { getRoad } from './directions';
-import { boundsOf, fitCamera } from './map-math';
+import { boundsOf, fitCamera, snapLine } from './map-math';
 import { annotation, centred, createMap, fly, later, loadMapkit, moveAnnotation, routeLayer, type MKMap } from './mapkit';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
 
@@ -112,7 +112,7 @@ export function NearLive() {
     let timer: ReturnType<typeof setTimeout> | undefined, live = true;
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, to = { lat: s.lat!, lng: s.lng! };
     const show = (r: (Road & { line: [number, number][] }) | null) => {
-      const line = r?.line.length ? r.line : null; // row 186: no straight placeholder; far or no road: the camera rests on the place
+      const line = r?.line.length ? snapLine(r.line, { lat: hLat, lng: hLng }, to) : null; // starts on the person's dot, ends on the place's // row 186: no straight placeholder; far or no road: the camera rests on the place
       if (!target.current) { const el = pinEl(); target.current = { a: annotation(M, to, el), el }; m.addAnnotation(target.current.a); }
       else moveAnnotation(target.current.a, to);
       const tag = target.current.el.querySelector('.pin-name'); if (tag) tag.textContent = s.name;

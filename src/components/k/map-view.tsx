@@ -6,7 +6,7 @@
 // closing it leaves the list with the same selection. Round buttons at the reading-direction end locate, zoom and re-aim north. Every change re-asks the pins with the same params the Explore list uses (useListQuery + q), pages
 // of 50 up to 200 pins, and fits the map to them; with nothing chosen it keeps today's behaviour: the nearest 50 to the
 // map's centre, re-asked on pan. MapKit JS rides on the map's first build only (see mapkit.ts).
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
@@ -25,7 +25,8 @@ import { haversineKm, isFar } from '@5argny/core/rules';
 import { fill } from '@5argny/core/copy';
 import { Go5 } from './place';
 import { beginStart, forgetMap, peekStart, rememberMap, recallMap } from './map-memory';
-import { getRoad, type Step } from './directions';
+import { getRoad } from './directions';
+import { snapLine } from './map-math';
 
 /** row 235: the Map tab tapped while on the map: every map surface goes back to its default view */
 const RESET = 'map-reset';
@@ -62,10 +63,6 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
   const approx = useApproxHere();
   // MapKit could not load (no keys, no network): the same .map-fail, its Retry builds the map again
   const [attempt, setAttempt] = useState(0), [mapFail, setMapFail] = useState(false);
-  const [stepsOpen, setStepsOpen] = useState(false), [stepsShown, setStepsShown] = useState(false); // the list outlives its flag while it slides away
-  const stepsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openSteps = (on: boolean) => { if (stepsTimer.current) clearTimeout(stepsTimer.current); setStepsOpen(on); if (on) setStepsShown(true); else stepsTimer.current = setTimeout(() => setStepsShown(false), CARD_OUT_MS); };
-  useEffect(() => () => { if (stepsTimer.current) clearTimeout(stepsTimer.current); }, []);
   const [picked, setPicked] = useState<string | null>(focus ?? peekStart()?.picked ?? null);
   const [shown, setShown] = useState<string | null>(focus ?? peekStart()?.picked ?? null); // the card being drawn: it outlives `picked` while it slides away
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,7 +98,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     const d = haversineKm(exactPosition() ?? { lat: hLat, lng: hLng }, { lat: tLat, lng: tLng });
     return isFar(d) ? d : null;
   }, [hLat, hLng, tLat, tLng]);
-  const [road, setRoad] = useState<{ id: string; km: number; min: number | null; mode: 'road' | 'off' | 'wait'; steps: Step[] } | null>(null);
+  const [road, setRoad] = useState<{ id: string; km: number; min: number | null; mode: 'road' | 'off' | 'wait' } | null>(null);
   const [again, setAgain] = useState(0), fresh = useRef(false); // the Try again pill: asks the road once more, past the cache
   const lastPick = useRef<string | null>(null);
   useEffect(() => {
@@ -112,17 +109,17 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, straight = haversineKm(from, { lat: tLat, lng: tLng });
     let live = true;
     // a road already on the card (a refined position re-asks) stays until the new one lands; anything else shows the dots
-    setRoad((r) => (r?.id === picked && r.mode === 'road' ? r : { id: picked, km: straight, min: null, mode: 'wait', steps: [] }));
+    setRoad((r) => (r?.id === picked && r.mode === 'road' ? r : { id: picked, km: straight, min: null, mode: 'wait' }));
     // Apple's directions first, then our route service with its one retry (directions.ts); a gone pick ends the ask
     void getRoad(from, { lat: tLat, lng: tLng, id: picked }, lang, { fresh: fresh.current, gone: () => !live }).then((r) => {
       fresh.current = false;
       if (!live) return;
-      api.current?.route(r?.line ?? null);
-      setRoad(r ? { id: picked, km: r.km, min: r.min, mode: 'road', steps: r.steps } : { id: picked, km: straight, min: null, mode: 'off', steps: [] });
+      // the drawn line starts on the person's dot and ends on the place's dot (owner r78)
+      api.current?.route(r?.line ? snapLine(r.line, { lat: hLat, lng: hLng }, { lat: tLat, lng: tLng }) : null);
+      setRoad(r ? { id: picked, km: r.km, min: r.min, mode: 'road' } : { id: picked, km: straight, min: null, mode: 'off' });
     });
     return () => { live = false; };
   }, [picked, hLat, hLng, tLat, tLng, farKm, again, lang]);
-  useEffect(() => { setStepsOpen(false); setStepsShown(false); }, [picked]);
   const compass = useRef<HTMLButtonElement>(null);
   const [rotated, setRotated] = useState(false);
   // the angle goes straight to the compass element (no render per frame of a turn); only on/off is state
@@ -208,8 +205,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
                   <span className="road-retry press" role="button" tabIndex={0} data-act="map-road-retry" onClick={(e) => { e.preventDefault(); e.stopPropagation(); haptic(); fresh.current = true; setAgain((n) => n + 1); }}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fresh.current = true; setAgain((n) => n + 1); } }}>{c.states.retry}</span></span>
                                 : road?.id === card.id && farKm == null ? <span className="map-road"><L n="route" />{fmtRoad(road, lang, c.units.kmAway)}
-                  {road.steps.length ? <span className="road-retry press" role="button" tabIndex={0} aria-expanded={stepsOpen} data-act="map-steps" onClick={(e) => { e.preventDefault(); e.stopPropagation(); haptic(); openSteps(!stepsOpen); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openSteps(!stepsOpen); } }}>{lang === 'ar' ? 'الخطوات' : 'Steps'}</span> : null}</span>
+</span>
                 : !approx && here && card.lat != null && card.lng != null ? <KmAway p={{ ...card, distanceKm: haversineKm(here, { lat: card.lat, lng: card.lng }) }} /> : null}</span>
             <L n="chevron-right" />
           </Link>
@@ -218,21 +214,9 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
           {go && !onClose ? null : <button className="icon-btn press" aria-label={c.common.close} data-act="map-card-close" onClick={() => (onClose ? onClose() : pick(null))}><L n="x" /></button>}
         </div>
       ) : null}
-      {stepsShown && road && road.id === card?.id && road.steps.length ? (
-        <div className={`map-steps card${stepsOpen ? '' : ' out'}`} role="dialog" aria-label={lang === 'ar' ? 'الخطوات' : 'Steps'}>
-          <div className="map-steps-head"><b>{lang === 'ar' ? 'الخطوات' : 'Steps'}</b><button className="icon-btn press" aria-label={c.common.close} data-act="map-steps-close" onClick={() => openSteps(false)}><L n="x" /></button></div>
-          <ol>{road.steps.map((st, i) => <li key={i} className={i < 8 ? 'in' : undefined} style={{ '--i': i } as CSSProperties}><span dir="auto">{st.text}</span>{st.m >= 1 ? <small>{fmtStepDistance(st.m, lang)}</small> : null}</li>)}</ol>
-        </div>
-      ) : null}
       <div className="map-bottom">{bar}</div>
     </div>
   );
-}
-
-/** A step's distance: metres under a kilometre, else km with one decimal (Western digits in both languages). */
-function fmtStepDistance(m: number, lang: 'en' | 'ar') {
-  const n = m < 1000 ? Math.round(m / 10) * 10 || Math.round(m) : (m / 1000).toFixed(1).replace(/.0$/, '');
-  return lang === 'ar' ? `${n} ${m < 1000 ? 'م' : 'كم'}` : `${n} ${m < 1000 ? 'm' : 'km'}`;
 }
 
 /** The road's length and time, as the card says it: "4.6 km · 6 min by road" (no minutes for a straight line). */
@@ -366,7 +350,7 @@ export function MapSheet() {
     history.replaceState(null, '', `${location.pathname}${n.toString() ? '?' + n : ''}`);
   }, [tab]);
   const bar = <LocBar withFilters={tab === 'explore'} inMap />;
-  const chosen = !!(loc.city || loc.area || f.intent || f.cat || word);
+  const chosen = !!(loc.city || loc.area || f.intent || f.cat || f.when || word);
   // the top bar's own suggestions (places, areas, intents), restricted to the map: a place shows its road, km and 5argny!;
   // an area or an intent shows its pins; "see everything" shows the search's pins
   const pick = (x: MapPick) => {
