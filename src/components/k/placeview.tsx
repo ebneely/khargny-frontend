@@ -25,7 +25,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
-import { failKind, kmText, countdownText, eventPhase, eventPrice, eventWhen, haversineKm } from '@5argny/core/rules';
+import { failKind, kmText, countdownText, eventPhase, eventPrice, eventWhen, haversineKm, time12 } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { useK, useKS, spring, desk, reduce, haptic } from './KProvider';
 import { PlaceMoreBody } from './collections';
@@ -167,10 +167,9 @@ function Similar({ p }: { p: KPlace }) {
 function eventRange(startsAt: string, endsAt: string, l: 'en' | 'ar'): string {
   const locale = l === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
   const day = new Intl.DateTimeFormat(locale, { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short' });
-  const time = new Intl.DateTimeFormat(l === 'en' ? 'en-US' : locale, { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true });
   const s = new Date(startsAt), e = new Date(endsAt);
   const sd = day.format(s), ed = day.format(e);
-  return ed === sd ? `${sd} · ${time.format(s).toLowerCase()} – ${time.format(e).toLowerCase()}` : `${sd} · ${time.format(s).toLowerCase()} – ${ed} · ${time.format(e).toLowerCase()}`;
+  return ed === sd ? `${sd} · ${time12(s)} – ${time12(e)}` : `${sd} · ${time12(s)} – ${ed} · ${time12(e)}`; // "8:00 PM" in both languages (row 7)
 }
 
 /** The countdown line in the event's sheet (row 10): Starts in / Ends in with a small green chip while live, or Was
