@@ -60,6 +60,25 @@ export function KeepAlive({ pageKey, children }: { pageKey: string; children: Re
     const was = kept.current.get(tab), own = tabPageOf(path) === tab;
     kept.current.set(tab, was && !own ? { ...live, path: was.path, search: was.search } : live);
   });
+  // row 32: the page scroll is the window's, one shared by every tab page, and Next scrolls it to the top on each
+  // navigation, so a kept page came back at the top. Where a tab was scrolled to is saved the moment it stops being
+  // current (still before Next's own reset, which runs after the commit) and put back when the tab is current again,
+  // before the frame paints. A first visit has nothing saved (the top, as always); a tap on the tab already current
+  // keeps today's behavior; the Map is never kept, so it always starts fresh at the top.
+  const scrollAt = useRef(new Map<string, number>());
+  const wasTab = useRef<string | null>(null);
+  const raf = useRef(0);
+  useLayoutEffect(() => {
+    const from = wasTab.current; wasTab.current = tab;
+    if (from === tab) return;
+    if (from) scrollAt.current.set(from, window.scrollY);
+    const back = tab ? scrollAt.current.get(tab) : undefined;
+    if (back == null) return;
+    window.scrollTo(0, back); // no smooth: the page is simply where it was
+    // Next resets the window for the navigation after this commit's effects; have the last word before the paint
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => window.scrollTo(0, back));
+  });
   // the kept pages are read in the render that hides them: they were written when they were last current
   const tabs = [...kept.current.keys()];
   if (tab && !tabs.includes(tab)) tabs.push(tab);

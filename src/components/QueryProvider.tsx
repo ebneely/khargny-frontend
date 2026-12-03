@@ -12,8 +12,9 @@ export const QueryProvider = ({ children }: { children: React.ReactNode }) => {
   const [queryClient] = useState(() => {
     // one quiet retry for the network and the server, none for a 4xx that will not change (src/5argny/rules/loading.ts).
     // Lists and feeds do not refetch when a tab regains focus: coming back to the tab keeps the screen the person left
-    // (issue #39, TanStack). Data still refreshes by its staleTime and explicit invalidations.
-    const client = new QueryClient({ defaultOptions: { queries: { retry: retryQuery, staleTime: 30_000, refetchOnWindowFocus: false } } });
+    // (issue #39, TanStack). Data still refreshes by its staleTime and explicit invalidations; row 32: 5 minutes fresh
+    // (and 30 minutes kept in memory), so a returning tab shows its data without a refetch flash.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: retryQuery, staleTime: 300_000, gcTime: 1_800_000, refetchOnWindowFocus: false } } });
     prepareBrowseQueries(client);
     return client;
   });
