@@ -37,6 +37,17 @@ export function HomeRail() {
   return <><TrendCard list={list} /><MarketCard /></>;
 }
 
+/** Row 29: the website's own build, one small line at the bottom of Account: "Version 1.0.8 · 2026-12-04 21:30" (Arabic: "الإصدار …"). */
+function VersionLine() {
+  const { lang } = useK();
+  // read once per page load, like the dashboard's own version tag: the build moves slower than any page
+  const { data } = useQuery({ queryKey: ['web', 'version'], queryFn: () => fetch('/api/version').then((r) => r.json() as Promise<{ version: string; builtAt: string | null }>).catch(() => null) });
+  if (!data?.version) return null;
+  // Western digits in both languages; the stamp is the build moment, 24 h UTC
+  const stamp = data.builtAt ? ` · ${data.builtAt.slice(0, 16).replace('T', ' ')}` : '';
+  return <p className="t-micro page-pad" dir="ltr" style={{ margin: '14px 0 0', textAlign: 'center' }}>{lang === 'ar' ? `الإصدار ${data.version}` : `Version ${data.version}`}{stamp}</p>;
+}
+
 type Theme = 'light' | 'dark' | 'auto';
 export function SettingsView() {
   const { c, lang } = useK();
@@ -64,6 +75,7 @@ export function SettingsView() {
     </Group>
     <Group title={c.settings.help}><MonetizeRow /><Link className="row press" href={`${langPrefix(lang)}/contact/`} data-act="contact-open" onClick={(e) => { if (desk()) return; e.preventDefault(); contact(); }}><L n="message-circle" /><span className="grow">{c.contact.title}</span><L n="chevron-right" /></Link><Link className="row press" href={`${langPrefix(lang)}/settings/report/`} data-act="report-open" onClick={(e) => { if (desk()) return; e.preventDefault(); report(); }}><Ic n="flag" /><span className="grow">{c.settings.report}</span><L n="chevron-right" /></Link><button className="row press" onClick={showOnboarding} style={{ width: '100%', textAlign: 'start' }}><L n="rotate-ccw" /><span className="grow">{c.onboarding.replay}</span><L n="chevron-right" /></button><Link className="row press" href={`${langPrefix(lang)}/privacy/`}><L n="lock" /><span className="grow">{c.settings.privacy}</span><L n="chevron-right" /></Link></Group>
     <Group title={c.sidebar.follow}><FootLinks cls="row press" skipPrivacy /></Group>
+    <VersionLine />
   </Shell>;
 }
 
