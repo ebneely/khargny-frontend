@@ -684,6 +684,12 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 [dir=rtl] .tm-count{right:auto;left:7px;transform-origin:left center}
 @keyframes pillGrow{from{clip-path:inset(0 0 0 calc(100% - 19px) round 999px);transform:scale(.85)}to{clip-path:inset(0 0 0 0 round 999px);transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){ .tm-count{animation:none} }
+/* row 3: on tiles the pill is only its dot (no text) so it can never collide with the stats chip,
+   and the stats chip itself eases in; transform/opacity only, none of it under reduced motion */
+.tm-count.dot{width:19px;padding:0;justify-content:center;transform-origin:center}
+.tile-stats{animation:statsIn .22s cubic-bezier(.2,.9,.25,1) both}
+@keyframes statsIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ .tile-stats{animation:none} }
 
 .tm-deal-text .go5 b{font:inherit;font-weight:800;color:inherit;margin:0}
 .chrome-top.searching{transform:translateZ(0)!important;top:0}

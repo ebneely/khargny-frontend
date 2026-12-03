@@ -97,9 +97,11 @@ export function useBestBadge() {
   };
 }
 
-export function StatePill({ st, cls = 'live-pill' }: { st: Pick<OpenState, 'open'>; cls?: string }) {
+export function StatePill({ st, cls = 'live-pill', dot }: { st: Pick<OpenState, 'open'>; cls?: string; dot?: boolean }) {
   const { c } = useK();
-  return <span className={`${cls} ${st.open ? '' : 'closed'}`}><i className="live" />{st.open ? c.open.open : c.open.closed}</span>;
+  return dot
+    ? <span className={`${cls} dot ${st.open ? '' : 'closed'}`} role="img" aria-label={st.open ? c.open.open : c.open.closed}><i className="live" /></span>
+    : <span className={`${cls} ${st.open ? '' : 'closed'}`}><i className="live" />{st.open ? c.open.open : c.open.closed}</span>;
 }
 
 // today's opening in one piece. Open: opened -> closes, time left. Closed (inverse): closed at -> opens, time until it opens.
@@ -375,7 +377,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
         <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
       </Link>
       <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}<Ic n="go" />{goes}</span>
-      {st ? <StatePill st={st} cls="tm-count" /> : null}
+      {st ? <StatePill st={st} cls="tm-count" dot /> : null}
       <div className="tile-dock">
         {best ? <button type="button" className={`tile-chip tile-ach${chipOpen ? ' on' : ''}`} aria-expanded={chipOpen} aria-label={[best.text, best.city].filter(Boolean).join(' ')} data-act="badge-chip"
           onClick={() => { haptic(); if (chipOpen) { router.push(`${langPrefix(lang)}/badges/#${best.key}`); return; } setOpen(`${tid}c`); }}>
