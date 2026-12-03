@@ -107,8 +107,10 @@ export function catTotals(rows: [string, unknown][]): CatTotals {
  */
 export function photoMedium(photo: { s: string; m: string } | undefined): string | undefined {
   if (!photo) return undefined;
-  if (photo.m) return photo.m;
-  return /_small\.webp$/i.test(photo.s) ? photo.s.replace(/_small\.webp$/i, '_medium.webp') : photo.s || undefined;
+  // owner 2026-12-04: list items carry only the `_small` cover, so `m` fell back to that same small URL and Surprise me looked
+  // soft; any `_small` URL becomes its `_medium` sibling (the size the open place shows)
+  const u = photo.m || photo.s;
+  return u ? u.replace(/_small\.webp$/i, '_medium.webp') : undefined;
 }
 
 export const placeHref = (p: Pick<KPlace, 'citySlug' | 'slug'>, lang: Lang) => `${langPrefix(lang)}/explorer/${p.citySlug}/${p.slug}/`;
