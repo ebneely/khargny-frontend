@@ -194,9 +194,10 @@ export function ExploreView() {
 
 /** The place name in the title flips in letter by letter when it changes (proto playWord). */
 function PlaceWord({ word }: { word: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
+  const ref = useRef<HTMLSpanElement>(null), played = useRef(false); // once per word: a kept Explore (KeepAlive) runs its effects again on return
   useEffect(() => {
-    const w = ref.current; if (!w || reduce()) return;
+    const w = ref.current; if (!w || reduce() || played.current) return;
+    played.current = true;
     [...w.children].forEach((ch, n) => animate(ch, { opacity: [0, 1], transform: ['translateY(55%) rotateX(-70deg)', 'translateY(0%) rotateX(0deg)'] }, { type: 'spring', bounce: 0.25, duration: 0.5, delay: 0.08 + n * 0.028 }));
   }, []);
   return <span className="place-word" data-word={word} ref={ref}>{[...word].map((ch, i) => <i key={i}>{ch === ' ' ? ' ' : ch}</i>)}</span>;

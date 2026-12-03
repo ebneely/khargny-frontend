@@ -12,6 +12,7 @@ import { useCategories } from '@/lib/api/hooks/use-categories';
 import { likeStore } from '@/lib/likes';
 import { saveStore } from '@/lib/saves';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
 import { placesText } from '@5argny/core/plural';
@@ -213,11 +214,11 @@ function Stories({ list, marks }: { list: KPlace[]; marks: Record<string, FeedMa
 }
       
 function Story({ p, position, mark }: { p: KPlace; position: number; mark: FeedMark }) {
-  const { lang } = useK();
+  const { lang } = useK(), router = useRouter();
   const ref = useRef<HTMLAnchorElement>(null);
   useShowing(ref, 'stories', p.id, position);
   return (
-    <Link ref={ref} className="story press" data-item href={placeHref(p, lang)} style={{ flex: 'none', position: 'relative', width: 96, height: 150, borderRadius: 16, overflow: 'hidden', boxShadow: 'var(--sh1)' }}>
+    <Link ref={ref} className="story press" data-item href={placeHref(p, lang)} prefetch={false} onPointerDown={() => router.prefetch(placeHref(p, lang))} style={{ flex: 'none', position: 'relative', width: 96, height: 150, borderRadius: 16, overflow: 'hidden', boxShadow: 'var(--sh1)' }}>
       <img decoding="async" src={p.photos[0]?.s} alt="" loading={position <= 4 ? 'eager' : 'lazy'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       <b dir="auto" style={{ position: 'absolute', left: 8, right: 8, bottom: 7, color: '#fff', fontSize: 12, fontWeight: 750, lineHeight: 1.2, textShadow: '0 1px 8px rgba(0,0,0,.6)' }}>{p.name}</b>
     </Link>
@@ -482,7 +483,8 @@ export function TrendCard({ list }: { list: KPlace[] }) {
   const shown = (api && ranked?.length ? ranked : win === '30d' ? [...base].sort((a, b) => (b.d30?.views ?? 0) - (a.d30?.views ?? 0)) : base).filter((p) => p.photos.length);
   const [menu, setMenu] = useState(false);
   const rows = useRef<HTMLDivElement>(null);
-  useEffect(() => { rows.current?.querySelectorAll('.trend-row').forEach((r, n) => animate(r, { opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0)'] }, { ...spring(0, 0.35), delay: 0.03 * n })); }, [win]);
+  const played = useRef<string | null>(null); // a kept Home (KeepAlive) runs its effects again on return: the rows come in once per window, not per visit
+  useEffect(() => { if (played.current === win) return; played.current = win; rows.current?.querySelectorAll('.trend-row').forEach((r, n) => animate(r, { opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0)'] }, { ...spring(0, 0.35), delay: 0.03 * n })); }, [win]);
   if (!shown.length) return null;
   const rowWin: Win = quiet ? '24h' : win;
   return <section className="card rail-card trend-card"><div className="trend-head"><h2 className="t-head"><L n="flame" /> {c.trending.title} <span className="t-small">{fill(c.trending.in, { place: where })}</span></h2>

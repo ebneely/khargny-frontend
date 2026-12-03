@@ -1660,14 +1660,14 @@ html.off-layer #app{will-change:auto!important}
 .map-page{position:fixed;inset:0;z-index:10;background:var(--fill)}
 .map-page .map-sheet-q{inset-inline:12px;max-width:none}
 .map-page .map-sheet-map{--edge:var(--tab-clear,calc(max(12px,env(safe-area-inset-bottom)) + 78px))} /* row 149: --tab-clear is measured from the real tab bar */
-body:has(.map-page){overflow:hidden}
+body:has(.map-page:not([data-off] *)){overflow:hidden}
 /* row 130: on phones the map runs to the screen's bottom edge, under Safari's toolbar (100lvh), for immersion; the bottom pieces
    stay clear because --tab-clear is measured from this box's bottom to the real tab bar's top (map-page.tsx), never a guessed bar height */
 @media (max-width:1023px){ .map-page{bottom:auto;height:100lvh} }
 
 /* row 126: the page-change animation leaves a transform on main.page, which would make the fixed map page fixed to main (scrolled up out of view) */
-body:has(.map-page) main.page{transform:none!important;animation:none!important}
-body:has(.map-page) .chrome-top,body:has(.map-page) .chrome-space,body:has(.map-page) .locbar-space{display:none}
+body:has(.map-page:not([data-off] *)) main.page{transform:none!important;animation:none!important}
+body:has(.map-page:not([data-off] *)) .chrome-top,body:has(.map-page:not([data-off] *)) .chrome-space,body:has(.map-page:not([data-off] *)) .locbar-space{display:none}
 @media (min-width:1024px){
   /* row 126: pinned to the window, never scrolled up and out: the wide layout's content column (max 1240 centred, 24 padding, 240 rail, 32 gap) */
   .map-page{position:fixed;top:16px;bottom:16px;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 296px);inset-inline-end:calc(max(0px,(100vw - 1240px) / 2) + 24px);height:auto;border-radius:22px;overflow:hidden}
@@ -1822,10 +1822,10 @@ button.tm-tile{width:100%;padding:0;border:0;text-align:start;font:inherit;curso
 @media (min-width:1024px){ .place-over{position:fixed;top:0;bottom:0;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 272px);inset-inline-end:calc(max(0px,(100vw - 1240px) / 2));overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 40px;background:var(--bg);--chrome-h:0px} }
 /* row 213: a place opened from the FULL-SCREEN map draws above it (the map sits at z 200), centred at a reading width; closing it
    leaves the full-screen map exactly as it was */
-@media (min-width:1024px){ body:has(.map-sheet.immersive) .place-over{z-index:210!important;inset-inline-start:0;inset-inline-end:0;padding-inline:max(24px,calc((100vw - 980px) / 2))} }
+@media (min-width:1024px){ body:has(.map-sheet.immersive:not([data-off] *)) .place-over{z-index:210!important;inset-inline-start:0;inset-inline-end:0;padding-inline:max(24px,calc((100vw - 980px) / 2))} }
 @media (min-width:1024px) and (prefers-reduced-motion: reduce){ .map-page{transition:none} }
 .map-sheet.immersive .map-sheet-map{--edge:max(12px,env(safe-area-inset-bottom))}
-body:has(.map-sheet.immersive) .bnav{display:none}
+body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 /* row 128: the map credit sits in the bottom corner (inline-end), never floating above the choices bar */
 
 
@@ -1928,5 +1928,5 @@ body:has(.map-sheet.immersive) .bnav{display:none}
 .map-brand .brand-mark{padding:0;margin:0;max-width:none}
 @media (max-width:1023px){ .map-page .map-sheet-q{inset-inline-start:64px} }
 @media (min-width:1024px){ .map-brand{top:18px;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 24px);width:auto;height:auto;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none} }
-body:has(.map-sheet.immersive) .map-brand{display:none}
+body:has(.map-sheet.immersive:not([data-off] *)) .map-brand{display:none}
 .terms-link{color:var(--accent);font-weight:600;text-decoration:none}

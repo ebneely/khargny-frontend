@@ -327,7 +327,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const plate = useRef<HTMLButtonElement>(null);
   const anim = useRef<{ stop: () => void } | null>(null);
   const from = useRef(0);
-  const first = useRef(true);
+  const shown = useRef<boolean | null>(null); // the state last drawn: a kept page (KeepAlive) runs its effects again when it returns, and that is not a change
   const href = placeHref(p, lang);
   // row 189: keyed by THIS card, not the place: the same place shown twice on a page (two rails) must not fold its twin
   const tid = useId();
@@ -353,7 +353,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
     return observeVisibility(el, 0, (ratio) => { if (ratio === 0 && getOpen()?.startsWith(tid)) foldAll(); });
   }, [open, chipOpen]);
   useLayoutEffect(() => {
-    if (first.current) { first.current = false; return; }
+    if (shown.current === null || shown.current === open) { shown.current = open; return; } shown.current = open;
     const el = plate.current; if (!el) return;
     const more = el.querySelector<HTMLElement>('.plate-more'), cline = el.querySelector<HTMLElement>('.c-line');
     anim.current?.stop(); delete el.dataset.anim; el.style.height = '';
@@ -370,7 +370,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   const openLine = !st ? null : st.allDay ? c.open.allDayShort : st.open ? (st.until ? fill(c.open.till, { t: st.until }) : c.open.open) : (st.until ? fill(c.open.reopens, { t: st.until }) : c.open.closed);
   return (
     <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item data-fold-open={open || chipOpen ? '' : undefined}>
-      <Link className="tile-hit" href={href} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={() => { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); }}>
+      <Link className="tile-hit" href={href} prefetch={false} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={() => { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); }}>
         <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
       </Link>
       <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}</span>

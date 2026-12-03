@@ -47,6 +47,15 @@ export const later = (m: MlMap | null) => {
   void (vt ? vt.finished.catch(() => {}) : Promise.resolve()).then(() => requestAnimationFrame(() => setTimeout(() => m.remove(), 0)));
 };
 
+/** The map follows its box while it is shown. A kept tab page (KeepAlive) hides the box (0 x 0): MapLibre's own tracking would
+ *  resize and redraw the whole map to nothing on hide and again on return, so it is turned off (`trackResize: false`) and the
+ *  box is watched here instead, ignoring the hidden state and a size the map already has. */
+export function followSize(m: MlMap, box: HTMLElement) {
+  const ro = new ResizeObserver(() => { const c = m.getCanvas(); if (box.clientWidth && (box.clientWidth !== c.clientWidth || box.clientHeight !== c.clientHeight)) m.resize(); });
+  ro.observe(box);
+  return () => ro.disconnect();
+}
+
 /** A circle of `metres` around a point, as a GeoJSON polygon (it keeps its size on the ground at every zoom). */
 function circle({ lat, lng }: LatLng, metres: number) {
   const n = 64, r = 6371000, d = metres / r, points: [number, number][] = [];
@@ -185,11 +194,16 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   const keepCam = useRef(false), keepFit = useRef(false);
 
   // Create the map once it is in the document; every later change is applied by the effects below.
+  // A kept tab page (KeepAlive) hides this map without removing it: the effect is stopped and started again, but the map and its
+  // WebGL context are made once and reused. Only a real unmount (the box has left the document) removes it.
+  const alive = useRef(false), stop = useRef<(() => void) | null>(null);
   useEffect(() => {
-    let alive = true;
+    alive.current = true;
+    const el = box.current;
+    if (map.current) { stop.current?.(); stop.current = followSize(map.current, el!); return park; }
     (async () => {
       const maplibre = await import('maplibre-gl');
-      if (!alive || !box.current) return;
+      if (!alive.current || !box.current || map.current) return;
       maplibre.setWorkerUrl(WORKER_URL);
       if (lang === 'ar') shapeArabic(maplibre);
       const from = peekStart()?.cam; endStart(); // handed over once: a later remount (a filter swap) starts fresh
@@ -197,9 +211,9 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       const m = new maplibre.Map({
         container: box.current, style: MAP_STYLE, center: from ? [from.lng, from.lat] : [EGYPT.lng, EGYPT.lat], zoom: from?.zoom ?? 11, bearing: from?.bearing ?? 0, pitch: from?.pitch ?? 0,
         attributionControl: false, // row 144: no on-map credit; the OSM credit line lives on the Account page (settings.tsx)
-        dragRotate: false, pitchWithRotate: false,
+        dragRotate: false, pitchWithRotate: false, trackResize: false,
       });
-      map.current = m;
+      map.current = m; stop.current = followSize(m, box.current);
       if (api) api.current = {
         zoomBy: (by) => m.easeTo({ zoom: m.getZoom() + by, ...motion(380) }),
         flyTo: (to) => m.easeTo({ center: [to.lng, to.lat], zoom: Math.max(m.getZoom(), 15), ...motion(720) }),
@@ -226,7 +240,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       // row 187: every place is one clustered source; a group of places reads as a soft orange area with its count, and
       // splits into the usual dot + name once zoomed in. Unclustered places are HTML pins, synced on moveend/sourcedata.
       const sync = () => {
-        if (!alive || !m.getSource(PINS)) return;
+        if (!alive.current || !m.getSource(PINS)) return;
         const seen = new Set<string>();
         for (const f of m.querySourceFeatures(PINS, { filter: ['!', ['has', 'point_count']] })) {
           const id = String(f.properties?.id);
@@ -266,7 +280,12 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
       const far = () => box.current?.classList.toggle('far', m.getZoom() < 13);
       m.on('zoomend', far); m.once('load', far);
     })();
-    return () => { alive = false; markers.current.clear(); pickMarker.current = null; dot.current = null; later(map.current); map.current = null; };
+    return park;
+    function park() {
+      alive.current = false; stop.current?.(); stop.current = null;
+      if (map.current && el?.isConnected) return; // hidden, not removed
+      markers.current.clear(); pickMarker.current = null; dot.current = null; later(map.current); map.current = null;
+    }
   }, [lang, api]);
 
   // Pins: the clustered source holds every place but the picked one; the picked one is its own always-on marker (row 187).

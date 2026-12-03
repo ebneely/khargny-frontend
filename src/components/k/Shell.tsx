@@ -7,7 +7,7 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutE
 import { langPrefix } from '@5argny/core/rules/locale';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { PageTransition } from '@/components/animate-ui/components/page-transition';
+import { KeepAlive, tabPageOf } from './KeepAlive';
 import { TabBar } from './TabBar';
 import { usePill } from './glide';
 import { animate } from 'motion';
@@ -101,6 +101,7 @@ export function useLocKeys() {
 }
 
 const FrameCtx = createContext<(f: Frame) => void>(() => {});
+const scrolled = new Map<string, number>(); // where each kept tab page was scrolled to
 let popped = false; // a back or forward move keeps the browser's own scroll; every other move starts at the top
 if (typeof window !== 'undefined') addEventListener('popstate', () => { popped = true; });
 
@@ -152,7 +153,7 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
       <div className={`layout ${frame.wide ? 'wide' : ''}`}>
         <Sidebar cur={tab} />
         {/* the page (column and right rail) fades in; the top bar, sidebar and tab bar stay still (page-transition.tsx) */}
-        <PageTransition pageKey={pageKey} className="pt-page">{children}</PageTransition>
+        <KeepAlive pageKey={pageKey}>{children}</KeepAlive>
       </div>
     </div>
   </ShowingScope></FrameCtx.Provider>;
@@ -165,9 +166,19 @@ export function Shell({ cur, wide, right, noLoc, withFilters, actionbar, childre
   const filters = withFilters ?? cur === 'explore';
   useLayoutEffect(() => { setTab(cur); setFrame({ wide: !!wide, noLoc: !!noLoc, withFilters: filters }); }, [cur, wide, noLoc, filters, setTab, setFrame]);
   const chrome = useSyncExternalStore(noop, () => document.getElementById('chrome'), () => null);
-  useEffect(() => { if (!popped) window.scrollTo(0, 0); popped = false; }, []);
+  // a kept tab page (KeepAlive) remembers where it was scrolled and is put back there when it returns; any other page starts at the top
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const key = tabPageOf(location.pathname), at = key ? scrolled.get(key) : undefined;
+    if (!popped || at != null) window.scrollTo(0, at ?? 0);
+    popped = false;
+    if (!key) return;
+    const save = () => { if (main.current?.getClientRects().length) scrolled.set(key, scrollY); }; // a page being hidden is not read
+    addEventListener('scroll', save, { passive: true });
+    return () => removeEventListener('scroll', save);
+  }, []);
   return <ShowingScope>
-    <main className="page" id="view">{children}</main>
+    <main className="page" id="view" ref={main}>{children}</main>
     {wide ? null : <aside className="rail-right">{right}</aside>}
     {actionbar && chrome ? createPortal(<div className="actionbar">{actionbar}</div>, chrome) : null}
   </ShowingScope>;
@@ -463,7 +474,7 @@ function MoodPill({ explore }: { explore: boolean }) {
   const label = intent ? c.intents[intent.key] : cat ? catLabel : c.location.category;
   const icon = intent ? intent.icon : cat ? catIcon(cat.nameEn || '') : 'party-popper'; // row 137: Activity's own icon
   const apply = (next: { intent: string; cat: string }) => {
-    if (explore || document.querySelector('.map-page')) { // row 154: on the Map page the choice filters the map in place, it never leaves for Explore
+    if (explore || document.querySelector('.pt-page:not([data-off]) .map-page')) { // row 154: on the Map page the choice filters the map in place, it never leaves for Explore
       const q = new URLSearchParams(sp.toString());
       q.delete('intent'); q.delete('cat');
       if (next.intent) q.set('intent', next.intent);
