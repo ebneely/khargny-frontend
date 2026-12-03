@@ -303,6 +303,22 @@ svg{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-widt
 .event-when{display:block;margin-top:3px;font-size:12.5px;letter-spacing:.01em;color:var(--ink2)}
 .event-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:12.5px;line-height:1.45;letter-spacing:.01em;color:var(--ink2);overflow-wrap:anywhere}
 .event-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+/* row 10: a tappable row, the history sub-heading, the event's details sheet and its live countdown */
+.event-row[role=button]{cursor:pointer}
+.event-past-h{margin:14px 0 0;font-size:13px;font-weight:700;color:var(--ink2)}
+.event-sheet{display:block}
+.event-cover{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;object-fit:cover;background:var(--fill)}
+.event-cover-empty{display:grid;place-items:center;color:var(--ink2)}
+.event-cover-empty .lucide{width:34px;height:34px}
+.event-sheet-title{display:block;font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.event-sheet-when{display:block;margin-top:4px;font-size:13px;color:var(--ink2)}
+.event-count{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12.5px;color:var(--ink)}
+.ev-count{display:inline-block;animation:evTick .18s ease-out both;font-variant-numeric:tabular-nums}
+@keyframes evTick{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ev-count{animation:none}}
+.ev-live{display:inline-flex;align-items:center;height:17px;padding:0 7px;border-radius:999px;background:#3DDC84;color:#0B3D22;font-size:10.5px;font-weight:800;white-space:nowrap}
+.event-sheet-desc{margin:6px 0 0;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.event-sheet-side{display:flex;align-items:center;gap:8px;margin-top:8px}
 
 /* page recedes behind a sheet (edf3ly / iOS) */
 #app{transition:none}

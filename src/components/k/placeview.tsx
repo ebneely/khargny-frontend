@@ -8,7 +8,7 @@ import dynamic from 'next/dynamic';
 import { animate } from 'motion';
 import { amenityIcons, amenityIconFallback } from '@5argny/core/icons';
 import { fill } from '@5argny/core/copy';
-import { usePlace, useSimilarPlaces, usePlaceEvents } from '@/lib/api/hooks/use-places';
+import { usePlace, useSimilarPlaces, usePlaceEvents, usePlacePastEvents } from '@/lib/api/hooks/use-places';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useGoes } from '@/lib/place-go';
 import { useCategories } from '@/lib/api/hooks/use-categories';
@@ -24,7 +24,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
-import { failKind, kmText, eventPrice, eventWhen, haversineKm } from '@5argny/core/rules';
+import { failKind, kmText, countdownText, eventPhase, eventPrice, eventWhen, haversineKm } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { useK, useKS, spring, desk, reduce, haptic } from './KProvider';
 import { PlaceMoreBody } from './collections';
@@ -161,35 +161,102 @@ function Similar({ p }: { p: KPlace }) {
   return <section className="rail"><div className="rail-head"><h2 className="t-head">{c.place.similar}</h2><button className="btn plain press" data-act="similar-all" onClick={() => { haptic(); const cat = categories.find((x) => String(x.id) === p.catId); dismissAll(() => { setLoc({ city: p.citySlug, area: null }); go(`${langPrefix(lang)}/explorer/${cat ? `?cat=${encodeURIComponent(cat.nameEn || cat.nameAr || '')}` : ''}`); }); }}>{c.common.seeAll}</button></div><div className="rail-row">{list.map((x, i) => <Tile key={x.id} p={x} surface="similar" position={i + 1} />)}</div></section>;
 }
 
-/** One upcoming event: its cover holds a fixed 56 px square (nothing moves when it loads), its name, the when-line in
- *  Cairo time, the price chip and one booking action — Book in a new tab, Call to book, or none. */
-function EventRow({ e }: { e: PlaceEvent }) {
+/** "Fri 5 Dec · 8:00 pm – 11:00 pm" in Cairo time, Western digits, both days when it runs past midnight — the app's
+ *  lib/place/events.ts formatEventRange, mirrored here (the web has no place-manager lib). */
+function eventRange(startsAt: string, endsAt: string, l: 'en' | 'ar'): string {
+  const locale = l === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
+  const day = new Intl.DateTimeFormat(locale, { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short' });
+  const time = new Intl.DateTimeFormat(l === 'en' ? 'en-US' : locale, { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true });
+  const s = new Date(startsAt), e = new Date(endsAt);
+  const sd = day.format(s), ed = day.format(e);
+  return ed === sd ? `${sd} · ${time.format(s).toLowerCase()} – ${time.format(e).toLowerCase()}` : `${sd} · ${time.format(s).toLowerCase()} – ${ed} · ${time.format(e).toLowerCase()}`;
+}
+
+/** The countdown line in the event's sheet (row 10): Starts in / Ends in with a small green chip while live, or Was
+ *  on when it ended. Each new text cross-fades in (.ev-count, off under prefers-reduced-motion) and the digits are
+ *  tabular, so the line never widens and narrows on a tick. */
+function EventCountdown({ e }: { e: PlaceEvent }) {
+  const { c, lang, now } = useK();
+  const [at, setAt] = useState(now.at);
+  const { phase, ms } = eventPhase(e.startsAt, e.endsAt, at);
+  const rate = phase !== 'ended' && ms < 3_600_000 ? 1000 : 60_000;
+  useEffect(() => {
+    const iv = setInterval(() => setAt(Date.now()), rate);
+    return () => clearInterval(iv);
+  }, [rate]);
+  const day = eventWhen(e.startsAt, lang, now.at).split(' · ')[0];
+  const text = phase === 'ended' ? fill(c.place.wasOn, { date: day })
+    : fill(phase === 'live' ? c.place.endsIn : c.place.startsIn, { t: countdownText(ms, lang) });
+  return <span className="event-count" style={phase === 'ended' ? { color: 'var(--ink2)' } : undefined}>
+    {phase === 'live' ? <span className="ev-live">{c.place.liveNow}</span> : null}
+    <span key={text} className="ev-count">{text}</span>
+  </span>;
+}
+
+/** The event's details, in the sheet a row opens (row 10): the cover full width (or the calendar tile), the full Cairo
+ *  range, the live countdown, the whole description, the price and the booking action — none once it ended. */
+function EventSheet({ e }: { e: PlaceEvent }) {
   const { c, lang, now } = useK();
   const title = (lang === 'en' && e.titleEn) || e.titleAr;
   const price = e.price == null ? c.place.free : fill(c.units.egp, { n: eventPrice(e.price) });
+  const phone = (e.bookingPhone || '').replace(/\s+/g, '');
+  const ended = eventPhase(e.startsAt, e.endsAt, now.at).phase === 'ended';
+  return <div className="event-sheet">
+    {/* eslint-disable-next-line @next/next/no-img-element -- covers come from the storage CDN at their own size */}
+    {e.imageUrl ? <img className="event-cover" decoding="async" src={e.imageUrl} alt="" /> : <span className="event-cover event-cover-empty"><L n="calendar" /></span>}
+    <b className="event-sheet-title">{title}</b>
+    <span className="event-sheet-when">{eventRange(e.startsAt, e.endsAt, lang)}</span>
+    <EventCountdown e={e} />
+    {e.description ? <p className="event-sheet-desc">{e.description}</p> : null}
+    <div className="event-sheet-side"><Tag label={price} />{!ended ? (e.bookingUrl ? <Btn label={c.place.book} act="event-book" onClick={(ev) => { ev.stopPropagation(); window.open(e.bookingUrl!, '_blank', 'noopener'); }} />
+      : phone ? <a className="btn secondary press" data-act="event-call" href={`tel:${phone}`} onClick={(ev) => ev.stopPropagation()}><Ic n="phone" />{c.place.callToBook}</a> : null) : null}</div>
+  </div>;
+}
+
+/** One event: its cover holds a fixed 56 px square (nothing moves when it loads), its name, the when-line in Cairo
+ *  time, the price chip and one booking action — Book in a new tab, Call to book, or none. Tapping the row opens the
+ *  event's details (row 10); one that ended stays as history: dimmed, dated "Was on …", without a booking action. */
+function EventRow({ e }: { e: PlaceEvent }) {
+  const { c, lang, now, openSheet } = useK();
+  const title = (lang === 'en' && e.titleEn) || e.titleAr;
+  const price = e.price == null ? c.place.free : fill(c.units.egp, { n: eventPrice(e.price) });
+  const when = eventWhen(e.startsAt, lang, now.at);
+  const ended = eventPhase(e.startsAt, e.endsAt, now.at).phase === 'ended';
+  const open = () => openSheet(c.place.eventDetails, <EventSheet e={e} />);
+  // a div with role=button, never a <button>: the booking controls inside are a <button> and an <a>, and a control must
+  // not nest inside one; Enter and Space act like a tap
   return (
-    <div className="row event-row">
+    <div className="row event-row" role="button" tabIndex={0} data-act="event-open" style={ended ? { opacity: .6 } : undefined}
+      onClick={open} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- covers come from the storage CDN at their own size */}
       {e.imageUrl ? <img decoding="async" loading="lazy" src={e.imageUrl} alt="" width={56} height={56} /> : <span className="event-img"><L n="calendar" /></span>}
-      <span className="grow"><b className="event-title">{title}</b><span className="event-when">{eventWhen(e.startsAt, lang, now.at)}</span>
+      <span className="grow"><b className="event-title">{title}</b><span className="event-when">{ended ? fill(c.place.wasOn, { date: when.split(' · ')[0] }) : when}</span>
         {e.description ? <span className="event-desc">{e.description}</span> : null}</span>
-      <span className="event-side"><Tag label={price} />{e.bookingUrl ? <Btn label={c.place.book} act="event-book" onClick={() => window.open(e.bookingUrl!, '_blank', 'noopener')} /> : e.bookingPhone ? <a className="btn secondary press" data-act="event-call" href={`tel:${(e.bookingPhone || '').replace(/\s+/g, '')}`}><Ic n="phone" />{c.place.callToBook}</a> : null}</span>
+      <span className="event-side"><Tag label={price} />{!ended ? (e.bookingUrl ? <Btn label={c.place.book} act="event-book" onClick={(ev) => { ev.stopPropagation(); window.open(e.bookingUrl!, '_blank', 'noopener'); }} /> : e.bookingPhone ? <a className="btn secondary press" data-act="event-call" href={`tel:${(e.bookingPhone || '').replace(/\s+/g, '')}`} onClick={(ev) => ev.stopPropagation()}><Ic n="phone" />{c.place.callToBook}</a> : null) : null}</span>
     </div>
   );
 }
 
-/** A place's upcoming events: at most three rows, then See all N events in the place's own sheet. A missing extra
+/** A place's events: at most three upcoming rows, then See all N events in the place's own sheet; below them the
+ * history (row 10) — a "Past events" sub-heading, at most three ended rows, and its own See all. A missing extra
  *  stays invisible — nothing while it loads or fails, no empty state, no heading — so a place without events (every
  *  place today) looks exactly as it did, and the section only appears once the client data does. */
 function Events({ p }: { p: KPlace }) {
   const { c, openSheet } = useK();
   const q = usePlaceEvents(p.id);
+  const past = usePlacePastEvents(p.id);
   const reveal = useReveal(q.isPending);
   const list = q.data ?? [];
-  if (!list.length) return null;
+  const pastList = past.data ?? [];
+  if (!list.length && !pastList.length) return null;
   return <div className={reveal}><Group title={c.place.events}>
     {list.slice(0, 3).map((e) => <EventRow key={e.id} e={e} />)}
     {list.length > 3 ? <div style={{ marginTop: 10 }}><Btn label={fill(c.place.allEvents, { n: list.length })} act="events-all" onClick={() => openSheet(c.place.events, <>{list.map((e) => <EventRow key={e.id} e={e} />)}</>)} /></div> : null}
+    {pastList.length ? <>
+      <h3 className="event-past-h">{c.place.pastEvents}</h3>
+      {pastList.slice(0, 3).map((e) => <EventRow key={e.id} e={e} />)}
+      {pastList.length > 3 ? <div style={{ marginTop: 10 }}><Btn label={fill(c.place.allEvents, { n: pastList.length })} act="events-past-all" onClick={() => openSheet(c.place.pastEvents, <>{pastList.map((e) => <EventRow key={e.id} e={e} />)}</>)} /></div> : null}
+    </> : null}
   </Group></div>;
 }
 

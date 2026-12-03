@@ -70,3 +70,14 @@ export function usePlaceEvents(id: string | null | undefined) {
     staleTime: 60 * 1000,
   });
 }
+
+/** GET /v1/places/:id/events/past — this place's events that ended in the last 12 months, newest first, at most 20
+ *  (row 10), in the same shape as /events. Client-only for the same reason as the upcoming list. */
+export function usePlacePastEvents(id: string | null | undefined) {
+  return useQuery({
+    queryKey: [...placesKeys.events(id ?? ''), 'past'],
+    queryFn: async () => apiRequest<PlaceEvent[]>('GET', `/v1/places/${id}/events/past`),
+    enabled: Boolean(id),
+    staleTime: 60 * 1000,
+  });
+}

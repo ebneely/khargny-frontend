@@ -63,6 +63,7 @@ export const en = {
     away: 'Away', perPerson: 'Per person', loveHint: 'Double-tap to love', shareHint: 'Double-tap and hold to share', hours: 'Opening hours', closedDay: 'Closed', amenities: 'What it has', amenitiesOf: 'What {name} has',
     contact: 'Place info to copy', copyRide: 'Copy place info', instagram: 'Instagram', website: 'Website', theWebsite: 'the website', addressCopied: 'Copied: paste it in Uber, DiDi or inDrive',
     similar: 'Similar places', events: 'Events', free: 'Free', book: 'Book', callToBook: 'Call to book', allEvents: 'See all {n} events',
+    pastEvents: 'Past events', wasOn: 'Was on {date}', startsIn: 'Starts in {t}', liveNow: 'Happening now', endsIn: 'Ends in {t}', countdownDay: 'd', countdownSecond: 's', eventDetails: 'Event',
     services: '{name} services', call: 'Call', callNow: 'Call now', calling: 'Calling…',
     promoted: 'Promoted: this place pays to be shown more often.', promotedMore: "Promoted: this place pays to be shown more often. It still has to match what you're looking for.",
     correctionAsk: 'Something not right here?', correctionCta: 'Suggest a correction',
