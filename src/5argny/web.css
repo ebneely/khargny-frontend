@@ -1481,18 +1481,29 @@ h1 > .sk,h2 > .sk,h3 > .sk,p > .sk:not(.cat-bubble):not(.live-pill),.ov-skel p >
 .bnav-item[aria-current=page]{color:var(--accent)}
 @media (min-width:1024px){ .bnav{display:none} }
 @media (prefers-reduced-transparency: reduce){ .bnav{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none} }
-/* the page chop (Animate UI PageTransition, owner 2026-12-02): only the page is a view-transition layer. The fixed top bar and
-   the tab bar get their own layers, stacked above the page's (the browser put the entering page over them), shown live and
-   never animated. */
+/* the page change (owner 2026-12-03, replaces the chop): the browser's View Transitions, opacity and transform only, as CSS
+   animations on the page's own pseudos, so they run on the compositor and no script runs per frame (page-transition.tsx).
+   The old page fades out in 120 ms while the new one fades in over 180 ms, rising 6 px; they overlap, 180 ms in all. Only
+   the page is a layer: the root keeps no snapshot of its own to blend, and the top bar and tab bar get their own layers
+   above it, shown live and never animated. */
+::view-transition-old(root){display:none}
+::view-transition-new(root){animation:none}
+::view-transition-old(.pt-out){animation:pt-out 120ms cubic-bezier(.25,.46,.45,.94) both;mix-blend-mode:normal}
+::view-transition-new(.pt-in){animation:pt-in 180ms cubic-bezier(.22,1,.36,1) both;mix-blend-mode:normal}
+@keyframes pt-out{to{opacity:0}}
+@keyframes pt-in{from{opacity:0;transform:translateY(6px)}}
+::view-transition-group(*){animation:none}
 .chrome-top{view-transition-name:kh-top}
 .bnav{view-transition-name:kh-tabbar}
 ::view-transition-group(kh-top),::view-transition-group(kh-tabbar){z-index:2}
 ::view-transition-group(kh-tabbar){clip-path:inset(0 round 31px)} /* the snapshot drew the bar's blur as a square box */
-::view-transition-group(kh-top),::view-transition-group(kh-tabbar),::view-transition-new(kh-top),::view-transition-new(kh-tabbar){animation:none}
+::view-transition-new(kh-top),::view-transition-new(kh-tabbar){animation:none}
 ::view-transition-old(kh-top),::view-transition-old(kh-tabbar){display:none}
 /* React shrinks the overlay to 0x0 when the root does not animate; with dir=rtl its inset:0 then keeps right:0 and every layer
-   lands off screen (the Arabic site went blank for the whole chop) */
+   lands off screen (the Arabic site went blank for the whole transition) */
 ::view-transition{right:auto}
+/* reduced motion: React starts no transition (page-transition.tsx); this covers a browser that starts one anyway */
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}}
 @media (min-width:1024px){
   /* the page box spans the page column and the right rail and keeps the layout's columns (subgrid), so nothing moves */
   .pt-page{grid-column:2/-1;display:grid;grid-template-columns:subgrid;row-gap:32px;min-width:0}
