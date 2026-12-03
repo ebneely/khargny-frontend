@@ -28,7 +28,10 @@ const TABS = new Set(['/', '/explorer', '/map', '/marketplace', '/account']);
 export const tabPageOf = (path: string | null) => { const p = bare(path || '/').replace(/\/+$/, '') || '/'; return TABS.has(p) ? p : null; };
 // The current page is read from the router's own route, never from the address: a place sheet on a phone pushes its own address
 // over the page under it, and that page must stay where it is.
-const tabOfRoute = (segments: string[]) => { const p = '/' + segments.join('/'); return segments.length < 2 && TABS.has(p) ? p : null; };
+// The Map page is NOT kept (owner 2026-12-03, live bug): its MapLibre map hidden in Activity crashed/froze iPhone Safari, so no tab
+// tap went anywhere. It is built on each visit and dropped when left, as before r75; the other four tabs stay kept.
+const KEPT = new Set([...TABS].filter((p) => p !== '/map'));
+const tabOfRoute = (segments: string[]) => { const p = '/' + segments.join('/'); return segments.length < 2 && KEPT.has(p) ? p : null; };
 
 type Layout = React.ContextType<typeof LayoutRouterContext>;
 type Snap = { children: ReactNode; layout: Layout; off: Layout; path: string | null; search: React.ContextType<typeof SearchParamsContext>; params: React.ContextType<typeof PathParamsContext> };
