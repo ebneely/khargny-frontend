@@ -116,7 +116,7 @@ function AccountBody() {
     </>}
     {/* Row 22 (Apple 5.1.1(v)): destructive, irreversible, so it hides behind a confirm sheet; the red row keeps it apart from every other action. */}
     <button type="button" className="row press" style={{ width: '100%', textAlign: 'start', color: '#F05252' }} data-act="account-delete" onClick={() => openSheet(a.deleteTitle, <DeleteSheet />)}>
-      <L n="x" /><span className="grow"><b>{a.deleteAccount}</b></span>
+      <L n="trash-2" /><span className="grow"><b>{a.deleteAccount}</b></span>
     </button>
   </Group>;
 }
