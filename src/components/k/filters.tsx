@@ -21,7 +21,7 @@ import { Btn, Seg } from './bits';
 import { INTENTS } from './rules';
 import { useK, useKS, haptic, spring } from './KProvider';
 import { catTotals, catTotalsKey, COVER_PHOTOS } from './data';
-import { usePosition, nearParam } from './near';
+import { whereParams } from './where';
 
 export type When = '' | 'now' | 'tonight' | 'weekend';
 /** The list order. Popular and Nearest are on the Explore row; Open first lives inside Filters (owner 2026-11-26). */
@@ -57,6 +57,12 @@ export function useLocIds() {
   return { cityId: city?.id ?? null, citySlug: city?.slug ?? null, area };
 }
 
+/** The where of every list and count (where.ts): the location bar, plus the 30 km ring when no city or area is chosen and the position is known. */
+export function useWhere() {
+  const { cityId, area } = useLocIds();
+  return { cityId, area, params: whereParams({ cityId, area }) };
+}
+
 /** The category ids a filter state names: one category, or every category of an intent. */
 export function useCatIds(f: Pick<F, 'intent' | 'cat'>) {
   const { data: categories = [] } = useCategories();
@@ -66,20 +72,20 @@ export function useCatIds(f: Pick<F, 'intent' | 'cat'>) {
 
 /** Places per category for the location bar, all time, with a photo each (one shared query; Egypt-wide it comes with the page). */
 export function useCatTotals(enabled = true) {
-  const { cityId, area } = useLocIds();
+  const W = useWhere();
   const { data: categories = [] } = useCategories();
   return useQuery({
-    queryKey: catTotalsKey(cityId, area), enabled: enabled && categories.length > 0, staleTime: 5 * 60_000,
-    queryFn: async () => catTotals(await Promise.all(categories.map(async (c) => [c.slug, await apiRequest<unknown>('GET', '/v1/places', { params: { categoryId: c.id, cityId: cityId ?? undefined, region: area ?? undefined, limit: COVER_PHOTOS } }).catch(() => null)] as [string, unknown]))),
+    queryKey: catTotalsKey(W.cityId, W.area), enabled: enabled && categories.length > 0, staleTime: 5 * 60_000,
+    queryFn: async () => catTotals(await Promise.all(categories.map(async (c) => [c.slug, await apiRequest<unknown>('GET', '/v1/places', { params: { categoryId: c.id, ...W.params, limit: COVER_PHOTOS } }).catch(() => null)] as [string, unknown]))),
   }).data;
 }
 
 /** Places open in a When, per category slug and in total (GET /v1/places/counts, one request). */
 export function useTimed(when: When) {
-  const { citySlug, area } = useLocIds();
+  const W = useWhere();
   return useQuery({
-    queryKey: ['places', 'counts', when, citySlug ?? '', area ?? ''], enabled: !!when, staleTime: 60_000,
-    queryFn: () => apiRequest<{ byCategory: Record<string, number>; total: number }>('GET', '/v1/places/counts', { params: { when, city: citySlug ?? undefined, area: area ?? undefined } }).catch(() => null),
+    queryKey: ['places', 'counts', when, W.cityId ?? '', W.area ?? ''], enabled: !!when, staleTime: 60_000,
+    queryFn: () => apiRequest<{ byCategory: Record<string, number>; total: number }>('GET', '/v1/places/counts', { params: { when, ...W.params } }).catch(() => null),
   }).data;
 }
 
@@ -161,7 +167,7 @@ function FiltersBody({ f, onChange }: { f: F; onChange: (f: F) => void }) {
   const { c, lang } = useK();
   const bands = usePriceBands();
   const { data: amenities = [] } = useAmenities();
-  const counts = useAmenityCounts();
+  const counts = useAmenityCounts(f);
   // every amenity the dashboard has that the places of the chosen city or area have, most first (owner, row 57);
   // while the counts load or if they fail, every amenity, so nothing the person could pick is hidden
   const must = counts ? amenities.filter((a) => (counts[a.id] ?? 0) > 0).sort((x, y) => (counts[y.id] ?? 0) - (counts[x.id] ?? 0)) : amenities;
@@ -198,17 +204,14 @@ export function useListQuery(f: F) {
   const bands = [...f.filters].filter((x) => x.startsWith('band:')).map((x) => x.slice(5)).join(',');
   const amen = [...f.filters].filter((x) => !x.startsWith('band:')).join(',');
   const wantCats = !!(f.intent || f.cat);
-  // row 131: with no city or area chosen and the person's position known, Popular is popular around them (30 km), never
-  // a place 600 km away; the ranking itself is unchanged (near + radiusKm only filter)
-  const pos = nearParam(usePosition());
-  const around = !cityId && !area && pos ? pos : null;
+  const W = useWhere();
   return {
     // categories still loading: wait, never the whole of Egypt by mistake; a category name that matches none finds nothing
     ready: !wantCats || cats.length > 0, none: wantCats && categories.length > 0 && !cats.length,
     // row 215: an activity of several categories is ONE request (the route takes categoryIds), so the server's order, cursor and paid places hold across all of them
     catParam: (wantCats && cats.length > 1 ? { categoryIds: cats.map((x) => x.id).join(',') } : wantCats && cats.length === 1 ? { categoryId: cats[0].id } : {}) as { categoryId?: string; categoryIds?: string },
-    params: { cityId: cityId ?? undefined, region: area ?? undefined, priceRange: bands || undefined, amenityIds: amen || undefined, when: f.when || undefined, near: around ?? undefined, radiusKm: around ? 30 : undefined },
-    key: [cats.map((x) => x.id).join(','), cityId ?? '', area ?? '', bands, amen, f.when, around ?? ''] as const,
+    params: { ...W.params, priceRange: bands || undefined, amenityIds: amen || undefined, when: f.when || undefined },
+    key: [cats.map((x) => x.id).join(','), cityId ?? '', area ?? '', bands, amen, f.when] as const,
   };
 }
 export const totalKey = (key: ReturnType<typeof useListQuery>['key']) => ['places', 'total', ...key] as const;
@@ -217,16 +220,16 @@ export const totalKey = (key: ReturnType<typeof useListQuery>['key']) => ['place
 export function useAreaCounts(cityId: string | null | undefined) {
   return useQuery({
     queryKey: ['places', 'counts', 'byArea', cityId ?? ''], enabled: !!cityId, staleTime: 5 * 60_000,
-    queryFn: () => apiRequest<{ byArea: { area: string; places: number }[] }>('GET', '/v1/places/counts', { params: { city: cityId!, by: 'area' } }).then((r) => Object.fromEntries(r.byArea.map((x) => [x.area, x.places])) as Record<string, number>).catch(() => null),
+    queryFn: () => apiRequest<{ byArea: { area: string; places: number }[] }>('GET', '/v1/places/counts', { params: { cityId: cityId!, by: 'area' } }).then((r) => Object.fromEntries(r.byArea.map((x) => [x.area, x.places])) as Record<string, number>).catch(() => null),
   }).data;
 }
 
 /** Places per amenity in the chosen city or area (GET /v1/places/counts?by=amenity); null while loading or on failure. */
-export function useAmenityCounts(): Record<string, number> | null {
-  const { citySlug, area } = useLocIds();
+export function useAmenityCounts(f: F): Record<string, number> | null {
+  const L = useListQuery({ ...f, filters: new Set([...f.filters].filter((x) => x.startsWith('band:'))) }); // the sheet's own ask (location and ring, category, Open now, price) without the ticked amenities, so the list keeps its order while the person ticks
   return useQuery({
-    queryKey: ['places', 'counts', 'byAmenity', citySlug ?? '', area ?? ''], staleTime: 5 * 60_000, retry: false,
-    queryFn: () => apiRequest<{ byAmenity?: { amenityId: string; places: number }[] }>('GET', '/v1/places/counts', { params: { city: citySlug ?? undefined, area: area ?? undefined, by: 'amenity' } })
+    queryKey: ['places', 'counts', 'byAmenity', ...L.key], staleTime: 5 * 60_000, retry: false, enabled: L.ready && !L.none,
+    queryFn: () => apiRequest<{ byAmenity?: { amenityId: string; places: number }[] }>('GET', '/v1/places/counts', { params: { ...L.params, ...L.catParam, by: 'amenity' } })
       .then((r) => (r.byAmenity ? Object.fromEntries(r.byAmenity.map((x) => [x.amenityId, x.places])) : null)),
   }).data ?? null;
 }
@@ -234,28 +237,25 @@ export function useAmenityCounts(): Record<string, number> | null {
 /** How many places the location bar alone holds: the cities already carry their counts, an area is one shared request. */
 export function usePlaceCount() {
   const { data: cities = [] } = useCities();
-  const { cityId, area } = useLocIds();
+  const { cityId, area } = useWhere();
   const areas = useAreaCounts(area ? cityId : null);
   if (area) return areas ? areas[area] ?? 0 : null;
   const list = cityId ? cities.filter((x) => x.id === cityId) : cities;
   return list.length && list.every((x) => typeof x.visiblePlacesCount === 'number') ? list.reduce((a, x) => a + x.visiblePlacesCount!, 0) : null;
 }
 
-/** How many places a filter state finds, with the fewest requests: none for the location alone, one for a When, else one per category. */
+/** How many places a filter state finds, with the fewest requests: none for the location alone (a city's or area's own number), else the list route's own total (one request, a When included). */
 export function useResultCount(f: F, q: string, badge: boolean) {
   const L = useListQuery(f);
-  const cats = useCatIds(f);
-  const plain = !f.intent && !f.cat && !f.when && !f.filters.size, whenOnly = !!f.when && !f.filters.size;
+  const plain = !f.intent && !f.cat && !f.when && !f.filters.size;
   const place = usePlaceCount();
-  const timed = useTimed(whenOnly ? f.when : '');
   const list = useQuery({
-    queryKey: totalKey(L.key), enabled: !q && !badge && !plain && !whenOnly && L.ready && !L.none, staleTime: 60_000,
+    queryKey: totalKey(L.key), enabled: !q && !badge && !(plain && place !== null) && L.ready && !L.none, staleTime: 60_000,
     queryFn: () => apiRequest<{ meta?: { total?: number } }>('GET', '/v1/places', { params: { ...L.params, ...L.catParam, limit: 1 } }).then((r) => r.meta?.total ?? 0),
   });
   if (q || badge) return null;
   if (L.none) return 0;
-  if (plain) return place;
-  if (whenOnly) return !timed ? null : f.intent || f.cat ? cats.reduce((a, x) => a + (timed.byCategory[x.slug] ?? 0), 0) : timed.total;
+  if (plain && place !== null) return place;
   return list.data ?? null;
 }
 

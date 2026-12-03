@@ -28,6 +28,7 @@ import { MarketCard } from './market';
 import { usePosition, useNearPlaces, nearParam, KmAway } from './near';
 import { NearLive } from './near-live';
 import { useCatTotals, useEarned, useTileCounts } from './filters';
+import { whereParams } from './where';
 import { CatTile, tileShown } from './cat-tile';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { SurpriseSheet, readChoice, saveChoice, noChoice, useChoiceLabel, type SurpriseChoice } from './surprise';
@@ -279,8 +280,8 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   const leadCity = cities.find((x) => x.id === nearList?.[0]?.cityId) ?? cities.find((x) => x.slug === 'cairo') ?? null;
   const leadName = leadCity ? (lang === 'ar' ? leadCity.name : leadCity.nameEn || leadCity.name) : '';
   const { data: leadNow } = useQuery({
-    queryKey: ['places', 'counts', 'now', leadCity?.slug ?? '', ''], enabled: !!leadCity, staleTime: 60_000,
-    queryFn: () => apiRequest<{ byCategory: Record<string, number> }>('GET', '/v1/places/counts', { params: { when: 'now', city: leadCity!.slug } }).catch(() => null),
+    queryKey: ['places', 'counts', 'now', leadCity?.id ?? '', ''], enabled: !!leadCity, staleTime: 60_000,
+    queryFn: () => apiRequest<{ byCategory: Record<string, number> }>('GET', '/v1/places/counts', { params: { when: 'now', ...whereParams({ cityId: leadCity!.id }) } }).catch(() => null),
   });
   const open = leadNow ? categories.filter((x) => (lead.cats as readonly string[]).includes(x.nameEn || '')).reduce((a, x) => a + (leadNow.byCategory[x.slug] ?? 0), 0) : null;
 

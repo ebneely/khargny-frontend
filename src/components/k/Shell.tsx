@@ -32,6 +32,7 @@ import { MarketBar, TripResults, onMarket, marketUrl } from './market-bar';
 import { usePosition } from './near';
 import { SearchTrending } from './trend-data';
 import { useK, useKS, haptic, reduce, spring, type Tab } from './KProvider';
+import { whereParams } from './where';
 import { useAreaCounts, CategoryPicker } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname, useSelectedLayoutSegments } from 'next/navigation';
@@ -374,7 +375,7 @@ function useGo(q: string) {
   const it = intentFor(q);
   const cats = it ? categories.filter((cat) => (it.cats as readonly string[]).includes(cat.nameEn || cat.nameAr)) : [];
   const cityId = city?.id;
-  const { data: open } = useQuery({ queryKey: ['places', 'counts', 'now', city?.slug ?? ''], queryFn: () => apiRequest<{ byCategory: Record<string, number> }>('GET', '/v1/places/counts', { params: { when: 'now', city: city?.slug } }).catch(() => null), enabled: !!it, staleTime: 60_000 });
+  const { data: open } = useQuery({ queryKey: ['places', 'counts', 'now', cityId ?? ''], queryFn: () => apiRequest<{ byCategory: Record<string, number> }>('GET', '/v1/places/counts', { params: { when: 'now', ...whereParams({ cityId }) } }).catch(() => null), enabled: !!it, staleTime: 60_000 });
   const { data: total } = useQuery({
     queryKey: ['places', 'total', cats.map((x) => x.id).join(','), cityId ?? ''], enabled: cats.length > 0, staleTime: 5 * 60_000,
     queryFn: async () => (await Promise.all(cats.map((cat) => apiRequest<{ meta?: { total?: number } }>('GET', '/v1/places', { params: { categoryId: cat.id, limit: 1, cityId } }).then((r) => r.meta?.total ?? 0).catch(() => 0)))).reduce((a, n) => a + n, 0),
