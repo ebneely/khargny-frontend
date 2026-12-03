@@ -713,12 +713,6 @@ svg.gov{width:var(--ico);height:var(--ico);fill:none;stroke:currentColor;stroke-
 [dir=rtl] .tm-count{right:auto;left:7px;transform-origin:left center}
 @keyframes pillGrow{from{clip-path:inset(0 0 0 calc(100% - 19px) round 999px);transform:scale(.85)}to{clip-path:inset(0 0 0 0 round 999px);transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){ .tm-count{animation:none} }
-/* row 3: on tiles the pill is only its dot (no text) so it can never collide with the stats chip,
-   and the stats chip itself eases in; transform/opacity only, none of it under reduced motion */
-.tm-count.dot{width:19px;padding:0;justify-content:center;transform-origin:center}
-.tile-stats{animation:statsIn .22s cubic-bezier(.2,.9,.25,1) both}
-@keyframes statsIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion: reduce){ .tile-stats{animation:none} }
 
 .tm-deal-text .go5 b{font:inherit;font-weight:800;color:inherit;margin:0}
 .chrome-top.searching{transform:translateZ(0)!important;top:0}
@@ -1139,14 +1133,7 @@ html,body{overflow-anchor:none}
 .live-pill.closed .live::after,.tm-count.closed .live::after{border-color:rgba(229,72,77,.75);animation:liveWaveIn 4s cubic-bezier(.65,0,.8,.4) 0s infinite}
 @keyframes liveWaveIn{0%{transform:scale(1)}75%,100%{transform:scale(.06)}}
 .live-pill .live,.tm-count .live{isolation:auto}
-/* owner 2026-12-03: on the dot-only pill (19 px) the 72 px ring crossed the visible dot in ~0.2 s, too quick to notice;
-   there the ring travels only to the dot's edge, slowly (one ring, 3.2 s), still transform-only */
-.tm-count.dot .live::before{display:none}
-.tm-count.dot .live::after{inset:-8px;animation:liveDot 3.2s cubic-bezier(.33,0,.2,1) 0s infinite}
-.tm-count.dot.closed .live::after{animation:liveDotIn 3.2s cubic-bezier(.33,0,.2,1) 0s infinite}
-@keyframes liveDot{0%{transform:scale(.35);opacity:1}85%,100%{transform:scale(1);opacity:.35}}
-@keyframes liveDotIn{0%{transform:scale(1);opacity:.35}85%,100%{transform:scale(.35);opacity:1}}
-@media (prefers-reduced-motion: reduce){ .live-pill .live::before,.tm-count .live::before,.live-pill .live::after,.tm-count .live::after,.tm-count.dot .live::after,.tm-count.dot.closed .live::after{animation:none;display:none} }
+@media (prefers-reduced-motion: reduce){ .live-pill .live::before,.tm-count .live::before,.live-pill .live::after,.tm-count .live::after{animation:none;display:none} }
 
 .go5-fly{width:80px;height:80px;will-change:transform;filter:drop-shadow(0 4px 10px rgba(36,28,22,.25))}
 .go5-fly svg{width:100%;height:100%;stroke-width:1.6;shape-rendering:geometricPrecision}
@@ -1929,8 +1916,6 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .tile-chip{position:absolute;z-index:1;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:99px;font-size:10.5px;font-weight:750;line-height:1;color:#fff;pointer-events:none;
   background:rgba(20,16,13,.48);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset}
 .tile-chip svg{flex:none;width:12px;height:12px}
-.tile-stats{top:8px;inset-inline-start:8px;gap:3px}
-.tile-stats svg:not(:first-child){margin-inline-start:4px}
 .tile .tm-count{top:8px;right:8px;left:auto;height:22px;padding:0 8px;font-size:10.5px;font-weight:750;pointer-events:none;background:rgba(20,16,13,.48);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
 [dir=rtl] .tile .tm-count{right:auto;left:8px}
 .tile .tm-count.closed{background:rgba(251,246,238,.94);color:#241C16}
@@ -1962,9 +1947,10 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .plate .m.k svg{color:#E8692E}
 .plate .m.op{color:#7ee2a8;font-weight:700}
 .plate .m.cl{color:#ff8f8f;font-weight:700}
-.plate .s{display:flex;gap:9px;margin-top:2px;font-size:10.5px;line-height:14px;font-weight:650;color:rgba(255,255,255,.72)}
-.plate .s span{display:inline-flex;align-items:center;gap:3px}
-.plate .s svg{width:11px;height:11px}
+/* row 31: the stats line (views, loves, 5argny taps) always under the name, 12 px, the plate's secondary ink */
+.plate .s{display:flex;gap:9px;font-size:12px;line-height:15px;font-weight:650;color:rgba(255,255,255,.82)}
+.plate .s span{display:inline-flex;align-items:center;gap:4px}
+.plate .s svg{width:12px;height:12px}
 .plate-more{display:none;flex-direction:column;gap:3px}
 .plate.on .plate-more,.plate[data-anim] .plate-more{display:flex}
 .plate.on .c-line,.plate[data-anim] .c-line{display:none}

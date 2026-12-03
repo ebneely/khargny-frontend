@@ -97,11 +97,9 @@ export function useBestBadge() {
   };
 }
 
-export function StatePill({ st, cls = 'live-pill', dot }: { st: Pick<OpenState, 'open'>; cls?: string; dot?: boolean }) {
+export function StatePill({ st, cls = 'live-pill' }: { st: Pick<OpenState, 'open'>; cls?: string }) {
   const { c } = useK();
-  return dot
-    ? <span className={`${cls} dot ${st.open ? '' : 'closed'}`} role="img" aria-label={st.open ? c.open.open : c.open.closed}><i className="live" /></span>
-    : <span className={`${cls} ${st.open ? '' : 'closed'}`}><i className="live" />{st.open ? c.open.open : c.open.closed}</span>;
+  return <span className={`${cls} ${st.open ? '' : 'closed'}`}><i className="live" />{st.open ? c.open.open : c.open.closed}</span>;
 }
 
 // today's opening in one piece. Open: opened -> closes, time left. Closed (inverse): closed at -> opens, time until it opens.
@@ -342,7 +340,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   // the first row of a grid arrives with the page; further cards wait until they are near the screen. The leading photo
   // also asks the browser for it first (issue #39, images).
   const eager = position != null && position <= 4;
-  const views = (p.d30?.views ?? p.views) + mine, saves = p.d30?.saves ?? p.saves;
+  const views = (p.d30?.views ?? p.views) + mine;
   const onPlate = () => {
     if (open) { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); router.push(href); return; }
     haptic();
@@ -358,26 +356,24 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   useLayoutEffect(() => {
     if (shown.current === null || shown.current === open) { shown.current = open; return; } shown.current = open;
     const el = plate.current; if (!el) return;
-    const more = el.querySelector<HTMLElement>('.plate-more'), cline = el.querySelector<HTMLElement>('.c-line');
+    const more = el.querySelector<HTMLElement>('.plate-more'), clines = el.querySelectorAll<HTMLElement>('.c-line');
     anim.current?.stop(); delete el.dataset.anim; el.style.height = '';
     const to = el.getBoundingClientRect().height; // natural height of the new state
-    if (reduce()) { const x = open ? more : cline; if (x) animate(x, { opacity: [0, 1] }, { duration: 0.15 }); return; }
+    if (reduce()) { if (open) { if (more) animate(more, { opacity: [0, 1] }, { duration: 0.15 }); } else clines.forEach((x) => animate(x, { opacity: [0, 1] }, { duration: 0.15 })); return; }
     const h0 = from.current || to;
     el.dataset.anim = '1'; el.style.height = h0 + 'px';
     if (more) animate(more, { opacity: open ? [0, 1] : [1, 0] }, { duration: open ? 0.2 : 0.08, delay: open ? 0.06 : 0 });
     const a = animate(el, { height: [h0 + 'px', to + 'px'] }, { ...spring(0, 0.35), delay: open ? 0 : 0.06 });
     anim.current = a;
-    a.finished.then(() => { if (anim.current !== a) return; delete el.dataset.anim; el.style.height = ''; if (!open && cline) animate(cline, { opacity: [0, 1] }, { duration: 0.15 }); }, () => {});
+    a.finished.then(() => { if (anim.current !== a) return; delete el.dataset.anim; el.style.height = ''; if (!open) clines.forEach((x) => animate(x, { opacity: [0, 1] }, { duration: 0.15 })); }, () => {});
   }, [open]);
-  const where = (route.km ? [route.km, route.min, route.area] : [route.area]).filter(Boolean);
   const openLine = !st ? null : st.allDay ? c.open.allDayShort : st.open ? (st.until ? fill(c.open.till, { t: st.until }) : c.open.open) : (st.until ? fill(c.open.reopens, { t: st.until }) : c.open.closed);
   return (
     <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item data-fold-open={open || chipOpen ? '' : undefined}>
       <Link className="tile-hit" href={href} prefetch={false} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={() => { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); }}>
         <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
       </Link>
-      <span className="tile-chip tile-stats"><Ic n="eye" />{views}<Ic n="heart" />{love.count}<Ic n="go" />{goes}</span>
-      {st ? <StatePill st={st} cls="tm-count" dot /> : null}
+      {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">
         {best ? <button type="button" className={`tile-chip tile-ach${chipOpen ? ' on' : ''}`} aria-expanded={chipOpen} aria-label={[best.text, best.city].filter(Boolean).join(' ')} data-act="badge-chip"
           onClick={() => { haptic(); if (chipOpen) { router.push(`${langPrefix(lang)}/badges/#${best.key}`); return; } setOpen(`${tid}c`); }}>
@@ -386,12 +382,14 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
         </button> : null}
         <button type="button" ref={plate} className={`plate${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? undefined : c.open.showDetails} onClick={onPlate}>
           <b dir="auto">{p.name}</b>
-          <span className="m k c-line">{where.length ? <><L n={route.km ? 'route' : 'map-pin'} /><span>{where.join(' · ')}</span></> : null}</span>
+          {/* row 31: the stats line (views, loves, 5argny taps) always under the name, then the location, then the distance */}
+          <span className="s"><span><Ic n="eye" />{views}</span><span><Ic n="heart" />{love.count}</span><span><Ic n="go" />{goes}</span></span>
+          <span className="m c-line"><L n="map-pin" /><span>{route.area}</span></span>
+          {route.km ? <span className="m k c-line"><L n="route" /><span>{[route.km, route.min].filter(Boolean).join(' · ')}</span></span> : null}
           <span className="plate-more">
             <span className="m"><L n={catIcon(p.cat)} /><span>{[p.catLabel, route.area].filter(Boolean).join(' · ')}</span></span>
             {openLine ? <span className={`m ${st?.open ? 'op' : 'cl'}`}>{openLine}</span> : null}
             {route.km ? <span className="m k"><L n="route" /><span>{[route.km, route.min].filter(Boolean).join(' · ')}</span></span> : null}
-            <span className="s"><span><Ic n="eye" />{views}</span><span><Ic n="heart" />{love.count}</span><span><Ic n="saved" />{saves}</span><span><Ic n="go" />{goes}</span></span>
           </span>
         </button>
       </div>
