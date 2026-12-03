@@ -113,7 +113,7 @@ export function NearLive() {
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, to = { lat: s.lat!, lng: s.lng! };
     const show = (r: (Road & { line: [number, number][] }) | null) => {
       const line = r?.line.length ? snapLine(r.line, { lat: hLat, lng: hLng }, to) : null; // starts on the person's dot, ends on the place's // row 186: no straight placeholder; far or no road: the camera rests on the place
-      if (!target.current) { const el = pinEl(); target.current = { a: annotation(M, to, el), el }; m.addAnnotation(target.current.a); }
+      if (!target.current) { const el = pinEl(); target.current = { a: annotation(M, to, centred(el)), el }; m.addAnnotation(target.current.a); }
       else moveAnnotation(target.current.a, to);
       const tag = target.current.el.querySelector('.pin-name'); if (tag) tag.textContent = s.name;
       if (line) {

@@ -185,7 +185,7 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
           seen.add(key);
           if (shown.current.has(key)) continue;
           const a = it.kind === 'pin'
-            ? annotation(m, it, pinElement(it.name, false), () => onPickRef.current(it.id))
+            ? annotation(m, it, centred(pinElement(it.name, false)), () => onPickRef.current(it.id))
             : annotation(m, it, clusterElement(it.count, it.r), () => fly(m1, { lat: it.lat, lng: it.lng, zoom: idx.expansion(it.id) + 0.5 }, 520), 900);
           shown.current.set(key, a); add.push(a);
         }
@@ -243,10 +243,10 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
     sync.current();
     const at = picked ? pins.find((p) => p.id === picked) : null;
     if (!at) { if (pickAnn.current) m.removeAnnotation(pickAnn.current); pickAnn.current = null; }
-    else if (pickAnn.current?.element?.getAttribute?.('aria-label') === at.name) moveAnnotation(pickAnn.current, at);
+    else if (pickAnn.current?.element?.querySelector?.('.map-pin')?.getAttribute('aria-label') === at.name) moveAnnotation(pickAnn.current, at);
     else {
       if (pickAnn.current) m.removeAnnotation(pickAnn.current);
-      pickAnn.current = annotation(M, at, pinElement(at.name, true), undefined, 1100);
+      pickAnn.current = annotation(M, at, centred(pinElement(at.name, true)), undefined, 1100);
       m.addAnnotation(pickAnn.current);
     }
     // the first list frames the places once (only when the person's own position is not the start); a refit list (the
