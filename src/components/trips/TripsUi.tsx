@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
+import { time12 } from '@5argny/core/rules';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CalendarDays, Eye, MapPin, Star } from 'lucide-react';
@@ -52,9 +53,7 @@ export function useTripText() {
         weekday: 'short',
         day: 'numeric',
         month: 'long',
-        hour: 'numeric',
-        minute: '2-digit',
-      }).format(new Date(iso)),
+      }).format(new Date(iso)) + ` · ${time12(iso)}`,
   };
 }
 

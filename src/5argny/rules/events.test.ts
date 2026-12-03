@@ -5,23 +5,23 @@ import { eventPrice, eventWhen } from './events.ts';
 // different Cairo hour in the two halves of the year — the same split nowIn is tested with.
 describe('eventWhen, Cairo wall clock', () => {
   it('reads a summer instant under UTC+3', () => {
-    expect(eventWhen('2026-07-15T17:00:00Z', 'en', Date.UTC(2026, 6, 1))).toBe('Wed 15 Jul · 8:00 pm');
+    expect(eventWhen('2026-07-15T17:00:00Z', 'en', Date.UTC(2026, 6, 1))).toBe('Wed 15 Jul · 8:00 PM');
   });
   it('reads a winter instant under UTC+2', () => {
-    expect(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2025, 11, 1))).toBe('Thu 15 Jan · 8:00 pm');
+    expect(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2025, 11, 1))).toBe('Thu 15 Jan · 8:00 PM');
   });
   it('says Today against the clock it is given', () => {
-    expect(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30))).toBe('Today · 8:00 pm');
+    expect(eventWhen('2026-01-15T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30))).toBe('Today · 8:00 PM');
   });
   it('says Tomorrow against the clock it is given', () => {
-    expect(eventWhen('2026-01-16T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30))).toBe('Tomorrow · 8:00 pm');
+    expect(eventWhen('2026-01-16T18:00:00Z', 'en', Date.UTC(2026, 0, 15, 10, 30))).toBe('Tomorrow · 8:00 PM');
   });
   it('labels by Cairo day, not UTC day', () => {
     // 21:00Z is already midnight in Cairo's summer time, so it is Tomorrow even though UTC still says Wednesday
-    expect(eventWhen('2026-07-15T21:00:00Z', 'en', Date.UTC(2026, 6, 15, 10, 0))).toBe('Tomorrow · 12:00 am');
+    expect(eventWhen('2026-07-15T21:00:00Z', 'en', Date.UTC(2026, 6, 15, 10, 0))).toBe('Tomorrow · 12:00 AM');
   });
   it('keeps Arabic names with western digits', () => {
-    expect(eventWhen('2026-01-16T18:00:00Z', 'ar', Date.UTC(2026, 0, 15, 10, 30))).toBe('بكرة · 8:00 م');
+    expect(eventWhen('2026-01-16T18:00:00Z', 'ar', Date.UTC(2026, 0, 15, 10, 30))).toBe('بكرة · 8:00 PM');
   });
 });
 
