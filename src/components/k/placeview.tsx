@@ -20,6 +20,7 @@ import { toK, placeHref, type KPlace, type KStats } from './data';
 import type { PlaceEvent } from '@/lib/api/types';
 import { PosterVideo } from '@/components/media/PosterVideo';
 import { Carousel, Meta, OpenPiece, Actions, Go5, Tile, placeStatsQuery, badgeIcon, useBadgeLabel, useShare, bumpView, useMyViews } from './place';
+import { PlaceMenu } from './place-menu';
 import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Shell, putOpened } from './Shell';
@@ -250,7 +251,7 @@ export function usePlaceParts(p: KPlace) {
       onOpen={(origin) => { haptic(); void import('./map-view').then(({ PlaceRouteSheet }) => openSheet(p.name, <PlaceRouteSheet p={p} />, undefined, origin)); }} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
     <Events p={p} />
-    {/* TODO: "<Place> services" (menu items with "from N EGP") once the backend serves p.services; the prototype's offers are samples */}
+    <PlaceMenu p={p} />
     {hours}{amen}{more.length ? <Group title={c.place.contact}>{more}</Group> : null}<Similar p={p} />
     {p.promoted ? <p className="t-micro page-pad" style={{ margin: '4px 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}><L n="info" />{c.place.promoted}</p> : null}
     <Link className="corr-entry page-pad press" href={`${placeHref(p, lang)}correct/`} data-act="corr-open" onClick={(e) => { if (desk()) return; e.preventDefault(); correct(p); }}><L n="flag" /><span className="grow">{c.place.correctionAsk}</span><b>{c.place.correctionCta}</b><L n="chevron-right" /></Link>

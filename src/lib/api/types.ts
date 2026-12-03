@@ -195,10 +195,14 @@ export interface MenuImage {
   medium: string | null;
 }
 
-export interface MenuItem {
+// GET /v1/places/:slug/menu — the place's services menu. `price` is a decimal string in EGP ("500.00");
+// the route answers 404 when no item is visible, which reads as "no menu". `description` is the
+// dashboard's own line for the item, shown or not by the surface that draws it.
+export interface PlaceMenuItem {
   id: string;
   nameAr: string;
   nameEn: string | null;
+  description: string | null;
   price: string;
   available: boolean;
   image: MenuImage | null;
@@ -206,11 +210,11 @@ export interface MenuItem {
   video?: { url: string; posterUrl: string } | null;
 }
 
-export interface MenuSection {
+export interface PlaceMenuSection {
   id: string | null;
   nameAr: string | null;
   nameEn: string | null;
-  items: MenuItem[];
+  items: PlaceMenuItem[];
 }
 
 export interface PlaceMenu {
@@ -219,7 +223,7 @@ export interface PlaceMenu {
   slug: string;
   currency: 'EGP';
   updatedAt: string;
-  sections: MenuSection[];
+  sections: PlaceMenuSection[];
 }
 
 export interface PlaceList {

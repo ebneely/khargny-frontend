@@ -1,4 +1,4 @@
-import type { MenuImage, MenuItem, MenuSection, PlaceMenu } from "./types";
+import type { MenuImage, PlaceMenuItem, PlaceMenuSection, PlaceMenu } from "./types";
 import { IMAGE_HOSTS } from "@/lib/image-hosts";
 import { normalizeVideo } from "@/lib/video";
 
@@ -35,13 +35,13 @@ export function normalizeMenu(raw: unknown): PlaceMenu | null {
   if (!isRecord(raw) || raw.currency !== "EGP" || typeof raw.placeId !== "string" ||
       typeof raw.slug !== "string" || typeof raw.updatedAt !== "string" || !Array.isArray(raw.sections)) return null;
 
-  const sections: MenuSection[] = [];
+  const sections: PlaceMenuSection[] = [];
   for (const section of raw.sections) {
     if (!isRecord(section) || (section.id !== null && typeof section.id !== "string") ||
         (section.id !== null && (typeof section.nameAr !== "string" || !section.nameAr.trim())) ||
         (section.nameEn != null && typeof section.nameEn !== "string") || !Array.isArray(section.items)) return null;
 
-    const items: MenuItem[] = [];
+    const items: PlaceMenuItem[] = [];
     for (const item of section.items) {
       if (!isRecord(item) || typeof item.id !== "string" || typeof item.nameAr !== "string" ||
           !item.nameAr.trim() || (item.nameEn != null && typeof item.nameEn !== "string") ||
@@ -50,6 +50,7 @@ export function normalizeMenu(raw: unknown): PlaceMenu | null {
         id: item.id,
         nameAr: item.nameAr.trim(),
         nameEn: typeof item.nameEn === "string" ? item.nameEn.trim() || null : null,
+        description: typeof item.description === "string" ? item.description : null,
         price: item.price,
         available: item.available,
         image: normalizeImage(item.image),
