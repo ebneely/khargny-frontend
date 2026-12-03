@@ -315,7 +315,7 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
       el.className = 'map-pin big on';
       el.innerHTML = '<i></i>';
       const tag = document.createElement('b'); tag.className = 'pin-name'; tag.dir = 'auto'; tag.textContent = name; el.appendChild(tag); // row 88: the name over the pin here too
-      m.addAnnotation(annotation(M, { lat, lng }, el));
+      m.addAnnotation(annotation(M, { lat, lng }, centred(el))); // row 28: the dot's centre on the place, as every other pin
     })();
     return () => { alive = false; later(own); mapRef.current = null; };
   }, [lat, lng, lang, name]);
