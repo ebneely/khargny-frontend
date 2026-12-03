@@ -31,3 +31,14 @@ export const isSwallowing = (until: number, now: number) => now < until;
 /** a tap's page that has not arrived after this long is treated as lost: the same tab may be tapped again */
 export const PENDING_MS = 4000;
 export const isStale = (since: number, now: number) => now - since > PENDING_MS;
+
+/** how many times the bar re-sends the newest tapped tab after the router committed an older one */
+export const MAX_SETTLE = 3;
+/**
+ * Newest tap wins (r80). `intended` is the tab of the latest tap, `current` the tab the router just committed. The router can
+ * commit an older, slower push after a newer one, so when they differ the bar sends the newest again (a replace, so the
+ * in-between tabs do not fill the history). Returns the tab to send, or null when it is settled or the retries are spent.
+ */
+export function settleTo(intended: string | null, current: string, tries: number): string | null {
+  return intended && intended !== current && tries < MAX_SETTLE ? intended : null;
+}

@@ -1480,9 +1480,15 @@ h1 > .sk,h2 > .sk,h3 > .sk,p > .sk:not(.cat-bubble):not(.live-pill),.ov-skel p >
 .bnav-pill>span:nth-child(1){border-radius:27px 0 0 27px}
 .bnav-pill>span:nth-child(2){width:1px;transform-origin:0 0}
 .bnav-pill>span:nth-child(3){border-radius:0 27px 27px 0}
-.bnav-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink2);text-decoration:none;border-radius:27px;-webkit-touch-callout:none}
-.bnav-item svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.bnav-label{font-size:10.5px;font-weight:600;line-height:1;letter-spacing:.01em}
+.bnav-item{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink2);text-decoration:none;border-radius:27px;-webkit-touch-callout:none}
+.bnav-item svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .38s cubic-bezier(.22,1,.36,1)}
+/* label only on the active tab: laid out once (absolute, nowrap), shown by opacity + a small rise; the active icon lifts 6.75px (half of 24+3+10.5 less the icon) to make room. No width or layout is animated. */
+.bnav-label{position:absolute;left:50%;top:50%;white-space:nowrap;font-size:10.5px;font-weight:600;line-height:1;letter-spacing:.01em;opacity:0;transform:translate(-50%,calc(-50% + 17.5px));transition:opacity .22s ease,transform .38s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.bnav-item[aria-current=page] svg,.bnav-item.is-next svg{transform:translateY(-6.75px)}
+.bnav-item[aria-current=page] .bnav-label,.bnav-item.is-next .bnav-label{opacity:1;transform:translate(-50%,calc(-50% + 13.5px))}
+.bnav[data-next] .bnav-item[aria-current=page]:not(.is-next) svg{transform:none}
+.bnav[data-next] .bnav-item[aria-current=page]:not(.is-next) .bnav-label{opacity:0;transform:translate(-50%,calc(-50% + 17.5px))}
+@media (prefers-reduced-motion:reduce){.bnav-item svg,.bnav-label{transition:none}}
 .bnav-item[aria-current=page],.bnav-item.is-next{color:var(--accent)}
 .bnav[data-next] .bnav-item[aria-current=page]:not(.is-next){color:var(--ink2)} /* the pressed tab is the active one at once, before its page arrives */
 @media (min-width:1024px){ .bnav{display:none} }
