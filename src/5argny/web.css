@@ -1930,3 +1930,5 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 @media (min-width:1024px){ .map-brand{top:18px;inset-inline-start:calc(max(0px,(100vw - 1240px) / 2) + 24px);width:auto;height:auto;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none} }
 body:has(.map-sheet.immersive:not([data-off] *)) .map-brand{display:none}
 .terms-link{color:var(--accent);font-weight:600;text-decoration:none}
+/* sr-only lives here too: the Tailwind sheet that defines it is only preloaded on the 5argny pages, so Home's crawler intro showed on phones (owner screenshot 2026-12-03) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}
