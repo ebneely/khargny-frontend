@@ -19,6 +19,7 @@ import { t12, k, hypePath } from './rules';
 import { toK, placeHref, type KPlace, type KStats } from './data';
 import type { PlaceEvent } from '@/lib/api/types';
 import { PosterVideo } from '@/components/media/PosterVideo';
+import { normalizeVideo } from '@/lib/video';
 import { Carousel, Meta, OpenPiece, Actions, Go5, Tile, placeStatsQuery, badgeIcon, useBadgeLabel, useShare, bumpView, useMyViews } from './place';
 import { PlaceMenu } from './place-menu';
 import { useQuery } from '@tanstack/react-query';
@@ -201,9 +202,11 @@ function EventSheet({ e }: { e: PlaceEvent }) {
   const price = e.price == null ? c.place.free : fill(c.units.egp, { n: eventPrice(e.price) });
   const phone = (e.bookingPhone || '').replace(/\s+/g, '');
   const ended = eventPhase(e.startsAt, e.endsAt, now.at).phase === 'ended';
+  const video = normalizeVideo(e.video);
   return <div className="event-sheet">
-    {/* eslint-disable-next-line @next/next/no-img-element -- covers come from the storage CDN at their own size */}
-    {e.imageUrl ? <img className="event-cover" decoding="async" src={e.imageUrl} alt="" /> : <span className="event-cover event-cover-empty"><L n="calendar" /></span>}
+    {video ? <PosterVideo video={video} label={title} closeLabel={c.common.close} className="event-cover" /> /* row 8: the event's own video, as the app plays it */
+      // eslint-disable-next-line @next/next/no-img-element -- covers come from the storage CDN at their own size
+      : e.imageUrl ? <img className="event-cover" decoding="async" src={e.imageUrl} alt="" /> : <span className="event-cover event-cover-empty"><L n="calendar" /></span>}
     <b className="event-sheet-title">{title}</b>
     <span className="event-sheet-when">{eventRange(e.startsAt, e.endsAt, lang)}</span>
     <EventCountdown e={e} />

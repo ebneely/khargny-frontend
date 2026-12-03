@@ -186,6 +186,8 @@ export interface PlaceEvent {
   price: string | null;
   bookingUrl: string | null;
   bookingPhone: string | null;
+  /** row 8: the event's own video; the public API sends it only once approved (older backends: absent) */
+  video?: { url: string; posterUrl: string | null } | null;
 }
 
 export interface MenuImage {
