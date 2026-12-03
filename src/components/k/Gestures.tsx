@@ -95,7 +95,7 @@ export function Gestures() {
     // the tip waits for a page with posts: never over the Map tab, where there is nothing to love
     // while the new-guest intro is open it waits, and comes 2.5 s after it closes
     // row 240: only once something lovable is on screen (a post, or a place's like button), never on Contact, Settings or a form
-    const lovable = () => !!document.querySelector('.post, .place-tools [data-act="like"]');
+    const lovable = () => !!document.querySelector('.pt-page:not([data-off]) .post, .place-tools [data-act="like"]');
     const tip = (): void => {
       if (localStorage.getItem('kh.loveHint') || /\/map\/?$/.test(location.pathname)) return;
       if (!lovable()) { teach = setTimeout(tip, 3000); return; }

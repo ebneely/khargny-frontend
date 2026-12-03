@@ -24,7 +24,7 @@ import { Failed, Sk, StateBlock } from './states';
 import { useK, haptic, reduce } from './KProvider';
 import { makeRoadCache } from './road-cache';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
-import { MAP_STYLE, WORKER_URL, shapeArabic, arabicLabels, motion, later } from './gl-map';
+import { MAP_STYLE, WORKER_URL, shapeArabic, arabicLabels, motion, later, followSize } from './gl-map';
 
 const CAIRO: [number, number] = [31.2357, 30.0444];
 const HOLD_MS = 5000, DRAW_MS = 800, ACCENT = '#D9622A';
@@ -98,17 +98,22 @@ export function NearLive() {
   useEffect(() => { const f = () => setTabOn(!document.hidden); f(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
 
   // the one map instance: static (a tap goes to the Map tab), created lazily
+  // A kept Home (KeepAlive) hides this map without removing it: the effect stops and starts again, the map and its WebGL context
+  // stay. Only a real unmount (the box has left the document) removes it.
+  const gone = useRef(false), stop = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!seen || !box.current) return;
-    let alive = true;
+    const el = box.current;
+    gone.current = false;
+    if (mapRef.current) { stop.current?.(); stop.current = followSize(mapRef.current, el); return park; }
     (async () => {
       const ml = await import('maplibre-gl');
-      if (!alive || !box.current) return;
+      if (gone.current || !box.current || mapRef.current) return;
       ml.setWorkerUrl(WORKER_URL); if (lang === 'ar') shapeArabic(ml);
-      const m = new ml.Map({ container: box.current, style: MAP_STYLE, center: CAIRO, zoom: 11, interactive: false, attributionControl: false });
-      mlRef.current = ml; mapRef.current = m;
+      const m = new ml.Map({ container: box.current, style: MAP_STYLE, center: CAIRO, zoom: 11, interactive: false, attributionControl: false, trackResize: false });
+      mlRef.current = ml; mapRef.current = m; stop.current = followSize(m, box.current);
       m.once('load', () => {
-        if (!alive) return;
+        if (gone.current) return;
         if (lang === 'ar') arabicLabels(m);
         m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } }, lineMetrics: true });
         m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.92 } });
@@ -116,7 +121,12 @@ export function NearLive() {
         setReady(true);
       });
     })();
-    return () => { alive = false; setReady(false); me.current = null; target.current = null; later(mapRef.current); mapRef.current = null; };
+    return park;
+    function park() {
+      stop.current?.(); stop.current = null;
+      if (mapRef.current && el.isConnected) return; // hidden, not removed
+      gone.current = true; setReady(false); me.current = null; target.current = null; later(mapRef.current); mapRef.current = null;
+    }
   }, [seen, lang]);
 
   // the person's dot; with no places to frame yet the camera simply rests on them
