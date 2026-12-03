@@ -17,6 +17,7 @@ import { fill } from '@5argny/core/copy';
 import { placesText } from '@5argny/core/plural';
 import { L, Ic } from './icons';
 import { Brand, Btn, Tag, Bit } from './bits';
+import { pickTiles } from '@5argny/core/rules/tiles';
 import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from './rules';
 import { placeHref, photoMedium, toK, type KPlace } from './data';
 import { Post, PostSkel, Tile, Go5, StatePill, Meta, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
@@ -248,12 +249,18 @@ function TeamCollections({ list }: { list: HomeCollection[] }) {
 /* ---------- "Take me out" card: answer first, photo tiles, Surprise me ---------- */
 function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeData; pool: KPlace[]; totalByCategory: Record<string, number | null>; coverByCategory: Record<string, string | null> }) {
   const { c, lang, now, openSheet, setLoc, closeTop, toast } = useK();
-  const m = moment(now), lead = m.x, rest = INTENTS.filter((x) => x.key !== lead.key).slice(0, 5);
+  const m = moment(now), lead = m.x;
   const inCats = (x: Intent) => pool.filter((p) => (x.cats as readonly string[]).includes(p.cat));
   const photoFor = (cats: readonly string[], n = 0) => { const list = pool.filter((p) => cats.includes(p.cat)); const pl = list[n % Math.max(1, list.length)] || pool[n % Math.max(1, pool.length)]; return photoMedium(pl?.photos[0]) || undefined; };
   const leadPhotos = inCats(lead).slice(0, 4).map((p) => photoMedium(p.photos[0])).filter(Boolean);
   const total = (x: Intent) => { const ns = data.categories.filter((cat) => (x.cats as readonly string[]).includes(cat.en)).map((cat) => totalByCategory[cat.id]); return ns.some((n) => n == null) ? null : ns.reduce<number>((a, n) => a + (n ?? 0), 0); };
   const counts = useTileCounts();
+  // two tiles that suit the hour, shuffled once per mount (owner 2026-12-03), then All: never more than three. The shuffle starts
+  // after the first paint so the server HTML and the first render agree; a kind with 0 places is skipped (row 24)
+  const [rank, setRank] = useState<Record<string, number>>(() => Object.fromEntries(INTENTS.map((x, i) => [x.key, i])));
+  useEffect(() => { setRank(Object.fromEntries(INTENTS.map((x) => [x.key, Math.random()]))); }, []);
+  const rest = pickTiles(now.h, lead.key, (k) => { const x = INTENTS.find((i) => i.key === k); const t = x ? total(x) : null; return !!x && (t == null || t > 0); }, (k) => rank[k] ?? 0)
+    .map((k) => INTENTS.find((x) => x.key === k)!);
   const card = useRef<HTMLElement>(null);
   const [deal, setDeal] = useState<KPlace | null>(null);
   const nearList = useNearPlaces();
@@ -422,15 +429,13 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // row 141: the lead's own categories can have no place at all (Parks, the golden hour's, has none anywhere): its photos fall back to the
   // category covers, then every category's, then any place of the page, so the banner is never empty
   const leadShown = ([leadPhotos, photosOf(lead.cats), allPhotos, [...pool, ...data.pool].map((p) => photoMedium(p.photos[0]))] as (string | undefined)[][]).map((l) => l.filter((u): u is string => !!u)).find((l) => l.length)?.slice(0, 4) ?? [];
-  const allCaps: Record<string, string> = {};
-  for (const r of [0, 1]) for (const cat of cats) { const u = photosOf([cat.en], photo(cat))[r]; if (u && !allCaps[u]) allCaps[u] = cat.label; }
   // row 112: the same photo tile as the Category sheet; row 118: a kind with 0 places is not shown, one with none open says Closed
   const allCats = () => {
     openSheet(c.home.takeMe.everythingSheet, <div className="tm-sheet">{cats.map((cat) => ({ cat, n: counts([cat.en]) })).filter((r) => tileShown(r.n)).map(({ cat, n }, i) => <CatTile key={cat.id} i={i} icon={catIcon(cat.en)} label={cat.label} urls={photosOf([cat.en], photo(cat))} n={n} href={`${langPrefix(lang)}/explorer/?cat=${encodeURIComponent(cat.en)}`} />)}</div>);
   };
   // nothing with 0 places is shown (owner 2026-11-26, row 24): a tile stays only while its count loads, or when it has a place
   const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><CycleImg urls={photosOf(x.cats, photoFor(x.cats, n))} /></span>
-    <span className="tm-pick-name"><L n={x.icon} /><b>{c.intents[x.key]}</b></span>{t != null ? <span className="tm-pick-n">{placesText(lang, t)}</span> : null}</Link>; };
+    <span className="tm-pick-name"><L n={x.icon} /><b>{c.intents[x.key]}</b></span><span className="tm-pick-n">{t != null ? placesText(lang, t) : ' '}</span></Link>; };
   return (
     <section className={`tm tm3${flipped ? ' flipped' : ''}${shown ? ' shown' : ''}${flipped || !settled ? ' tm-covered' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
       <div className="tm-front" inert={flipped}>
@@ -441,7 +446,7 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
         <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{leadShown.map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
-        <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allPhotos} captions={allCaps} /></span><span className="tm-pick-name"><L n="layout-grid" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
+        <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allPhotos} /></span><span className="tm-pick-name"><L n="compass" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
       </div>
       {under && flipped ? <div className="tm-back" aria-hidden="true" inert><DealCard key={`under-${under.id}`} p={under} rolling={false} onShuffle={() => {}} onBack={() => {}} choice={choice} onChange={() => {}} /></div> : null}
       {/* the pick, uncovered from the start edge up to the line; the line is the clip's end edge (line only, no knob: owner) */}
