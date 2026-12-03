@@ -1139,7 +1139,14 @@ html,body{overflow-anchor:none}
 .live-pill.closed .live::after,.tm-count.closed .live::after{border-color:rgba(229,72,77,.75);animation:liveWaveIn 4s cubic-bezier(.65,0,.8,.4) 0s infinite}
 @keyframes liveWaveIn{0%{transform:scale(1)}75%,100%{transform:scale(.06)}}
 .live-pill .live,.tm-count .live{isolation:auto}
-@media (prefers-reduced-motion: reduce){ .live-pill .live::before,.tm-count .live::before,.live-pill .live::after,.tm-count .live::after{animation:none;display:none} }
+/* owner 2026-12-03: on the dot-only pill (19 px) the 72 px ring crossed the visible dot in ~0.2 s, too quick to notice;
+   there the ring travels only to the dot's edge, slowly (one ring, 3.2 s), still transform-only */
+.tm-count.dot .live::before{display:none}
+.tm-count.dot .live::after{inset:-8px;animation:liveDot 3.2s cubic-bezier(.33,0,.2,1) 0s infinite}
+.tm-count.dot.closed .live::after{animation:liveDotIn 3.2s cubic-bezier(.33,0,.2,1) 0s infinite}
+@keyframes liveDot{0%{transform:scale(.35);opacity:1}85%,100%{transform:scale(1);opacity:.35}}
+@keyframes liveDotIn{0%{transform:scale(1);opacity:.35}85%,100%{transform:scale(.35);opacity:1}}
+@media (prefers-reduced-motion: reduce){ .live-pill .live::before,.tm-count .live::before,.live-pill .live::after,.tm-count .live::after,.tm-count.dot .live::after,.tm-count.dot.closed .live::after{animation:none;display:none} }
 
 .go5-fly{width:80px;height:80px;will-change:transform;filter:drop-shadow(0 4px 10px rgba(36,28,22,.25))}
 .go5-fly svg{width:100%;height:100%;stroke-width:1.6;shape-rendering:geometricPrecision}
@@ -1624,7 +1631,7 @@ html.off-layer #app{will-change:auto!important}
 .map-cl .cl-area{width:100%;height:100%;background:radial-gradient(circle,rgba(217,98,42,.28) 55%,rgba(217,98,42,0) 100%)} /* the soft area: a gradient edge, no blur filter to repaint */
 .map-cl .cl-core{width:30px;height:30px;background:rgba(217,98,42,.9);border:2px solid #fff;box-sizing:border-box}
 .map-cl .cl-count{grid-area:1/1;color:#fff;font:700 13px/1 var(--text);pointer-events:none}
-.gl-map-canvas.far .map-pin:not(.on) .pin-name{opacity:0} /* row 64: names hide below zoom 13, the picked one stays */
+/* owner 2026-12-03: every dot shows its name at every zoom (crowds are clusters, never piled names) */
 .gl-map-canvas{overflow:hidden}
 .gl-map-canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .map-pin{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;transform:translateY(-2px)}
@@ -1636,7 +1643,7 @@ html.off-layer #app{will-change:auto!important}
 /* row 64: each pin's name above it, a small glass label (one line, 120 px max); hidden while zoomed out (.far) */
 .map-pin .pin-name{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:120px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#2a211b;font:650 11px/1.35 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;transition:opacity .2s ease-out}
 /* row 88 (owner): every pin keeps its name at every zoom; a tap only lifts it into the accent */
-.map-road{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.map-road{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
 .map-road .lucide{width:15px;height:15px;color:var(--accent)}
 /* row 249: the road on its way: three dots pulsing (opacity + scale, a 1.05 s loop), read out as "Finding the road…"; reduced
    motion: no dots, the words instead. A miss after the retry: "Road not available" and a small Try again pill, 44px to hit */

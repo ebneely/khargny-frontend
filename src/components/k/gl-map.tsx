@@ -193,8 +193,6 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
         for (const [k] of gone) shown.current.delete(k);
         if (gone.length) m1.removeAnnotations(gone.map(([, a]) => a));
         if (add.length) m1.addAnnotations(add);
-        // names show from zoom 13; toggled when the camera rests, never per frame (row 65: no work while the map moves)
-        el.classList.toggle('far', z < 13);
       };
       offs.push(watch(m1, () => {
         const c = cam(m1);
@@ -219,11 +217,20 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   useEffect(() => {
     const m = map.current, el = box.current, host = el?.closest('.map-sheet-map');
     if (!ready || !m || !el || !host) return;
-    const set = () => liftLogo(m, el);
+    // owner 2026-12-03: the bar rides exactly 12 px above the card, whatever the card's height (a wrapped road line made it
+    // taller than the old fixed 84 px), and the logo is measured again when the card arrives after the pick (its data loads
+    // later; the observers below were set up before it existed, so the logo stayed under the bar)
+    const ro = new ResizeObserver(() => set());
+    const set = () => {
+      const card = host.querySelector<HTMLElement>('.map-card:not(.out)');
+      if (card) { (host as HTMLElement).style.setProperty('--lift', `${card.offsetHeight + 12}px`); ro.observe(card); }
+      liftLogo(m, el);
+    };
+    for (const n of [host, host.querySelector('.map-bottom')]) if (n) ro.observe(n);
+    const mo = new MutationObserver(set);
+    mo.observe(host, { childList: true, attributes: true, attributeFilter: ['class'] });
     set();
-    const ro = new ResizeObserver(set);
-    for (const n of [host, host.querySelector('.map-card'), host.querySelector('.map-bottom')]) if (n) ro.observe(n);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); mo.disconnect(); };
   }, [ready, picked]);
 
   // Pins: the cluster index holds every place but the picked one; the picked one is its own always-on pin (row 187).
