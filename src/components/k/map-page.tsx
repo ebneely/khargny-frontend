@@ -1,5 +1,5 @@
 'use client';
-// The Map tab (row 119): today's map sheet as a page of its own. The chunk with map-view and gl-map (maplibre-gl rides in its own)
+// The Map tab (row 119): today's map sheet as a page of its own. The chunk with map-view and gl-map (MapKit JS loads on the first map build)
 // is fetched with this page, never on another tab's first load.
 import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';

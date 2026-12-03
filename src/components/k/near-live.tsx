@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
 import { fill } from '@5argny/core/copy';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { kmText, haversineKm, isFar } from '@5argny/core/rules';
@@ -21,17 +20,18 @@ import { placeHref, toK, type KPlace } from './data';
 import { openState } from './rules';
 import { StatePill } from './place';
 import { Failed, Sk, StateBlock } from './states';
-import { useK, haptic, reduce } from './KProvider';
-import { makeRoadCache } from './road-cache';
+import { useK, haptic } from './KProvider';
+import { getRoad } from './directions';
+import { boundsOf, fitCamera } from './map-math';
+import { annotation, centred, createMap, fly, later, loadMapkit, moveAnnotation, routeLayer, type MKMap } from './mapkit';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
-import { MAP_STYLE, WORKER_URL, shapeArabic, arabicLabels, motion, later } from './gl-map';
 
-const CAIRO: [number, number] = [31.2357, 30.0444];
-const HOLD_MS = 5000, DRAW_MS = 800, ACCENT = '#D9622A';
+const CAIRO = { lat: 30.0444, lng: 31.2357 };
+const HOLD_MS = 5000;
+/** The tour's camera window: the road's box inside 50 / 22 / 40 / 40 px, at most zoom 15. */
+const PAD = { top: 50, bottom: 22, left: 40, right: 40 };
 
-type Road = { km: number | null; min: number | null; line: [number, number][] | null };
-/** Roads answered this session, by position and place: a real answer is not asked again on the next loop; a failure is, after a minute. */
-const roads = makeRoadCache<Road>();
+type Road = { km: number | null; min: number | null };
 
 /** The 5 nearest places open now; fewer than 2 open: the 5 nearest at all. */
 function useStops() {
@@ -51,27 +51,8 @@ function useStops() {
   return { q, stops };
 }
 
-/** The road, drawn from the person to the place in 0.8 s (a moving end in line-gradient for that short draw only). */
-let drawRun = 0;
-function drawRoad(m: MlMap, line: [number, number][], straight: boolean) {
-  const run = ++drawRun;
-  (m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } });
-  m.setPaintProperty('route-line', 'line-dasharray', straight ? [1.2, 1.6] : undefined);
-  const grad = (p: number) => (p >= 0.9998 ? ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, 1, ACCENT]
-    : ['interpolate', ['linear'], ['line-progress'], 0, ACCENT, Math.max(0.0001, p), ACCENT, Math.max(0.0001, p) + 0.0001, 'rgba(217,98,42,0)']) as unknown as import('maplibre-gl').ExpressionSpecification;
-  if (straight || reduce()) { m.setPaintProperty('route-line', 'line-gradient', undefined); return; }
-  const t0 = performance.now();
-  const step = (now: number) => {
-    if (run !== drawRun || !m.getLayer('route-line')) return;
-    const k = Math.min(1, (now - t0) / DRAW_MS);
-    m.setPaintProperty('route-line', 'line-gradient', grad(1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  m.setPaintProperty('route-line', 'line-gradient', grad(0));
-  requestAnimationFrame(step);
-}
-
 const pinEl = () => { const el = document.createElement('div'); el.className = 'map-pin big on'; el.innerHTML = '<i></i><b class="pin-name" dir="auto" aria-hidden="true"></b>'; return el; };
+const DRAW_MS = 800;
 
 export function NearLive() {
   const { c, lang, now } = useK();
@@ -81,8 +62,8 @@ export function NearLive() {
   const approx = useApproxHere();
   const why = useAskFail();
   const root = useRef<HTMLElement>(null), box = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MlMap | null>(null), mlRef = useRef<typeof import('maplibre-gl') | null>(null);
-  const me = useRef<MlMarker | null>(null), target = useRef<MlMarker | null>(null);
+  const mapRef = useRef<MKMap | null>(null), mkRef = useRef<any>(null), rl = useRef<ReturnType<typeof routeLayer> | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const me = useRef<any>(null), target = useRef<{ a: any; el: HTMLElement } | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [seen, setSeen] = useState(false), [onScreen, setOnScreen] = useState(false), [tabOn, setTabOn] = useState(true);
   const [ready, setReady] = useState(false), [asking, setAsking] = useState(false);
   const [idx, setIdx] = useState(0), [road, setRoad] = useState<(Road & { id: string }) | null>(null);
@@ -100,32 +81,25 @@ export function NearLive() {
   // the one map instance: static (a tap goes to the Map tab), created lazily
   useEffect(() => {
     if (!seen || !box.current) return;
-    let alive = true;
+    let alive = true, own: MKMap | null = null;
     (async () => {
-      const ml = await import('maplibre-gl');
-      if (!alive || !box.current) return;
-      ml.setWorkerUrl(WORKER_URL); if (lang === 'ar') shapeArabic(ml);
-      const m = new ml.Map({ container: box.current, style: MAP_STYLE, center: CAIRO, zoom: 11, interactive: false, attributionControl: false });
-      mlRef.current = ml; mapRef.current = m;
-      m.once('load', () => {
-        if (!alive) return;
-        if (lang === 'ar') arabicLabels(m);
-        m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } }, lineMetrics: true });
-        m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.92 } });
-        m.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ACCENT, 'line-width': 4.5 } });
-        setReady(true);
-      });
+      const M = await loadMapkit(lang).catch(() => null);
+      if (!M || !alive || !box.current) return;
+      own = mapRef.current = createMap(M, box.current, { interactive: false, at: { ...CAIRO, zoom: 11 } });
+      mkRef.current = M; rl.current = routeLayer(own, 9);
+      setReady(true);
     })();
-    return () => { alive = false; setReady(false); me.current = null; target.current = null; later(mapRef.current); mapRef.current = null; };
+    return () => { alive = false; setReady(false); me.current = null; target.current = null; rl.current = null; later(own); mapRef.current = null; };
   }, [seen, lang]);
 
   // the person's dot; with no places to frame yet the camera simply rests on them
   useEffect(() => {
-    const m = mapRef.current, ml = mlRef.current;
-    if (!ready || !m || !ml || hLat == null || hLng == null) return;
-    if (!me.current) { const el = document.createElement('div'); el.className = 'map-me'; el.innerHTML = '<i></i>'; me.current = new ml.Marker({ element: el }).setLngLat([hLng, hLat]).addTo(m); }
-    else me.current.setLngLat([hLng, hLat]);
-    if (!stops.length) m.jumpTo({ center: [hLng, hLat], zoom: 13 });
+    const m = mapRef.current, M = mkRef.current;
+    if (!ready || !m || hLat == null || hLng == null) return;
+    const at = { lat: hLat, lng: hLng };
+    if (!me.current) { const el = document.createElement('div'); el.className = 'map-me'; el.innerHTML = '<i></i>'; me.current = annotation(M, at, centred(el), undefined, 900); m.addAnnotation(me.current); }
+    else moveAnnotation(me.current, at);
+    if (!stops.length) fly(m, { ...at, zoom: 13 }, 0);
   }, [ready, hLat, hLng, stops.length]);
 
   // a new position or list starts the cycle from the nearest place
@@ -133,34 +107,27 @@ export function NearLive() {
 
   const active = ready && onScreen && tabOn && !!here && stops.length > 0;
   useEffect(() => {
-    const m = mapRef.current, ml = mlRef.current, s = stops[idx];
-    if (!active || !m || !ml || !s || hLat == null || hLng == null) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const ac = new AbortController();
-    const from = exactPosition() ?? { lat: hLat, lng: hLng }, to: [number, number] = [s.lng!, s.lat!], key = `${near}|${s.id}`;
-    const show = (r: Road) => {
-      const line = r.line?.length ? r.line : null; // row 186: no straight placeholder; far or no road: the camera rests on the place
-      if (!target.current) target.current = new ml.Marker({ element: pinEl(), anchor: 'bottom' }).setLngLat(to).addTo(m);
-      else target.current.setLngLat(to);
-      const tag = target.current.getElement().querySelector('.pin-name'); if (tag) tag.textContent = s.name;
+    const m = mapRef.current, M = mkRef.current, s = stops[idx];
+    if (!active || !m || !s || hLat == null || hLng == null) return;
+    let timer: ReturnType<typeof setTimeout> | undefined, live = true;
+    const from = exactPosition() ?? { lat: hLat, lng: hLng }, to = { lat: s.lat!, lng: s.lng! };
+    const show = (r: (Road & { line: [number, number][] }) | null) => {
+      const line = r?.line.length ? r.line : null; // row 186: no straight placeholder; far or no road: the camera rests on the place
+      if (!target.current) { const el = pinEl(); target.current = { a: annotation(M, to, el), el }; m.addAnnotation(target.current.a); }
+      else moveAnnotation(target.current.a, to);
+      const tag = target.current.el.querySelector('.pin-name'); if (tag) tag.textContent = s.name;
       if (line) {
-        drawRoad(m, line, false);
-        m.fitBounds(line.reduce((b, p) => b.extend(p), new ml.LngLatBounds(line[0], line[0])), { padding: { top: 50, bottom: 22, left: 40, right: 40 }, maxZoom: 15, ...motion(900) });
-      } else {
-        drawRun++; (m.getSource('route') as import('maplibre-gl').GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } });
-        m.easeTo({ center: to, zoom: 13, ...motion(900) });
-      }
-      setRoad({ ...r, id: s.id });
+        rl.current?.set(line, false, DRAW_MS);
+        const c = fitCamera(boundsOf(line), PAD, { w: box.current!.clientWidth, h: box.current!.clientHeight }, 15);
+        fly(m, c, 900);
+      } else { rl.current?.clear(); fly(m, { ...to, zoom: 13 }, 900); }
+      setRoad(r ? { km: r.km, min: r.min, id: s.id } : { km: null, min: null, id: s.id });
       timer = setTimeout(() => setIdx((i) => (i + 1) % stops.length), HOLD_MS);
     };
-    const hit = roads.get(key);
-    if (isFar(haversineKm(from, { lat: s.lat!, lng: s.lng! }))) show({ km: null, min: null, line: null }); // row 186: no road is asked beyond FAR_KM
-    else if (hit) show(hit);
-    else apiRequest<{ km: number; min: number | null; line: [number, number][] | null }>('POST', '/v1/places/route', { body: { lat: from.lat, lng: from.lng, placeId: s.id }, signal: ac.signal })
-      .then((r) => { const v: Road = { km: r?.km ?? null, min: r?.line?.length ? r.min : null, line: r?.line ?? null }; roads.set(key, v, v.km != null); if (!ac.signal.aborted) show(v); })
-      .catch(() => { if (ac.signal.aborted) return; const v: Road = { km: null, min: null, line: null }; roads.set(key, v, false); show(v); });
-    return () => { ac.abort(); clearTimeout(timer); drawRun++; };
-  }, [active, idx, stops, near, hLat, hLng]);
+    if (isFar(haversineKm(from, to))) show(null); // row 186: no road is asked beyond FAR_KM
+    else void getRoad(from, { ...to, id: s.id }, lang, { gone: () => !live }).then((r) => { if (live) show(r); });
+    return () => { live = false; clearTimeout(timer); };
+  }, [active, idx, stops, near, hLat, hLng, lang]);
 
   // the strip names the place the map is showing: it changes with the camera, not when the road is still being asked
   const s = stops.find((p) => p.id === road?.id) ?? stops[idx];
