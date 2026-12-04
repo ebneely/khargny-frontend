@@ -152,9 +152,11 @@ function useSocial(fallback: KPlace[]) {
   }, [q.data, cities, categories, lang, fallback]);
   const { list, paged } = out;
   // the next page's first photos load before it is shown
-  const warmed = useRef(0);
+  // The first page is on screen already (its photos load as the cards need them); only pages added later are warmed.
+  const warmed = useRef(-1);
   useEffect(() => {
     if (!paged) return;
+    if (warmed.current < 0) { warmed.current = list.length; return; }
     for (const p of list.slice(warmed.current)) { const u = p.photos[0] && photoMedium(p.photos[0]); if (u) new Image().src = u; }
     warmed.current = list.length;
   }, [list, paged]);

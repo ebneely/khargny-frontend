@@ -12,6 +12,9 @@ import {
   placeQuestions,
   placeTitle,
   schemaTypeFor,
+  suitsFor,
+  trustLines,
+  aggregateRatingFor,
   type PlaceSeoFacts,
 } from './place-seo';
 
@@ -271,5 +274,27 @@ describe('the record', () => {
     expect(facts.amenities).toEqual(['Outdoor Seating']);
     expect(facts.imageCount).toBe(2);
     expect(facts.viewCount).toBe(54);
+  });
+});
+
+describe('who it suits, trust lines, rating', () => {
+  it('names an audience only when the place lists the matching amenity', () => {
+    expect(suitsFor(base(), 'en')).toEqual([]);
+    const kids = base({ amenityKeys: ['Kid Friendly', 'Wheelchair Accessible Seating'], amenities: ['Kid Friendly', 'Wheelchair Accessible Seating'] });
+    expect(suitsFor(kids, 'en')).toEqual(['Families with children', 'Visitors who use a wheelchair']);
+    expect(suitsFor(kids, 'ar')).toEqual(['العائلات مع الأطفال', 'مستخدمو الكراسي المتحركة']);
+  });
+  it('states what 5argny did only for true flags', () => {
+    expect(trustLines({}, 'en')).toEqual([]);
+    expect(trustLines({ visitedByUs: false, priceVerified: false }, 'ar')).toEqual([]);
+    expect(trustLines({ visitedByUs: true }, 'en')[0]).toMatch(/^Visited by 5argny/);
+    expect(trustLines({ priceVerified: true }, 'ar')).toHaveLength(1);
+  });
+  it('emits aggregateRating only with a real score and a real count', () => {
+    expect(aggregateRatingFor('0.0', undefined)).toBeUndefined();
+    expect(aggregateRatingFor(4.5, 0)).toBeUndefined();
+    expect(aggregateRatingFor(0, 12)).toBeUndefined();
+    expect(aggregateRatingFor(6, 12)).toBeUndefined();
+    expect(aggregateRatingFor('4.46', 12)).toEqual({ '@type': 'AggregateRating', ratingValue: 4.5, bestRating: 5, worstRating: 1, ratingCount: 12 });
   });
 });

@@ -21,7 +21,7 @@ import type { Lang } from '@/components/k/rules';
 export { generateMetadata } from '@/lib/root-metadata';
 
 const cairo = Cairo({ subsets: ['arabic', 'latin'], display: 'swap' }) // the variable font: one file per script, not one per weight;
-const plex = IBM_Plex_Sans_Arabic({ weight: ['400', '600', '700'], subsets: ['arabic', 'latin'], display: 'swap' });
+const plex = IBM_Plex_Sans_Arabic({ weight: ['400', '600', '700'], subsets: ['arabic', 'latin'], display: 'swap', preload: false }); // only the fallback after Cairo and system-ui: six preloaded files competed with the LCP image
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover', themeColor: '#FBF6EE' };
 

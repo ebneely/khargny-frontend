@@ -157,7 +157,7 @@ export function SiteHeader({ active, extra }: { active?: Active; extra?: React.R
             signal that matters most, and it was missing sitewide. */}
         <Link href={`${langPrefix(locale)}/`} aria-label={`${t("common.appName")} — ${t("common.home")}`} style={{ display: "inline-flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo-en.png" alt={t("common.appName")} width={34} height={44} style={{ height: 40, width: "auto", display: "block" }} />
+          <img src="/images/logo-en-132.png" alt={t("common.appName")} width={34} height={44} style={{ height: 40, width: "auto", display: "block" }} />
           <span style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--brand-700)", letterSpacing: "-0.01em" }}>
             {t("common.appName")}
           </span>
