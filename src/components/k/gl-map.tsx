@@ -260,9 +260,14 @@ export function NearbyMap({ pins, here, accuracy, picked, onPick, onMove, lang, 
   }, [ready, pins, refit, picked]);
 
   // Picking a pin eases the map to it with a short spring (zoom 15, the place at reading distance); the framing above does not re-run for it.
+  // The road to this place already drawn (a cached road lands before the map is ready, e.g. reopening a place's route): frame
+  // the road instead, else the late fly leaves the camera stuck on the place (owner 2026-12-04).
   useEffect(() => {
     const m = map.current, at = picked ? pinsRef.current.find((p) => p.id === picked) : null;
-    if (ready && m && at) fly(m, { lat: at.lat, lng: at.lng, zoom: Math.max(cam(m).zoom, 15) }, 520);
+    if (!ready || !m || !at) return;
+    const line = road.current?.coords() ?? [], end = line[line.length - 1];
+    if (end && Math.abs(end[0] - at.lng) < 1e-6 && Math.abs(end[1] - at.lat) < 1e-6 && box.current) frame(m, box.current, boundsOf(line), 700);
+    else fly(m, { lat: at.lat, lng: at.lng, zoom: Math.max(cam(m).zoom, 15) }, 520);
   }, [ready, picked]);
 
   // The person: a blue dot and the accuracy circle the browser reported (at least 100 m, the rounding of the position).

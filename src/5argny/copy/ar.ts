@@ -62,7 +62,7 @@ export const ar: Copy = {
   place: {
     playVideo: 'شغّل الفيديو {n}', videos: 'فيديوهات',
     away: 'بعيد', perPerson: 'للفرد', loveHint: 'دوس مرتين عشان تحبه', shareHint: 'دوس مرتين وسيب صباعك عشان تشارك', hours: 'مواعيد العمل', closedDay: 'مقفول', amenities: 'المتاح هنا', amenitiesOf: 'المتاح في {name}',
-    contact: 'بيانات المكان للنسخ', copyRide: 'انسخ بيانات المكان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ: الصقه في أوبر أو ديدي أو إن درايڤ',
+    contact: 'بيانات المكان', copyRide: 'انسخ بيانات المكان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ: الصقه في أوبر أو ديدي أو إن درايڤ',
     similar: 'أماكن شبهه', events: 'الفعاليات', free: 'مجانًا', book: 'احجز', callToBook: 'اتصل للحجز', allEvents: 'كل الفعاليات ({n})',
     pastEvents: 'فعاليات فاتت', wasOn: 'كانت يوم {date}', startsIn: 'تبدأ بعد {t}', liveNow: 'شغالة دلوقتي', endsIn: 'تخلص بعد {t}', countdownDay: 'ي', countdownSecond: 'ث', eventDetails: 'الفعالية',
     services: 'خدمات {name}', call: 'اتصال', callNow: 'اتصل دلوقتي', calling: 'بنتصل…',
