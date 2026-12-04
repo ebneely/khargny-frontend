@@ -5,6 +5,7 @@
 
 ## Local browser checks
 - 2026-12-04: WebKit (iPhone profile) against local `next start` loads no CSS or JS: the production CSP `upgrade-insecure-requests` plus HSTS push `http://localhost` to https. Do instead: in Playwright, serve document responses without `content-security-policy` and `strict-transport-security`, and visit redirecting URLs (e.g. `/en/`, `/map/`) last or not at all; a followed redirect skips the route handler and its HSTS sticks for the rest of the context.
+- 2026-12-04: production had 0 live Marketplace trips, so a listing proof has nothing to open. Do instead: serve a fixture trip for the trip reads (`/tourism/trips*`, `/listers/:id`, the cover) in the Playwright route and say so in the report. This worktree has no Playwright; `require` it from `worktrees/perf-probe/node_modules/playwright` (WebKit is installed).
 - 2026-12-04: a local build with no `.env` talks to the production API directly, and its CORS refuses localhost, so client-side lists show "We couldn't reach 5argny". Do instead: proxy backend GETs in the Playwright route (`route.fetch` + fulfill with CORS headers) and abort every non-GET.
 
 ## Code
