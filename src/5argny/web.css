@@ -1907,11 +1907,11 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 @media (prefers-reduced-motion: reduce){ .nl-strip{animation:none} }
 @media (max-width:1023px){ .nl{margin:0 14px 14px;padding:12px;border-radius:22px} .nl-q{font-size:20px} }
 /* place card "Slim plate" (owner 2026-11-30, row 151): the photo fills the card, a frosted plate holds the name and the route, one fixed shape everywhere */
-.tile{position:relative;display:block;aspect-ratio:184/264;border-radius:22px;isolation:isolate;background:var(--fill);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px -12px rgba(60,30,10,.35)}
-.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06);pointer-events:none;z-index:3}
-[data-theme=dark] .tile{box-shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px -10px rgba(0,0,0,.55)}
+.tile{--tile-hang:36px;position:relative;display:block;border-radius:22px;isolation:isolate;background:none;box-shadow:none;color:#fff;padding-bottom:var(--tile-hang);contain-intrinsic-size:auto 240px}.tile::before{content:"";display:block;padding-top:calc(264/184*100%)} /* w42: the box holds the photo (::before 184:264 ratio) + the hang below it, so nothing paints outside and content-visibility:auto (web.css:1576) stays */
+.tile::after{content:"";position:absolute;inset:0 0 var(--tile-hang) 0;border-radius:inherit;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06);pointer-events:none;z-index:3}
+[data-theme=dark] .tile-hit{box-shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px -10px rgba(0,0,0,.55)}
 [data-theme=dark] .tile::after{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10)}
-.tile-hit{position:absolute;inset:0;z-index:0;display:block}
+.tile-hit{position:absolute;inset:0 0 var(--tile-hang) 0;z-index:0;display:block;border-radius:22px;overflow:hidden;background:var(--fill);box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px -12px rgba(60,30,10,.35)}
 .tile-hit img{width:100%;height:100%;object-fit:cover;display:block;background:var(--fill)}
 .tile-chip{position:absolute;z-index:1;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:99px;font-size:10.5px;font-weight:750;line-height:1;color:#fff;pointer-events:none;
   background:rgba(20,16,13,.48);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset}
@@ -1919,7 +1919,7 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .tile .tm-count{top:8px;right:8px;left:auto;height:22px;padding:0 8px;font-size:10.5px;font-weight:750;pointer-events:none;background:rgba(20,16,13,.48);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
 [dir=rtl] .tile .tm-count{right:auto;left:8px}
 .tile .tm-count.closed{background:rgba(251,246,238,.94);color:#241C16}
-.tile-dock{position:absolute;z-index:2;inset:auto 8px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.tile-dock{position:absolute;z-index:2;inset:auto 8px 0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
 .tile-ach{position:static;align-self:flex-start;max-width:100%;pointer-events:auto;cursor:pointer;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:auto;min-height:22px;border:0;font:inherit;font-size:10.5px;font-weight:700;line-height:15px;text-align:start;overflow:hidden;-webkit-tap-highlight-color:transparent;
   background:rgba(20,16,13,.72);-webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:0 0 0 .5px rgba(255,255,255,.14) inset;transition:border-radius .3s,padding .3s}
@@ -1955,7 +1955,7 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .plate.on .plate-more,.plate[data-anim] .plate-more{display:flex}
 .plate.on .c-line,.plate[data-anim] .c-line{display:none}
 .plate:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.tile.skel .sk-img{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.tile.skel .sk-img{position:absolute;inset:0 0 var(--tile-hang) 0;border-radius:inherit}
 @media (prefers-reduced-transparency: reduce){ .plate{background:rgba(20,16,13,.88);-webkit-backdrop-filter:none;backdrop-filter:none} .tile-chip,.tile .tm-count{background:rgba(20,16,13,.82);-webkit-backdrop-filter:none;backdrop-filter:none} }
 
 /* rows 217-218: the Trending block of the search zero state (phones; desktop keeps the card), no layout jump while it loads */
