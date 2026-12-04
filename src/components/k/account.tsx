@@ -1,6 +1,6 @@
 'use client';
 // Account (rows 105 to 107, 157, 179, 185): one 5argny sign-in. Trip Manager / Place Manager show only when the team approved a monetize request
-// (Help > "Want to monetize with 5argny?"). No listing wording anywhere else: Marketplace and Explore stay clean for guests.
+// (Help > "Want to monetize with 5argny?") and the dashboard switched the manager on for the website (row 35). No listing wording anywhere else: Marketplace and Explore stay clean for guests.
 import { useMemo, useState } from 'react';
 import { khargnyQrSvg } from '@/lib/khargny-qr';
 import { apiRequest } from '@/lib/api/client';
@@ -28,6 +28,13 @@ type Options = { canListTrips: boolean; canListPlace: boolean; monetize: { state
 /** What the team enabled for this account (row 179/185): the server decides, the page never guesses. */
 export function useOptions(token: string | null | undefined) {
   return useQuery({ queryKey: ['account', 'options', token], enabled: Boolean(token), retry: false, queryFn: () => tripsRequest<Options>('GET', '/me/options') });
+}
+
+/** Row 35: the dashboard's Settings → App switches. A missing field (older backend) or a failed read = false, so the manager rows stay hidden. */
+type WebFeatures = { features?: { webTripManager?: boolean; webPlaceManager?: boolean } };
+
+function useAppConfig() {
+  return useQuery({ queryKey: ['app-config'], staleTime: 300_000, queryFn: () => apiRequest<WebFeatures>('GET', '/v1/app-config').catch(() => null) });
 }
 
 type KhargnyId = { id: string; code: string; signedIn: boolean };
@@ -90,6 +97,9 @@ function AccountBody() {
   const a = c.account;
   const me = useMe();
   const options = useOptions(me.token);
+  const appConfig = useAppConfig();
+  const webTripManager = appConfig.data?.features?.webTripManager === true;
+  const webPlaceManager = appConfig.data?.features?.webPlaceManager === true;
   const queries = useQueryClient();
   const signed = Boolean(me.token && me.data);
   // Sign-out clears the token only: saved places, recent searches, location and the device id stay for the next account (row 180).
@@ -111,8 +121,9 @@ function AccountBody() {
   return <Group title={a.title}>
     <div className="row" data-act="account-me"><L n="user" /><span className="grow"><b dir="auto">{me.data!.user.name}</b><br /><span className="t-small" dir="ltr">{me.data!.user.email}</span></span><Btn label={a.signOut} kind="plain" act="account-out" onClick={() => void out()} /></div>
     {options.isError ? <div className="row" role="alert"><span className="grow t-small">{a.loadFailed}</span><Btn label={a.retry} kind="secondary" onClick={() => void options.refetch()} /></div> : <>
-      {options.data?.canListTrips ? <ManagerRow icon="briefcase" title={a.tripManager} sub={a.tripManagerSub} target="mp" act="open-mp" /> : null}
-      {options.data?.canListPlace ? <ManagerRow icon="store" title={a.placeManager} sub={a.placeManagerSub} target="subs" act="open-subs" /> : null}
+      {/* Row 35: the team's permission AND the dashboard's website switch; while app-config loads or fails, the row stays hidden. */}
+      {options.data?.canListTrips && webTripManager ? <ManagerRow icon="briefcase" title={a.tripManager} sub={a.tripManagerSub} target="mp" act="open-mp" /> : null}
+      {options.data?.canListPlace && webPlaceManager ? <ManagerRow icon="store" title={a.placeManager} sub={a.placeManagerSub} target="subs" act="open-subs" /> : null}
     </>}
     {/* Row 22 (Apple 5.1.1(v)): destructive, irreversible, so it hides behind a confirm sheet; the red row keeps it apart from every other action. */}
     <button type="button" className="row press" style={{ width: '100%', textAlign: 'start', color: '#F05252' }} data-act="account-delete" onClick={() => openSheet(a.deleteTitle, <DeleteSheet />)}>
