@@ -16,19 +16,34 @@ async function token(): Promise<string> {
   return ((await res.json()) as { token: string }).token;
 }
 
-let loading: Promise<any> | null = null;
-/** MapKit JS, loaded once. Rejects (and may be tried again) when the keys are not set or the script cannot load. */
-export function loadMapkit(lang: 'en' | 'ar'): Promise<any> {
-  loading ??= (async () => {
-    let first: string | null = await token();
-    await new Promise<void>((ok, no) => {
-      window.__mapkitReady = ok;
-      const s = document.createElement('script');
+let scriptReady: Promise<void> | null = null;
+/** The MapKit JS script tag, appended once; the ready promise is shared by every caller so a retry (a failed token never
+ *  touches it) never appends a second tag. A failed script removes its tag and clears the promise, so a retry appends afresh. */
+function appendScript(): Promise<void> {
+  if (scriptReady) return scriptReady;
+  scriptReady = new Promise<void>((resolve, reject) => {
+    if (window.mapkit) { resolve(); return; }
+    let s = document.querySelector<HTMLScriptElement>(`script[src="${SRC}"]`);
+    if (!s) {
+      s = document.createElement('script');
       s.src = SRC; s.async = true; s.crossOrigin = 'anonymous';
       s.dataset.callback = '__mapkitReady'; s.dataset.libraries = 'map,annotations,overlays,services';
-      s.onerror = () => no(new Error('MAPKIT_LOAD'));
       document.head.appendChild(s);
-    });
+    }
+    const tag = s;
+    window.__mapkitReady = resolve; // MapKit calls it when the core script is ready
+    tag.onerror = () => { scriptReady = null; tag.remove(); reject(new Error('MAPKIT_LOAD')); };
+  });
+  return scriptReady;
+}
+
+let loading: Promise<any> | null = null;
+/** MapKit JS, loaded once: the token and the script start at the same moment (they used to run one after the other).
+ *  Rejects (and may be tried again) when the keys are not set or the script cannot load; a token failure resets only
+ *  `loading`, so a retry reuses the already-loaded script instead of appending it again. */
+export function loadMapkit(lang: 'en' | 'ar'): Promise<any> {
+  loading ??= (async () => {
+    let first: string | null = (await Promise.all([token(), appendScript()]))[0];
     const mk = window.mapkit;
     mk.init({ authorizationCallback: (done: (t: string) => void) => { if (first) { done(first); first = null; } else void token().then(done, () => undefined); }, language: lang });
     return mk;
