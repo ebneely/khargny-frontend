@@ -305,4 +305,13 @@ export const ar: Copy = {
     audiences: { customer: 'رحلاتك', agency: 'مدير الرحلات', applicant: 'الطلبات', place_manager: 'مدير المكان' },
     types: { booking_confirmed: 'حجزك اتأكد!', booking_new: 'حجز جديد', booking_cancelled: 'حجز اتلغى', chat_message: 'رسالة جديدة', application_decided: 'طلبك', event_decided: 'فعاليتك', kyc_decided: 'التوثيق' },
   },
+  coupons: {
+    title: 'الكوبونات', sub: 'خصومات من خرجني', tabs: { active: 'شغالة', used: 'اتستخدمت', expired: 'خلصت' },
+    off: 'خصم', egp: '{n} ج.م', upTo: 'لحد {n} ج.م', validUntil: 'صالح لحد {date}', anyPlace: 'أي مكان على خرجني',
+    empty: 'مفيش كوبونات لسه. الكوبونات من خرجني بتظهر هنا.', showCashier: 'ورّي ده للكاشير', usesLeft: 'فاضل {n} مرات', qrLabel: 'كود الكوبون',
+    stateUsed: 'اتستخدم', stateExpired: 'خلص',
+    errors: {
+      COUPON_NOT_FOUND: 'الكوبون ده مش موجود.', PHONE_NOT_VERIFIED: 'أكد رقم موبايلك الأول، وبعدين جرّب تاني.', NETWORK: 'مفيش نت. جرّب تاني.', UNKNOWN: 'حصلت مشكلة. جرّب تاني.',
+    } as Record<string, string>,
+  },
 };
