@@ -2,15 +2,17 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is */
 // The Marketplace from proto/app.js Market(), ListingContent(), HostContent(), Reviews(), RightRail('market'):
 // free listings from the tourism routes (level=free), the host's public profile, reviews from people who went.
-// Bits are icon + text, never "·". Booking and messaging the host come with spec 003, so neither is drawn here.
-import { useEffect, useState, type ReactNode } from 'react';
+// Bits are icon + text, never "·". W52: the listing's foot books the trip (booking.tsx); its message pill shows once you booked.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
 import { fill } from '@5argny/core/copy';
 import { apiRequest } from '@/lib/api/client';
-import { useTrips, useTrip, useRatings, useLister, tripsRequest, coverSrc, type Trip, type Rating } from '@/lib/trips/api';
+import { useTrips, useTrip, useRatings, useLister, useMe, tripsRequest, coverSrc, type Trip, type Rating } from '@/lib/trips/api';
+import { ThreadSheet, useBook } from './booking';
+import { bookState, egpNumber } from './booking-rules';
 import { tripRoute } from '@/lib/trips/route';
 import { L, Ic, iconOr } from './icons';
 import { Btn, IconBtn, Group, Tag, Bit, Seg } from './bits';
@@ -139,6 +141,38 @@ export function ListingBody({ id }: { id: string }) {
   </>;
 }
 
+/**
+ * W52 (row 13): the listing's foot, one button height: Book with "from {price} EGP / person · {n} seats left" under it, and
+ * the message pill once you hold a booking on this trip. Full: Book disabled. Started or not live: nothing. A phone shows it
+ * in the sheet's foot, desktop in the side card (`card`). Back from the finish-profile step (?book=1), the sheet opens itself.
+ */
+export function ListingFoot({ id, card }: { id: string; card?: boolean }) {
+  const { c, now, openSheet } = useK();
+  const { data: t } = useTrip(id);
+  const me = useMe();
+  const book = useBook();
+  const resumed = useRef(false);
+  const profile = Boolean(me.data?.profile);
+  useEffect(() => {
+    if (!t || !profile || resumed.current || !new URLSearchParams(location.search).has('book')) return;
+    resumed.current = true;
+    const u = new URL(location.href); u.searchParams.delete('book');
+    history.replaceState(history.state, '', u.pathname + u.search);
+    if (bookState(t, Date.now()) === 'open') book(t);
+  }, [t, profile, book]);
+  if (!t) return null;
+  const st = bookState(t, now.at);
+  if (st === 'none') return null;
+  const mine = me.data?.bookings.find((b) => b.trip.id === t.id && b.status === 'booked');
+  const foot = <>
+    <button type="button" className="btn primary press book-btn" data-act="book" disabled={st === 'full'} onClick={() => book(t)}>
+      {st === 'full' ? c.book.full : <><span>{c.book.book}</span><small>{t.priceEgp ? fill(c.book.fromPerson, { price: egpNumber(t.priceEgp) }) : c.book.free}<span aria-hidden="true"> · </span>{fill(c.market.seatsLeft, { n: t.seatsLeft })}</small></>}
+    </button>
+    {mine ? <button type="button" className="btn secondary press book-side" data-act="message-host" onClick={() => openSheet(c.book.message, <ThreadSheet bookingId={mine.id} />)}><L n="message-circle" />{c.market.messageHost}</button> : null}
+  </>;
+  return card ? <div className="card book-card" style={{ padding: 14, display: 'grid', gap: 8 }}>{foot}</div> : foot;
+}
+
 /** A host's public profile: who, verified or not, their trips, and the reviews of all of them. */
 export function HostBody({ id }: { id: string }) {
   const { c, lang } = useK();
@@ -158,11 +192,12 @@ export function HostBody({ id }: { id: string }) {
 }
 
 /** Desktop (or landed on): the listing or host as a page with its back button (proto asPage). */
-export function MarketPage({ children, pin }: { children: ReactNode; pin?: boolean }) {
+export function MarketPage({ children, pin, side }: { children: ReactNode; pin?: boolean; side?: ReactNode }) {
   const { c, go, lang } = useK();
   const back = () => (history.length > 1 ? history.back() : go(`${langPrefix(lang)}/marketplace/`));
   return <Shell cur="market" wide><div className="place-wrap"><div>{pin ? <div className="back-pin"><IconBtn icon="back" label={c.common.back} cls="page-back" act="page-back" onClick={back} /></div>
-    : <div className="page-pad" style={{ margin: '4px 0 4px' }}><IconBtn icon="back" label={c.common.back} cls="filled" act="page-back" onClick={back} /></div>}{children}</div></div></Shell>;
+    : <div className="page-pad" style={{ margin: '4px 0 4px' }}><IconBtn icon="back" label={c.common.back} cls="filled" act="page-back" onClick={back} /></div>}{children}</div>
+    {side ? <aside className="place-side">{side}</aside> : null}</div></Shell>;
 }
 
 /** "N trips" of the host on a listing card (proto Bit route), from the host's public profile. */

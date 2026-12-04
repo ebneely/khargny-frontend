@@ -114,6 +114,22 @@ export const ar: Copy = {
       cats: { day_trip: 'رحلات يوم واحد', desert_safari: 'صحراء وسفاري', sea_diving: 'بحر وغطس', nile: 'النيل', history: 'جولات تاريخية', camping: 'تخييم', adventure: 'مغامرة', food: 'أكل' },
     },
   },
+  book: {
+    book: 'احجز', full: 'كامل العدد', fromPerson: 'من {price} ج.م للفرد', title: 'مين جاي؟', egp: '{n} ج.م',
+    adults: 'الكبار (انت منهم)', kids: 'الأطفال', fewer: 'أقل', more: 'أكتر', babies: 'الأطفال تحت 3 سنين على الرجل، مش محتاجين كرسي.',
+    priceLine: '{party} × {price}', total: 'الإجمالي', free: 'مجاني', pay: 'بتدفع للمنظّم مباشرةً. خرجني مش بياخد فلوسك.',
+    disclaimer: 'موافق: الرحلة دي مش تحت إشراف خرجني، وأي مشكلة بتكون بيني وبين المنظّم.',
+    confirm: 'احجز {n} أماكن', confirmOne: 'احجز مكان واحد', booked: 'تم الحجز', reward: 'كسبت {n} ج.م كاش. وري الـQR بتاعك لـ{agency} يوم الرحلة علشان تستلمهم.',
+    myTrips: 'رحلاتي', message: 'كلم المنظّم',
+    adultOne: 'كبير واحد', adultsN: '{n} كبار', kidOne: 'طفل واحد', kidsN: '{n} أطفال', plus: '{a} + {b}',
+    errors: { seats: 'فاضل {n} مكان بس', seatsOne: 'فاضل مكان واحد بس', seatsNone: 'الرحلة كملت خلاص', already: 'انت حاجز الرحلة دي قبل كده', closed: 'الرحلة دي اتقفلت', disclaimer: 'علّم على المربع اللي فوق علشان توافق، وبعدين احجز.', signIn: 'سجّل دخولك تاني علشان تحجز.', other: 'حصلت مشكلة. جرّب تاني.' },
+  },
+  myTrips: {
+    title: 'رحلاتي', upcoming: 'الجاية', past: 'اللي فاتت', emptyUpcoming: 'مفيش رحلات جاية. دوّر على رحلة في الماركت.', emptyPast: 'مفيش رحلات قبل كده.', goMarket: 'روح للماركت',
+    ended: 'خلصت', cancelled: 'اتلغت', cancelledByHost: 'المنظّم لغاها', organizer: 'المنظّم', total: 'الإجمالي', when: 'إمتى', party: 'مين',
+    cancel: 'إلغاء الحجز', cancelAsk: 'تلغي الحجز ده؟', cancelBody: 'أماكنك هترجع للرحلة.', keep: 'خليه', cancelledToast: 'الحجز اتلغى', signIn: 'سجّل دخولك علشان تشوف رحلاتك.', loadFailed: 'معرفناش نجيب رحلاتك.', retry: 'جرّب تاني',
+    messagesNote: 'أرقام التليفونات واللينكات بتتخفى علشان كل حاجة تفضل جوه خرجني.', noMessages: 'مفيش رسايل لسه. اسأل المنظّم عن أي حاجة.', placeholder: 'اكتب للمنظّم…', send: 'ابعت',
+  },
   saved: {
     places: 'أماكن', collections: 'قوايم', emptyTitle: 'لسه ما حفظتش حاجة', emptyBody: 'دوس على علامة الحفظ في أي مكان وهتلاقيه مستنيك هنا.',
     fromTeam: 'محفوظ من {brand}', yours: 'بتوعك', newCollection: 'قايمة جديدة', privateUntilShared: 'خاصة لحد ما تشاركها', added: 'اتحفظ', removed: 'اتشال من المحفوظ',

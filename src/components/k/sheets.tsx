@@ -16,6 +16,7 @@ const PlaceOver = dynamic(() => import('./placeview').then((m) => m.PlaceOverBod
 export { PlaceOver };
 const CollectionView = dynamic(() => import('./collections').then((m) => m.CollectionView), { ssr: false });
 const ListingBody = dynamic(() => import('./market').then((m) => m.ListingBody), { ssr: false });
+const ListingFoot = dynamic(() => import('./market').then((m) => m.ListingFoot), { ssr: false });
 const HostBody = dynamic(() => import('./market').then((m) => m.HostBody), { ssr: false });
 
 export type SheetView = { label: string; body: ReactNode; foot?: ReactNode };
@@ -32,7 +33,7 @@ export function renderSheet(path: string, qc: QueryClient, lang: Lang): SheetVie
   // FORK B: collection, listing, host
   const id = parts[1] ?? '';
   if (parts[0] === 'c') { const col = qc.getQueryData<{ title?: string; titleEn?: string | null; by?: string } | null>(['c', id]); return { label: (col?.by === '5argny' && lang !== 'ar' ? col?.titleEn || col?.title : col?.title) || '', body: <CollectionView key={id} slug={id} sheet /> }; }
-  if (parts[0] === 'marketplace') { const t = qc.getQueryData<{ title?: string; titleEn?: string | null }>(['trips', 'one', id]); return { label: (lang === 'en' && t?.titleEn) || t?.title || '', body: <ListingBody key={id} id={id} /> }; }
+  if (parts[0] === 'marketplace') { const t = qc.getQueryData<{ title?: string; titleEn?: string | null }>(['trips', 'one', id]); return { label: (lang === 'en' && t?.titleEn) || t?.title || '', body: <ListingBody key={id} id={id} />, foot: <ListingFoot key={id} id={id} /> }; }
   if (parts[0] === 'host') return { label: qc.getQueryData<{ name?: string }>(['trips', 'lister', id])?.name || '', body: <HostBody key={id} id={id} /> };
   return { label: '', body: null };
 }

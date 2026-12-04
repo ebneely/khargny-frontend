@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { PageFallback } from '@/components/k/PageFallback';
-import { ListingBody, MarketPage, MarketView } from '@/components/k/market';
+import { ListingBody, ListingFoot, MarketPage, MarketView } from '@/components/k/market';
 import { SheetRoot } from '@/components/k/landing';
 import { localeOf, pageMetadata } from '@/lib/seo';
 
@@ -20,5 +20,5 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 // A Marketplace listing (spec 002 T025): a page on desktop; on a phone, the Marketplace with the listing as a sheet over it.
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <Suspense fallback={<PageFallback />}><SheetRoot page={<MarketPage pin><ListingBody id={id} /></MarketPage>} base={<MarketView />} /></Suspense>;
+  return <Suspense fallback={<PageFallback />}><SheetRoot page={<MarketPage pin side={<ListingFoot id={id} card />}><ListingBody id={id} /></MarketPage>} base={<MarketView />} /></Suspense>;
 }

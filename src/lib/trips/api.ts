@@ -25,6 +25,9 @@ export type Trip = {
   startsAt: string;
   endsAt: string;
   priceEgp: number;
+  /** W43: what a kid pays (null = the adult price); whether kids may come at all. Older servers send neither. */
+  kidPriceEgp?: number | null;
+  kidsAllowed?: boolean;
   seatsTotal: number;
   seatsBooked: number;
   seatsLeft: number;
@@ -75,6 +78,10 @@ export type Lister = {
 export type Booking = {
   id: string;
   seats: number;
+  /** W43 party (older servers send none). */
+  adults?: number;
+  kids?: number;
+  totalEgp?: number | null;
   status: 'booked' | 'cancelled';
   createdAt: string;
   trip: {

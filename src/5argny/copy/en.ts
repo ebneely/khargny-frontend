@@ -113,6 +113,22 @@ export const en = {
       cats: { day_trip: 'Day trips', desert_safari: 'Desert & safari', sea_diving: 'Sea & diving', nile: 'Nile', history: 'History tours', camping: 'Camping', adventure: 'Adventure', food: 'Food' },
     },
   },
+  book: {
+    book: 'Book', full: 'Full', fromPerson: 'from {price} EGP / person', title: "Who's coming?", egp: '{n} EGP',
+    adults: 'Adults (you included)', kids: 'Kids', fewer: 'Fewer', more: 'More', babies: 'Babies under 3 sit on a lap, no seat needed.',
+    priceLine: '{party} × {price}', total: 'Total', free: 'Free', pay: 'You pay the organizer directly. 5argny never takes your money.',
+    disclaimer: 'I accept: this trip is not supervised by 5argny, and any issue is between me and the organizer.',
+    confirm: 'Book {n} seats', confirmOne: 'Book 1 seat', booked: "You're booked", reward: 'You earned {n} EGP cash. Show your QR to {agency} on the trip day to collect it.',
+    myTrips: 'My trips', message: 'Message the organizer',
+    adultOne: '1 adult', adultsN: '{n} adults', kidOne: '1 kid', kidsN: '{n} kids', plus: '{a} + {b}',
+    errors: { seats: 'Only {n} seats left', seatsOne: 'Only 1 seat left', seatsNone: 'This trip is full now', already: 'You already booked this trip', closed: 'This trip is closed', disclaimer: 'Tick the box above to accept, then book.', signIn: 'Sign in again to book.', other: 'Something went wrong. Try again.' },
+  },
+  myTrips: {
+    title: 'My trips', upcoming: 'Upcoming', past: 'Past', emptyUpcoming: 'No upcoming trips. Find one in the Marketplace.', emptyPast: 'No past trips yet.', goMarket: 'Go to the Marketplace',
+    ended: 'Ended', cancelled: 'Cancelled', cancelledByHost: 'Cancelled by the organizer', organizer: 'Organizer', total: 'Total', when: 'When', party: 'Who',
+    cancel: 'Cancel booking', cancelAsk: 'Cancel this booking?', cancelBody: 'Your seats go back to the trip.', keep: 'Keep it', cancelledToast: 'Booking cancelled', signIn: 'Sign in to see your trips.', loadFailed: "We couldn't load your trips.", retry: 'Try again',
+    messagesNote: 'Phone numbers and links are hidden so everything stays inside 5argny.', noMessages: 'No messages yet. Ask the organizer anything.', placeholder: 'Write to the organizer…', send: 'Send',
+  },
   saved: {
     places: 'Places', collections: 'Collections', emptyTitle: 'Nothing saved yet', emptyBody: 'Tap the bookmark on any place and it waits for you here.',
     fromTeam: 'Saved from {brand}', yours: 'Yours', newCollection: 'New collection', privateUntilShared: 'Private until you share it', added: 'Saved', removed: 'Removed from saved',
