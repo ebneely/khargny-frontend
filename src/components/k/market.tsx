@@ -94,12 +94,14 @@ export function MarketView() {
   const setV = (v: string) => { setOnly(v === '1'); const p = new URLSearchParams(location.search); if (v === '1') p.set('v', '1'); else p.delete('v'); history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`); };
   return <Shell cur="market" right={<MarketTrending list={every} />}>
     <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><h1 className="t-display grow">{c.market.title}</h1></div>
+    <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['trips', c.chat.trips], ['chat', c.chat.tab]]} val={tab} onPick={pickTab} /></div>
+    {tab === 'chat' ? <ChatList /> : <>
     <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['0', c.market.all], ['1', c.market.verifiedOnly]]} val={only ? '1' : '0'} onPick={setV} /></div>
     {isLoading ? <MarketSkeleton /> : isError && !trips.length ? <Failed error={error} retry={refetch} /> : list.length ? list.map((t) => { const kind = kindOf(t.agency.kind); return <Link key={t.id} className="card post press" data-item href={`${langPrefix(lang)}/marketplace/${t.id}/`} style={{ display: 'block' }}>
       <div className="media" style={{ aspectRatio: '16/11' }}><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
       <div style={{ padding: '12px 14px 14px' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><Verified on={t.agency.verified} /><span className="t-small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><L n={kindIcon[kind]} />{c.market.hostKinds[kind]}</span><HostTrips id={t.agency.id} /><span className="grow" /></div>
         <b className="t-head" style={{ display: 'block' }}>{tripTitle(t, lang)}</b><p className="t-small" data-route style={{ marginTop: 2 }}>{tripRoute(t, lang, c.market.from)}</p><p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} /></div></Link>; })
-      : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}
+      : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}</>}
   </Shell>;
 }
 
