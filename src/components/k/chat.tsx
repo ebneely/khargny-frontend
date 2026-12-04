@@ -12,7 +12,9 @@ import { ApiError } from '@/lib/api/client';
 import { coverSrc, useMe } from '@/lib/trips/api';
 import { startChat, useChats, useThread, type ChatRow } from '@/lib/chat/api';
 import { buildRows, listTime, sendErrorText, type Side } from '@/lib/chat/thread';
+import { focusOf } from '@/lib/photo-frame';
 import { L } from './icons';
+import { FrameImg } from './frame-img';
 import { Btn } from './bits';
 import { StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
@@ -61,6 +63,16 @@ export function ChatList() {
   const open = useOpenChat();
   // the list is fresh whenever the tab comes back
   useEffect(() => { const on = () => { if (document.visibilityState === 'visible' && signed) void refetch(); }; document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on); }, [signed, refetch]);
+  // a chat_message notification lands here with ?chat=<conversation id>: that thread opens once the list has it (once)
+  const opened = useRef(false);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('chat');
+    if (!id || !rows || opened.current) return;
+    opened.current = true;
+    const p = new URLSearchParams(location.search); p.delete('chat'); history.replaceState(history.state, '', `${location.pathname}?${p}`);
+    const row = rows.find((r) => r.id === id);
+    if (row) open(row);
+  }, [rows, open]);
   if (me.token === undefined) return null;
   if (!signed) return <StateBlock icon="message-circle" title={c.chat.signIn} action={<Btn label={c.account.signIn} kind="primary" act="chat-sign-in" onClick={() => openSheet(c.account.signIn, <AuthSheet start="in" />)} />} />;
   if (isLoading) return <div className="card" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="chat-row"><Sk w={48} h={48} r={12} /><span className="grow"><Sk w="60%" h={14} /><Sk w="80%" h={12} style={{ marginTop: 6 }} /></span></div>)}</div>;
@@ -70,7 +82,7 @@ export function ChatList() {
   return <div className="card" data-chat-list>{rows.map((r) => {
     const last = r.lastMessage;
     return <button key={r.id} type="button" className="chat-row press" data-chat={r.id} onClick={() => open(r)}>
-      {r.trip.coverUrl ? <img decoding="async" src={coverSrc(r.trip)} alt="" /> : <span className="chat-av">{otherName(r)[0]}</span>}
+      {r.trip.coverUrl ? <FrameImg f={focusOf(r.trip.focus)} decoding="async" src={coverSrc(r.trip)} alt="" /> : <span className="chat-av">{otherName(r)[0]}</span>}
       <span className="grow">
         <span className="chat-row-top"><b dir="auto">{tripTitle(r.trip, lang)}</b>{last ? <span className="t-small">{listTime(new Date(last.createdAt), now, lang, c.chat)}</span> : null}</span>
         <span className="t-small" dir="auto">{otherName(r)}</span>
@@ -111,7 +123,7 @@ function ThreadView({ side, row }: { side: Side; row: ChatRow }) {
 
   return <div ref={ref} className="chat-thread" data-thread={row.id}>
     <Link className="chat-trip press" href={`${langPrefix(lang)}/marketplace/${row.trip.id}/`} data-act="chat-trip">
-      {row.trip.coverUrl ? <img decoding="async" src={coverSrc(row.trip)} alt="" /> : null}
+      {row.trip.coverUrl ? <FrameImg f={focusOf(row.trip.focus)} decoding="async" src={coverSrc(row.trip)} alt="" /> : null}
       <span className="grow"><b dir="auto">{tripTitle(row.trip, lang)}</b><span className="t-small" dir="auto">{otherName(row)}</span></span><L n="chevron-right" />
     </Link>
     <div className="chat-log" role="log" aria-live="polite">

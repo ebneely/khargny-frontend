@@ -9,7 +9,9 @@ import { animate } from 'motion';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { fill } from '@5argny/core/copy';
 import { coverSrc, tripsRequest, useMe, useTrip, useTripsToken, type Me, type Message, type Reward, type Trip } from '@/lib/trips/api';
+import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { L } from './icons';
+import { FrameImg } from './frame-img';
 import { Btn, Bit, Seg, Tag } from './bits';
 import { Shell } from './Shell';
 import { Failed, StateBlock, Sk } from './states';
@@ -22,7 +24,7 @@ import { adultsMax, bookProblem, clampParty, egpNumber, kidPrice, kidsMax, party
 /** A row of GET /tourism/customer/bookings (W43 My trips). */
 export type BookingRow = {
   id: string; status: 'booked' | 'cancelled'; adults: number; kids: number; seats: number; totalEgp: number | null; createdAt: string; cancelledAt: string | null; rated: boolean;
-  trip: { id: string; title: string; titleEn: string | null; destination: string; startsAt: string; endsAt: string; status: string; priceEgp: number; kidPriceEgp: number | null; monitored: boolean; coverUrl: string | null };
+  trip: { id: string; title: string; titleEn: string | null; destination: string; startsAt: string; endsAt: string; status: string; priceEgp: number; kidPriceEgp: number | null; monitored: boolean; coverUrl: string | null; focus?: unknown };
   agency: { id: string; name: string };
 };
 type Booked = { booking: { id: string; adults?: number; kids?: number; seats: number }; reward: Reward | null };
@@ -196,7 +198,7 @@ function BookingSheet({ b, upcoming }: { b: BookingRow; upcoming: boolean }) {
   const { c, openSheet } = useK();
   const m = c.myTrips, money = useMoney(), status = useStatusText();
   return <div style={{ padding: '4px 0 16px' }} data-booking-sheet={b.id}>
-    {b.trip.coverUrl ? <div className="book-cover"><img decoding="async" src={coverSrc(b.trip)} alt="" /></div> : null}
+    {b.trip.coverUrl ? <div className="book-cover"><img decoding="async" src={coverSrc(b.trip)} alt="" style={frameStyle(focusOf(b.trip.focus))} /></div> : null}
     <div className="row"><L n="calendar" /><span className="grow"><span className="t-small" style={{ display: 'block' }}>{m.when}</span><b><When at={b.trip.startsAt} /></b></span></div>
     <div className="row"><L n="users" /><span className="grow"><span className="t-small" style={{ display: 'block' }}>{m.party}</span><b>{partyLine(c.book, b.adults, b.kids)}</b></span></div>
     <div className="row"><L n="user" /><span className="grow"><span className="t-small" style={{ display: 'block' }}>{m.organizer}</span><b dir="auto">{b.agency.name}</b></span></div>
@@ -250,6 +252,19 @@ export function MyTripsView() {
   const status = useStatusText();
   const rows = tab === 'upcoming' ? up.data : past.data && gone.data ? [...past.data, ...gone.data].sort((a, b) => Date.parse(b.trip.startsAt) - Date.parse(a.trip.startsAt)) : undefined;
   const failed = tab === 'upcoming' ? up : past.isError ? past : gone;
+  // a booking notification lands here with ?booking=<id>: its sheet opens from Upcoming, else from Past (past + cancelled)
+  const target = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (target.current === undefined) target.current = new URLSearchParams(location.search).get('booking');
+    const id = target.current;
+    if (!id || !rows) return;
+    const b = rows.find((x) => x.id === id);
+    if (!b && tab === 'upcoming') { setTab('past'); return; } // eslint-disable-line react-hooks/set-state-in-effect -- the address is read after mount, as the tab switch above
+    target.current = null;
+    const p = new URLSearchParams(location.search); p.delete('booking'); if (tab === 'past') p.set('tab', 'past');
+    history.replaceState(history.state, '', `${location.pathname}${p.toString() ? '?' + p : ''}`);
+    if (b) openSheet(tripTitle(b.trip, lang), <BookingSheet b={b} upcoming={tab === 'upcoming'} />);
+  }, [rows, tab, lang, openSheet]);
   const head = <div className="page-pad" style={{ margin: '4px 0 12px' }}><h1 className="t-display" style={{ marginBottom: 10 }}>{m.title}</h1>
     <Seg opts={[['upcoming', m.upcoming], ['past', m.past]]} val={tab} onPick={pick} /></div>;
   let body;
@@ -262,7 +277,7 @@ export function MyTripsView() {
     : <StateBlock icon="history" title={m.emptyPast} />;
   else body = <section className="group" data-list={tab}>{rows.map((b) => <Fragment key={b.id}><button type="button" className="row press trip-row" data-act="booking-open" data-booking={b.id} style={{ width: '100%', textAlign: 'start' }}
     onClick={() => openSheet(tripTitle(b.trip, lang), <BookingSheet b={b} upcoming={tab === 'upcoming'} />)}>
-    {b.trip.coverUrl ? <img decoding="async" src={coverSrc(b.trip)} alt="" /> : <span className="trip-row-ph"><L n="route" /></span>}
+    {b.trip.coverUrl ? <FrameImg f={focusOf(b.trip.focus)} decoding="async" src={coverSrc(b.trip)} alt="" /> : <span className="trip-row-ph"><L n="route" /></span>}
     <span className="grow" style={{ minWidth: 0 }}><b style={{ display: 'block' }}>{tripTitle(b.trip, lang)}</b>
       <span className="t-small" style={{ display: 'block' }}><When at={b.trip.startsAt} /></span>
       <span className="bits"><Bit icon="users">{partyLine(c.book, b.adults, b.kids)}</Bit><Bit icon="user">{b.agency.name}</Bit></span></span>

@@ -46,10 +46,19 @@ export function notificationTime(iso: string, now: Date, lang: 'en' | 'ar', word
   return `${day} · ${time}`;
 }
 
-/** Where tapping an item goes: a booking -> My trips, a place -> its page; anything else stays put (null). */
+/**
+ * Where tapping an item goes (the backend's outboxUrl): a booking -> that booking in My trips (W52), a chat -> its thread in
+ * the Marketplace Chat tab (W62), a coupon -> its page (W66), a place -> its page; anything else stays put (null).
+ */
 export function notificationTarget(url: string | null, lang: 'en' | 'ar'): string | null {
   if (!url) return null;
-  if (/^\/trips\/booking\//.test(url)) return `${langPrefix(lang)}/trips/me/`;
+  const pre = langPrefix(lang);
+  const booking = /^\/trips\/booking\/([^/?#]+)(?:\/chat)?\/?$/.exec(url); // "/chat": older chat_message items (before W45)
+  if (booking) return `${pre}/account/trips/?booking=${encodeURIComponent(booking[1])}`;
+  const chat = /^\/chats\/([^/?#]+)\/?$/.exec(url);
+  if (chat) return `${pre}/marketplace/?tab=chat&chat=${encodeURIComponent(chat[1])}`;
+  const coupon = /^\/account\/coupons\/([^/?#]+)\/?$/.exec(url);
+  if (coupon) return `${pre}/account/coupons/${encodeURIComponent(coupon[1])}/`;
   const place = /^\/explorer\/([^/?#]+)\/([^/?#]+)\/?$/.exec(url);
   if (place) return `${langPrefix(lang)}/explorer/${place[1]}/${place[2]}/`;
   return null;

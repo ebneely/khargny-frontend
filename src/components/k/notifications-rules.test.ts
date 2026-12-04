@@ -35,10 +35,15 @@ describe('notificationTime', () => {
 });
 
 describe('notificationTarget', () => {
-  it('booking -> My trips, place -> place page, anything else -> nothing', () => {
-    expect(notificationTarget('/trips/booking/b1', 'en')).toBe('/trips/me/');
-    expect(notificationTarget('/trips/booking/b1/chat', 'ar')).toBe('/ar/trips/me/');
+  // WEBREL2: booking -> that booking in My trips (W52), chat -> its thread (W62), coupon -> its page (W66)
+  it('booking -> that booking in My trips, chat -> its thread, coupon -> its page, place -> place page, anything else -> nothing', () => {
+    expect(notificationTarget('/trips/booking/b1', 'en')).toBe('/account/trips/?booking=b1');
+    expect(notificationTarget('/trips/booking/b1/chat', 'ar')).toBe('/ar/account/trips/?booking=b1');
+    expect(notificationTarget('/chats/c9', 'en')).toBe('/marketplace/?tab=chat&chat=c9');
+    expect(notificationTarget('/chats/c9', 'ar')).toBe('/ar/marketplace/?tab=chat&chat=c9');
+    expect(notificationTarget('/account/coupons/k7', 'ar')).toBe('/ar/account/coupons/k7/');
     expect(notificationTarget('/explorer/cairo/zooba', 'ar')).toBe('/ar/explorer/cairo/zooba/');
+    expect(notificationTarget('/agency/chats/c9', 'en')).toBeNull();
     expect(notificationTarget('/agency/bookings', 'en')).toBeNull();
     expect(notificationTarget(null, 'en')).toBeNull();
   });

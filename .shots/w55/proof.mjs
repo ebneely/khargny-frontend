@@ -148,12 +148,12 @@ async function run(browser, lang) {
   check(`${lang}: successful PUT keeps the switch off`, (await cm.getAttribute('aria-checked')) === 'false' && JSON.stringify(log.puts[1]) === '{"chat_message":false}');
   await shot(page, `${lang}-6-settings-saved`);
 
-  // back to the list, tap a booking item -> My trips
+  // back to the list, tap a booking item -> that booking in My trips (WEBREL2: was /trips/me/, now /account/trips/?booking=<id>, W52)
   await page.keyboard.press('Escape'); await settle(page, 700);
   await sheet.locator('[data-act="notification"]').nth(0).scrollIntoViewIfNeeded();
   await sheet.locator('[data-act="notification"]').nth(0).click();
-  await page.waitForURL(/\/trips\/me\/?$/, { timeout: 10_000 }).catch(() => {});
-  check(`${lang}: booking item opens My trips`, new URL(page.url()).pathname === `${lang === 'ar' ? '/ar' : ''}/trips/me/`, page.url());
+  const hit = await page.waitForURL(/\/account\/trips\/\?booking=b-1$/, { timeout: 10_000 }).then(() => true, () => false);
+  check(`${lang}: booking item opens that booking in My trips`, hit && new URL(page.url()).pathname === `${lang === 'ar' ? '/ar' : ''}/account/trips/`, page.url());
   check(`${lang}: reads posted = 2`, log.reads.length === 2);
   await ctx.close();
 

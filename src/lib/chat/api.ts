@@ -12,7 +12,7 @@ import {
 
 export type ChatRow = {
   id: string;
-  trip: { id: string; title: string; titleEn: string | null; coverUrl: string | null; startsAt: string };
+  trip: { id: string; title: string; titleEn: string | null; coverUrl: string | null; startsAt: string; focus?: unknown };
   agency?: { id: string; name: string };
   customer?: { name: string };
   unread: number;
