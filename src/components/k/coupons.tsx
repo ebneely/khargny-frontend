@@ -13,6 +13,8 @@ import { couponCapLine, couponStub, couponTitle, couponUntilLine, couponWhere, p
 import { Btn, Seg } from './bits';
 import { L } from './icons';
 import { useK } from './KProvider';
+import { Shell } from './Shell';
+import { AccountGroup } from './account';
 
 const mine = <T,>(token: string, path: string) => apiRequest<T>('GET', `/v1/me/coupons${path}`, { headers: { Authorization: `Bearer ${token}` } });
 
@@ -89,8 +91,18 @@ function CouponsList() {
   </div>;
 }
 
+/** /account/coupons/:id (the `coupon_received` push opens it): the coupon as a page; a guest gets the sign-in group first. */
+export function CouponPage({ id }: { id: string }) {
+  const { c } = useK();
+  const me = useMe();
+  return <Shell cur="profile">
+    <h1 className="t-display page-pad" style={{ margin: '4px 0 12px' }}>{c.coupons.title}</h1>
+    {me.token === undefined ? null : me.token && me.data ? <CouponBody id={id} /> : <AccountGroup />}
+  </Shell>;
+}
+
 /** One coupon: the ticket, its rotating QR and code. Used while open (the cashier just redeemed it): the stub tears. */
-function CouponBody({ id }: { id: string }) {
+export function CouponBody({ id }: { id: string }) {
   const { c, lang } = useK();
   const w = c.coupons;
   const me = useMe();
