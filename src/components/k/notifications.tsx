@@ -84,13 +84,20 @@ function NotificationsSheet() {
           <span className="grow" style={{ minWidth: 0 }}>
             <span dir="auto" style={{ display: 'block', fontWeight: x.readAt ? 500 : 800 }}>{x.title}</span>
             {x.body ? <span dir="auto" className="t-small" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{x.body}</span> : null}
-            <span className="t-micro" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ display: 'block', marginTop: 2 }}>{notificationTime(x.createdAt, now, lang, n)}</span>
+            <When iso={x.createdAt} now={now} />
           </span>
         </button>)}
         {isFetchNextPageError ? <div className="row" role="alert"><span className="grow t-small">{n.moreFailed}</span><Btn label={n.retry} kind="secondary" act="notifications-more" onClick={() => void fetchNextPage()} /></div> : null}
         {hasNextPage ? <div ref={more} className="row sk" aria-busy={isFetchingNextPage} data-more="notifications"><span className="grow">{n.title}</span></div> : null}
       </section>}
   </div>;
+}
+
+/** "Today · 7:30 PM": the time is its own left-to-right run, so Arabic never shows it as "PM 7:30". */
+function When({ iso, now }: { iso: string; now: Date }) {
+  const { c, lang } = useK();
+  const label = notificationTime(iso, now, lang, c.notifications), cut = label.lastIndexOf(' · ');
+  return <span className="t-micro" data-when={label} style={{ display: 'block', marginTop: 2 }}>{label.slice(0, cut)} · <bdi dir="ltr">{label.slice(cut + 3)}</bdi></span>;
 }
 
 /** Per-type switches from notification-prefs, grouped by audience. Each change is sent at once; a failure puts the switch back. */
