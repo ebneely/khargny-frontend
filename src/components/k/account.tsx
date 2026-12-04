@@ -323,7 +323,7 @@ function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, au
     {hint ? <span className="t-small" style={{ fontWeight: 500 }}>{hint}</span> : null}</label>;
 }
 
-/** `onDone` runs after the sheet closed on a signed-in account (W52: Book carries on with the booking). */
+/** `onDone` runs after the sheet closed on a signed-in account (W52: Book carries on with the booking; row 16: Message the host goes on to the thread). */
 export function AuthSheet({ start, onDone }: { start: 'in' | 'up'; onDone?: () => void }) {
   const { c, lang, closeTop, toast } = useK();
   const a = c.account, err = useErr(), queries = useQueryClient();

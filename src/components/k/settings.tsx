@@ -73,7 +73,9 @@ export function SettingsView() {
       {/* W52 (row 14): My trips sits beside Saved, the same row */}
       <Link className="row press" href={`${langPrefix(lang)}/account/trips/`} data-act="my-trips"><L n="calendar-check" /><span className="grow"><b>{c.myTrips.title}</b></span><L n="chevron-right" /></Link>
       <TicketsRow />
-      <NotificationsRow /></section>
+      <NotificationsRow />
+      {/* row 16: the chats with organizers, the Marketplace's Chat sub-tab */}
+      <Link className="row press" href={`${langPrefix(lang)}/marketplace/?tab=chat`} data-act="open-chat"><L n="message-circle" /><span className="grow"><b>{c.chat.title}</b><br /><span className="t-small">{c.chat.accountSub}</span></span><L n="chevron-right" /></Link></section>
     <Group title={c.settings.preferences}>
       <div className="row"><span className="grow">{c.settings.appearance}</span><Seg opts={[['light', c.settings.light], ['dark', c.settings.dark], ['auto', c.settings.auto]]} val={theme} onPick={pickTheme} /></div>
       <div className="row"><span className="grow">{c.settings.language}</span><Seg opts={[['en', c.settings.english], ['ar', c.settings.arabic]]} val={lang} onPick={pickLang} /></div>

@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is */
 // The Marketplace from proto/app.js Market(), ListingContent(), HostContent(), Reviews(), RightRail('market'):
 // free listings from the tourism routes (level=free), the host's public profile, reviews from people who went.
-// Bits are icon + text, never "·". W52: the listing's foot books the trip (booking.tsx); its message pill shows once you booked.
+// Bits are icon + text, never "·". W52: the listing's foot books the trip (booking.tsx); messaging the host opens the in-site chat (row 16, ./chat).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
@@ -23,7 +23,8 @@ import { useShare } from './place';
 import { Shell } from './Shell';
 import { Failed, StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
-import { anyMF, isDayTrip, readMF, tripDate, tripParams, tripTitle } from './market-filters';
+import { anyMF, isDayTrip, loc, readMF, tripDate, tripParams, tripTitle } from './market-filters';
+import { ChatList, useMessageHost } from './chat';
 
 export { tripTitle, tripDate }; // they live with the Marketplace's other pure helpers (market-filters.ts), which the top search reads too
 function useLength() {
@@ -71,21 +72,31 @@ export function MarketView() {
   // row 70: the switch flips at once (local state), the address follows quietly; a push re-rendered late and the pill slid to the old side
   const [only, setOnly] = useState(sp.get('v') === '1');
   useEffect(() => { setOnly(sp.get('v') === '1'); }, [sp]);
+  // row 16: Trips | Chat, switched the same way (local state first, the address follows with ?tab=chat)
+  const [tab, setTab] = useState(sp.get('tab') === 'chat' ? 'chat' : 'trips');
+  useEffect(() => { setTab(sp.get('tab') === 'chat' ? 'chat' : 'trips'); }, [sp]);
+  const host = useMessageHost();
+  // an old booking's Messages (/trips/me) lands here with ?open=<tripId>: its thread opens over the Chat list
+  const opened = useRef(false);
+  useEffect(() => { const id = sp.get('open'); if (!id || opened.current || !host.ready) return; opened.current = true; host.ask(id); const p = new URLSearchParams(location.search); p.delete('open'); history.replaceState(null, '', `${location.pathname}?${p}`); }, [sp, host]);
   const { data: trips = [], isLoading, isError, error, refetch } = useTrips(tripParams(m, q));
   const { data: every = [] } = useTrips({ level: 'free' }); // the rail ranks every trip, whatever the list is showing
   const length = useLength();
   // Length is judged here: the server has no duration (a day trip starts and ends on the same Cairo day)
   const list = trips.filter((t) => (!only || t.agency.verified) && (!m.len || isDayTrip(t) === (m.len === 'day')));
   const set = anyMF(m) || !!q || only;
+  const pickTab = (v: string) => { setTab(v); const p = new URLSearchParams(location.search); if (v === 'chat') p.set('tab', 'chat'); else p.delete('tab'); history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`); };
   const setV = (v: string) => { setOnly(v === '1'); const p = new URLSearchParams(location.search); if (v === '1') p.set('v', '1'); else p.delete('v'); history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`); };
   return <Shell cur="market" right={<MarketTrending list={every} />}>
     <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><h1 className="t-display grow">{c.market.title}</h1></div>
+    <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['trips', c.chat.trips], ['chat', c.chat.tab]]} val={tab} onPick={pickTab} /></div>
+    {tab === 'chat' ? <ChatList /> : <>
     <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['0', c.market.all], ['1', c.market.verifiedOnly]]} val={only ? '1' : '0'} onPick={setV} /></div>
     {isLoading ? <MarketSkeleton /> : isError && !trips.length ? <Failed error={error} retry={refetch} /> : list.length ? list.map((t) => { const kind = kindOf(t.agency.kind); return <Link key={t.id} className="card post press" data-item href={`${langPrefix(lang)}/marketplace/${t.id}/`} style={{ display: 'block' }}>
       <div className="media" style={{ aspectRatio: '16/11', overflow: 'hidden' }}><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...frameStyle(focusOf(t.focus)) }} /></div>
       <div style={{ padding: '12px 14px 14px' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><Verified on={t.agency.verified} /><span className="t-small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><L n={kindIcon[kind]} />{c.market.hostKinds[kind]}</span><HostTrips id={t.agency.id} /><span className="grow" /></div>
         <b className="t-head" style={{ display: 'block' }}>{tripTitle(t, lang)}</b><p className="t-small" data-route style={{ marginTop: 2 }}>{tripRoute(t, lang, c.market.from)}</p><p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} /></div></Link>; })
-      : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}
+      : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}</>}
   </Shell>;
 }
 
@@ -109,6 +120,7 @@ export function ListingBody({ id }: { id: string }) {
   const length = useLength();
   const share = useShare();
   const report = useReportTrip();
+  const message = useMessageHost();
   const [liked, setLiked] = useState<boolean | null>(null);
   if (!t) return null;
   const kind = kindOf(t.agency.kind), on = liked ?? t.liked;
@@ -126,6 +138,7 @@ export function ListingBody({ id }: { id: string }) {
       {rate ? <span className="host-rate"><Stars r={rate} /><b>{rate.toFixed(1)}</b><span className="t-small">{fill(c.market.reviewsN, { n: host!.metrics.ratingCount })}</span></span> : null}
       {host ? <span className="t-small" style={{ display: 'block' }}>{fill(host.metrics.trips === 1 ? c.market.hostLineOne : c.market.hostLine, { kind: c.market.hostKinds[kind], n: host.metrics.trips, brand: c.brand })}</span> : null}
       <span className="t-small" style={{ display: 'block', color: t.agency.verified ? 'var(--good)' : 'var(--warn)', marginTop: 4 }}>{t.agency.verified ? (kind === 'office' ? c.market.checkedIdLicence : c.market.checkedId) : c.market.notChecked}</span></span><L n="chevron-right" /></Link></Group>
+    <div className="page-pad" style={{ margin: '12px 0' }}><button type="button" className="btn primary wide press" data-act="message-host" disabled={message.busy} aria-busy={message.busy} onClick={() => message.ask(t.id)} style={{ height: 44 }}><L n="message-circle" />{c.market.messageHost}</button></div>
     {t.destinationMapsUrl ? <div className="page-pad" style={{ margin: '12px 0' }}><a className="btn secondary wide press" data-act="open-route" href={t.destinationMapsUrl} target="_blank" rel="noopener noreferrer" style={{ height: 44 }}><L n="navigation" />{c.market.openRoute}</a></div> : null}
     {items.length ? <Group title={c.market.included}>{items.map((x) => <div key={x.id} className="row" data-include={x.slug}><L n={iconOr(x.icon, 'check')} /><span className="grow">{lang === 'ar' ? x.nameAr : x.nameEn}</span></div>)}</Group>
       : includes.length ? <Group title={c.market.included}>{includes.map((x) => <div key={x} className="row"><Ic n="check" /><span className="grow">{x}</span></div>)}</Group> : null}
@@ -160,7 +173,7 @@ export function ListingFoot({ id, card }: { id: string; card?: boolean }) {
     <button type="button" className="btn primary press book-btn" data-act="book" disabled={st === 'full'} onClick={() => book(t)}>
       {st === 'full' ? c.book.full : <><span>{c.book.book}</span><small>{t.priceEgp ? fill(c.book.fromPerson, { price: egpNumber(t.priceEgp) }) : c.book.free}<span aria-hidden="true"> · </span>{fill(c.market.seatsLeft, { n: t.seatsLeft })}</small></>}
     </button>
-    {mine ? <button type="button" className="btn secondary press book-side" data-act="message-host" onClick={() => openSheet(c.book.message, <ThreadSheet bookingId={mine.id} />)}><L n="message-circle" />{c.market.messageHost}</button> : null}
+    {mine ? <button type="button" className="btn secondary press book-side" data-act="booking-message" onClick={() => openSheet(c.book.message, <ThreadSheet bookingId={mine.id} />)}><L n="message-circle" />{c.market.messageHost}</button> : null}
   </>;
   return card ? <div className="card book-card" style={{ padding: 14, display: 'grid', gap: 8 }}>{foot}</div> : foot;
 }

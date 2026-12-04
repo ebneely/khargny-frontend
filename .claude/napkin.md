@@ -13,8 +13,9 @@
 ## Code
 - 2026-12-04: `Btn` (bits.tsx) has no `type`, so inside a `<form>` it submits, and its `icon` takes only stroke names (no `star`, `trash-2`). Do instead: `e.preventDefault()` in its onClick inside forms; for a Lucide icon pass `label={<><L n="star" />{text}</>}`.
 - 2026-12-04: "8:30 PM" inside Arabic (RTL) text renders as "PM 8:30". Do instead: wrap the Latin time in `<bdi dir="ltr">`, and look at the AR screenshot, not just innerText (which reads it in the right order).
-=======
+- 2026-12-04: resolving a merge conflict by deleting only `<<<<<<<` left `=======`/`>>>>>>>` committed (WEBREL2, napkin). Do instead: replace the whole hunk in one edit, then `git grep -nE '^(<<<<<<<|=======|>>>>>>>)'` before every merge commit.
 - 2026-12-04: `src/components/k/home.tsx` is stored with mixed line endings; the Edit tool rewrote every line to CRLF (111-line diff for a 3-line change). Do instead: check `git ls-files --eol <file>`; for `i/mixed` files, patch with a string replace from `git show HEAD:<file>` and confirm `git diff --stat` before committing.
 - 2026-12-04: place pages are ISR with server-hydrated data, so Playwright route mocks never reach their first render. Do instead: run `next start` with `API_INTERNAL_URL` pointing at a local mock; to change the mock, stop the server, delete `.next/server/app/{en,ar}/explorer/<city>/<slug>.*` and `.next/cache/fetch-cache`, and start again (`x-prerender-revalidate` was unreliable: the unprefixed EN URL answered 404 through the locale rewrite).
->>>>>>> b43-frameweb
+- 2026-12-04: PowerShell `.Replace()` edits on TSX silently did nothing (line-ending mismatch) or mangled text ("`${...}`" expanded, "`f" became a form feed); tsc still passed because an unused import is not an error. Do instead: edit source with the Edit tool only, and grep that each intended line is there before committing.
+- 2026-12-04: the brief's proof port (3155) was held by another session's proof. Do instead: check `Get-NetTCPConnection -LocalPort <p>` first and use a free port; never stop someone else's process.
 - 2026-12-04: a constant exported from a `'use client'` file arrives in a server component as a client reference (truthy), not its value. Do instead: put flags a server route reads in a plain module (e.g. `src/components/k/map-on.ts`).
