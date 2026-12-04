@@ -36,7 +36,6 @@ import { whereParams } from './where';
 import { useAreaCounts, CategoryPicker, readF } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname, useSelectedLayoutSegments } from 'next/navigation';
-import { warmMapkit } from './mapkit';
 
 // row 119: Home, Explore, Map, Marketplace, Account; Saved moved into Account (a row at its top), Settings became Account
 export const NAV: [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][] = [['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['map', '/map/', 'map'], ['market', '/marketplace/', 'market'], ['profile', '/account/', 'account']];
@@ -140,9 +139,10 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
   }, []);
   // W32: the MapKit script is warmed once per page load, after the window has loaded and then at idle, so KeepAlive's
   // route prefetch queue (KeepAlive.tsx) runs first. Only the script warms — never the token, never a map. saveData skips.
+  // The import is dynamic so MapKit's module stays out of the shell bundle; it is only fetched when the warm-up runs.
   useEffect(() => {
     let idle: ReturnType<typeof requestIdleCallback> | ReturnType<typeof setTimeout> | undefined, off = false;
-    const go = () => { if (!off) void warmMapkit(); };
+    const go = () => { if (!off) void import('./mapkit').then((m) => m.warmMapkit()); };
     const warm = () => {
       if (off) return;
       idle = 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 5000 }) : setTimeout(go, 2500);

@@ -18,7 +18,8 @@ async function token(): Promise<string> {
 
 let scriptReady: Promise<void> | null = null;
 /** The MapKit JS script tag, appended once; the ready promise is shared by every caller so a retry (a failed token never
- *  touches it) never appends a second tag. A failed script removes its tag and clears the promise, so a retry appends afresh. */
+ *  touches it) never appends a second tag. A failed script removes its tag and clears the promise, so a retry appends afresh.
+ *  A 15 s guard does the same when the tag loads but MapKit never reports ready (a chunk failed), so the promise cannot hang. */
 function appendScript(): Promise<void> {
   if (scriptReady) return scriptReady;
   scriptReady = new Promise<void>((resolve, reject) => {
@@ -31,8 +32,13 @@ function appendScript(): Promise<void> {
       document.head.appendChild(s);
     }
     const tag = s;
-    window.__mapkitReady = resolve; // MapKit calls it when the core script is ready
-    tag.onerror = () => { scriptReady = null; tag.remove(); reject(new Error('MAPKIT_LOAD')); };
+    let done = false;
+    // the script tag alone is not proof: MapKit fires __mapkitReady only once its chunks are in; if it never does
+    // (a chunk failed), the promise would hang forever. 15 s and the tag is pulled so a retry starts afresh.
+    const fail = () => { if (done) return; done = true; scriptReady = null; tag.remove(); reject(new Error('MAPKIT_LOAD')); };
+    const t = setTimeout(fail, 15_000);
+    window.__mapkitReady = () => { if (done) return; done = true; clearTimeout(t); resolve(); }; // MapKit calls it when the core script is ready
+    tag.onerror = () => { clearTimeout(t); fail(); };
   });
   return scriptReady;
 }

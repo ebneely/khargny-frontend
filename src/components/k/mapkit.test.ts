@@ -48,15 +48,14 @@ describe('MapKit loader (W32)', () => {
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const fresh = async () => { vi.resetModules(); return import('./mapkit'); };
-  // Node 24 has a real navigator without `connection`; define our own so every test reads a plain object.
-  const setNavigator = (value: unknown) => Object.defineProperty(globalThis, 'navigator', { value, configurable: true, writable: true });
 
   beforeEach(() => {
     dom = makeDom();
     mk = { init: vi.fn(), language: '' };
     vi.stubGlobal('window', dom.window);
     vi.stubGlobal('document', dom.document);
-    setNavigator({});
+    // a plain navigator so every test reads an object without `connection` (unstubbed again in afterEach)
+    vi.stubGlobal('navigator', {});
   });
 
   afterEach(() => {
@@ -179,7 +178,7 @@ describe('MapKit loader (W32)', () => {
   });
 
   it('saveData skips the warm-up', async () => {
-    setNavigator({ connection: { saveData: true } });
+    vi.stubGlobal('navigator', { connection: { saveData: true } });
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const { warmMapkit } = await fresh();
@@ -188,5 +187,59 @@ describe('MapKit loader (W32)', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(dom.tags).toHaveLength(0);
+  });
+
+  it('a script error rejects and a retry appends a fresh tag', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(ok));
+    vi.stubGlobal('fetch', fetchMock);
+    const { loadMapkit } = await fresh();
+
+    // the rejection is handled from the start, so the pending failure is never an unhandled rejection
+    const first = loadMapkit('en').then(() => null, (e: unknown) => e);
+    await settle();
+    expect(dom.tags).toHaveLength(1);
+    dom.tags[0].onerror!();
+    const error = await first;
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('MAPKIT_LOAD');
+    expect(dom.tags).toHaveLength(0);
+
+    const retry = loadMapkit('en');
+    expect(dom.tags).toHaveLength(1); // the failed tag was removed, so the retry appends exactly one new one
+    dom.window.mapkit = mk;
+    fireReady();
+    await retry;
+
+    expect(dom.tags).toHaveLength(1);
+    expect(mk.init).toHaveBeenCalledTimes(1);
+  });
+
+  it('a script that never reports ready fails after 15 s and a retry starts afresh', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(ok));
+    vi.stubGlobal('fetch', fetchMock);
+    const { loadMapkit } = await fresh();
+    vi.useFakeTimers();
+    try {
+      // the rejection is handled from the start, so the pending failure is never an unhandled rejection
+      const first = loadMapkit('en').then(() => null, (e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(15_000); // never fire __mapkitReady: the guard has to end it
+      const error = await first;
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe('MAPKIT_LOAD');
+      expect(dom.tags).toHaveLength(0);
+
+      const retry = loadMapkit('en');
+      expect(dom.tags).toHaveLength(1);
+      dom.window.mapkit = mk;
+      fireReady();
+      await retry;
+
+      expect(dom.tags).toHaveLength(1);
+      expect(mk.init).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
