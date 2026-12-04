@@ -24,6 +24,7 @@ export function Gestures() {
   useEffect(() => {
     const fx = () => document.getElementById('fx') || document.body;
     let lastTap: { t: number; x: number; y: number } | null = null;
+    let lovedRoot: Element | null = null; // the post or place just loved: only a click inside it is eaten (W50)
     let hold: { x: number; y: number; sy: number; lift: number; t1?: ReturnType<typeof setTimeout>; t2?: ReturnType<typeof setTimeout>; ring?: HTMLElement | null } | null = null;
     const near = (x: number, y: number) => lastTap && Date.now() - lastTap.t < 300 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
 
@@ -60,20 +61,20 @@ export function Gestures() {
 
     const onUp = (e: PointerEvent) => {
       const z = loveZone(e.target as Element); if (!z?.btn) { lastTap = null; return; }
-      if (near(e.clientX, e.clientY)) { lastTap = null; loveAt(e.clientX, e.clientY, z.btn); return; }
+      if (near(e.clientX, e.clientY)) { lastTap = null; lovedRoot = z.root; loveAt(e.clientX, e.clientY, z.btn); return; }
       lastTap = { t: Date.now(), x: e.clientX, y: e.clientY };
     };
     const onDown = (e: PointerEvent) => {
       const z = loveZone(e.target as Element); if (!z?.btn || e.button > 0) return; stopHold();
       const second = !!near(e.clientX, e.clientY); markPress(second);
       if (!second) return; // only the second press of a double tap can become a hold
-      const x0 = e.clientX, y0 = e.clientY, btn = z.btn;
+      const x0 = e.clientX, y0 = e.clientY, btn = z.btn, root = z.root;
       hold = { x: x0, y: y0, sy: scrollY, lift: e.pointerType === 'mouse' ? 0 : 76 }; // the ring sits above the thumb
       document.documentElement.classList.add('holding'); getSelection()?.removeAllRanges();
       hold.t1 = setTimeout(() => { if (!hold) return;
         const ring = document.createElement('div'); ring.className = 'hold-ring'; ring.innerHTML = `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="fill" cx="32" cy="32" r="28"/></svg>${svg('share')}`;
         Object.assign(ring.style, { left: hold.x + 'px', top: Math.max(40, hold.y - hold.lift) + 'px' }); fx().append(ring); hold.ring = ring; }, 250);
-      hold.t2 = setTimeout(() => { if (!hold) return; const ring = hold.ring; hold.ring = null; stopHold(); markLove(); haptic();
+      hold.t2 = setTimeout(() => { if (!hold) return; const ring = hold.ring; hold.ring = null; stopHold(); lovedRoot = root; markLove(); haptic();
         if (ring) animate(ring, { transform: ['translate(-50%,-50%) scale(1)', 'translate(-50%,-50%) scale(1.3)'], opacity: [1, 0] }, { duration: 0.25 }).finished.then(() => ring.remove());
         // the native share sheet needs a user activation: a held touch has none until the finger lifts, so then it opens on the lift
         const id = btn.dataset.id, go = () => live.current.share({ id, href: btn.dataset.href || location.pathname }, () => { if (id) bumpShare(id); });
@@ -84,8 +85,9 @@ export function Gestures() {
     const noSelect = (e: Event) => { if (document.documentElement.classList.contains('holding')) e.preventDefault(); };
     const noDblSelect = (e: MouseEvent) => { if (e.detail > 1 && loveZone(e.target as Element)) e.preventDefault(); };
     const noZoom = (e: TouchEvent) => { const p0 = e.touches[0]; if (e.touches.length === 1 && near(p0.clientX, p0.clientY) && loveZone(e.target as Element)) e.preventDefault(); };
-    // a click right after a love must not open what is under the finger
-    const swallow = (e: MouseEvent) => { if (e.isTrusted && Date.now() - lastLoveAt() < 450 && !(e.target as Element).closest('.sheet')) { e.preventDefault(); e.stopPropagation(); } };
+    // a click right after a love must not open what is under the finger; only inside what was loved (W50: it ate tab bar taps,
+    // leaving the bar's pill on a tab that never opened)
+    const swallow = (e: MouseEvent) => { if (e.isTrusted && Date.now() - lastLoveAt() < 450 && lovedRoot?.contains(e.target as Node) && !(e.target as Element).closest('.sheet')) { e.preventDefault(); e.stopPropagation(); } };
     document.addEventListener('pointerup', onUp); document.addEventListener('pointerdown', onDown); document.addEventListener('pointermove', onMove, { passive: true });
     ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, stopHold));
     addEventListener('scroll', onScroll, { passive: true });
