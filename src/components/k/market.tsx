@@ -7,10 +7,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useQueries } from '@tanstack/react-query';
 import { fill } from '@5argny/core/copy';
 import { apiRequest } from '@/lib/api/client';
-import { useTrips, useTrip, useRatings, useLister, useMe, tripsRequest, coverSrc, type Trip, type Rating } from '@/lib/trips/api';
+import { useTrips, useTrip, useLister, useMe, tripsRequest, coverSrc, type Trip } from '@/lib/trips/api';
+import { HostReviews, TripReviews } from './rate';
 import { ThreadSheet, useBook } from './booking';
 import { bookState, egpNumber } from './booking-rules';
 import { tripRoute } from '@/lib/trips/route';
@@ -21,7 +21,7 @@ import { useShare } from './place';
 import { Shell } from './Shell';
 import { Failed, StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
-import { anyMF, isDayTrip, loc, readMF, tripDate, tripParams, tripTitle } from './market-filters';
+import { anyMF, isDayTrip, readMF, tripDate, tripParams, tripTitle } from './market-filters';
 
 export { tripTitle, tripDate }; // they live with the Marketplace's other pure helpers (market-filters.ts), which the top search reads too
 function useLength() {
@@ -38,15 +38,6 @@ export function Stars({ r }: { r: number }) {
   const { c } = useK();
   return <span className="stars" aria-label={fill(c.market.outOf5, { n: r.toFixed(1) })}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={r >= i - 0.25 ? 'on' : r >= i - 0.75 ? 'half' : ''}><L n="star" /></i>)}</span>;
 }
-/** Reviews from people who went; the group stays with the prototype's empty line when there are none. */
-export function Reviews({ list, title }: { list: Rating[]; title: string }) {
-  const { c, lang } = useK();
-  if (!list.length) return <Group title={title}><p className="t-small">{c.market.noReviews}</p></Group>;
-  const avg = list.reduce((a, r) => a + r.stars, 0) / list.length;
-  return <Group title={title}><div className="rev-sum"><b>{avg.toFixed(1)}</b><Stars r={avg} /><span className="t-small">{list.length === 1 ? c.market.reviewFrom : fill(c.market.reviewsFrom, { n: list.length })}</span></div>
-    {list.map((r) => <div key={r.id} className="rev"><div className="rev-top"><span className="rev-av">{r.name[0]}</span><b>{r.name}</b><Stars r={r.stars} /><span className="t-small">{new Date(r.createdAt).toLocaleDateString(loc(lang), { month: 'short' })}</span></div>{r.comment ? <p>{r.comment}</p> : null}</div>)}</Group>;
-}
-
 /** The right rail on the Marketplace ranks experiences by views ("Trending in Marketplace"). */
 export function MarketTrending({ list }: { list: Trip[] }) {
   const { c, lang } = useK();
@@ -112,7 +103,6 @@ function useReportTrip() {
 export function ListingBody({ id }: { id: string }) {
   const { c, lang } = useK();
   const { data: t } = useTrip(id);
-  const { data: ratings = [] } = useRatings(id);
   const { data: host } = useLister(t?.agency.id ?? '');
   const length = useLength();
   const share = useShare();
@@ -137,7 +127,7 @@ export function ListingBody({ id }: { id: string }) {
     {t.destinationMapsUrl ? <div className="page-pad" style={{ margin: '12px 0' }}><a className="btn secondary wide press" data-act="open-route" href={t.destinationMapsUrl} target="_blank" rel="noopener noreferrer" style={{ height: 44 }}><L n="navigation" />{c.market.openRoute}</a></div> : null}
     {items.length ? <Group title={c.market.included}>{items.map((x) => <div key={x.id} className="row" data-include={x.slug}><L n={iconOr(x.icon, 'check')} /><span className="grow">{lang === 'ar' ? x.nameAr : x.nameEn}</span></div>)}</Group>
       : includes.length ? <Group title={c.market.included}>{includes.map((x) => <div key={x} className="row"><Ic n="check" /><span className="grow">{x}</span></div>)}</Group> : null}
-    <Reviews list={ratings} title={c.market.reviewsOfTrip} />
+    <TripReviews tripId={t.id} summary={{ count: t.ratingCount, avg: t.rating }} />
   </>;
 }
 
@@ -177,8 +167,6 @@ export function ListingFoot({ id, card }: { id: string; card?: boolean }) {
 export function HostBody({ id }: { id: string }) {
   const { c, lang } = useK();
   const { data: h } = useLister(id);
-  const reviews = useQueries({ queries: (h?.trips ?? []).map((t) => ({ queryKey: ['trips', 'ratings', t.id], queryFn: () => tripsRequest<Rating[]>('GET', `/trips/${encodeURIComponent(t.id)}/ratings`) })) })
-    .flatMap((r) => r.data ?? []).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   if (!h) return null;
   const kind = kindOf(h.kind), rate = h.metrics.rating;
   const since = (h as typeof h & { createdAt?: string }).createdAt;
@@ -187,7 +175,7 @@ export function HostBody({ id }: { id: string }) {
       <p className="bits"><Bit icon={kindIcon[kind]}>{c.market.hostKinds[kind]}</Bit><Bit icon="route">{h.metrics.trips === 1 ? c.market.oneTrip : fill(c.market.trips, { n: h.metrics.trips })}</Bit>{since ? <Bit icon="calendar">{fill(c.market.since, { brand: c.brand, year: new Date(since).getFullYear() })}</Bit> : null}</p>
       <p className="host-tags">{h.verified ? <Tag label={kind === 'office' ? c.market.idLicence : c.market.verified} tone="good" icon="shield-check" /> : <Tag label={c.market.notVerified} tone="warn" icon="shield-alert" />}{rate ? <span className="host-rate"><Stars r={rate} /><b>{rate.toFixed(1)}</b></span> : null}</p></div></div>
     {h.trips.length ? <Group title={fill(c.market.tripsBy, { name: h.name.split(',')[0] })}><div className="host-trips">{h.trips.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><img decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b><span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span></span></Link>)}</div></Group> : null}
-    <Reviews list={reviews} title={c.market.reviewsOfHost} />
+    <HostReviews agencyId={h.id} host={h.hostRating ?? { count: 0, avg: null }} trip={h.tripRating ?? { count: h.metrics.ratingCount, avg: h.metrics.rating }} distribution={h.distribution} topTags={h.topTags} />
   </div>;
 }
 

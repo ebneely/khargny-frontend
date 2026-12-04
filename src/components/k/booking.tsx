@@ -3,7 +3,7 @@
 // W52 (rows 13 + 14): book a Marketplace trip and see your trips. Book: sign in (the Account sheet), finish the tourism
 // profile (the existing /trips/sign-in step, reused), then "Who's coming?" (adults + kids, the total, the pay line) and
 // POST /tourism/customer/bookings. My trips: GET /tourism/customer/bookings?scope=, one booking as a sheet, its messages, cancel.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { animate } from 'motion';
 import { langPrefix } from '@5argny/core/rules/locale';
@@ -16,6 +16,7 @@ import { Failed, StateBlock, Sk } from './states';
 import { useK, haptic, spring } from './KProvider';
 import { AuthSheet } from './account';
 import { tripDate, tripTitle } from './market-filters';
+import { RateAction } from './rate';
 import { adultsMax, bookProblem, clampParty, egpNumber, kidPrice, kidsMax, partyLine, partyTotal, pastStatus, tripTime, type BookProblem } from './booking-rules';
 
 /** A row of GET /tourism/customer/bookings (W43 My trips). */
@@ -259,13 +260,13 @@ export function MyTripsView() {
   else if (!rows.length) body = tab === 'upcoming'
     ? <StateBlock icon="calendar" title={m.emptyUpcoming} action={<a className="btn primary press" data-act="go-market" href={`${langPrefix(lang)}/marketplace/`}>{m.goMarket}</a>} />
     : <StateBlock icon="history" title={m.emptyPast} />;
-  else body = <section className="group" data-list={tab}>{rows.map((b) => <button key={b.id} type="button" className="row press trip-row" data-act="booking-open" data-booking={b.id} style={{ width: '100%', textAlign: 'start' }}
+  else body = <section className="group" data-list={tab}>{rows.map((b) => <Fragment key={b.id}><button type="button" className="row press trip-row" data-act="booking-open" data-booking={b.id} style={{ width: '100%', textAlign: 'start' }}
     onClick={() => openSheet(tripTitle(b.trip, lang), <BookingSheet b={b} upcoming={tab === 'upcoming'} />)}>
     {b.trip.coverUrl ? <img decoding="async" src={coverSrc(b.trip)} alt="" /> : <span className="trip-row-ph"><L n="route" /></span>}
     <span className="grow" style={{ minWidth: 0 }}><b style={{ display: 'block' }}>{tripTitle(b.trip, lang)}</b>
       <span className="t-small" style={{ display: 'block' }}><When at={b.trip.startsAt} /></span>
       <span className="bits"><Bit icon="users">{partyLine(c.book, b.adults, b.kids)}</Bit><Bit icon="user">{b.agency.name}</Bit></span></span>
     {tab === 'past' ? <Tag label={status(b)} tone={pastStatus(b) === 'ended' ? '' : 'warn'} /> : <L n="chevron-right" />}
-  </button>)}</section>;
+  </button>{tab === 'past' && pastStatus(b) === 'ended' ? <RateAction bookingId={b.id} /> : null}</Fragment>)}</section>;
   return <Shell cur="profile">{head}{body}</Shell>;
 }

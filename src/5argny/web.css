@@ -1310,6 +1310,34 @@ html.sheet-abs .sheet:has(.cat-pick){height:calc(90dvh + var(--sheet-under))}
 .host-rate b{font-size:13px}
 .host-link{color:inherit}
 .host-trips{display:grid;gap:10px}
+/* row 21 (W65): ratings. Same stars, chips and rows as above; motion is transform/opacity only */
+.rev-sum-label{width:76px;font-weight:600}
+.rev-sum + .rev-sum{margin-top:-4px}
+.rev-sum > b{font-variant-numeric:tabular-nums}
+.rev-top .rev-more{width:32px;height:32px;margin-inline-end:-6px}
+.rev-tags{font-size:12.5px!important;font-weight:600;color:var(--ink2)}
+.rev-reply{margin:8px 0 0;margin-inline-start:12px;padding-inline-start:10px;border-inline-start:2px solid var(--line)}
+.rev-reply b{color:var(--ink2)}
+.rev-reply p{margin-top:2px;font-size:13.5px}
+.rate-part{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.rate-stars{display:flex;align-items:center;gap:2px;min-height:48px}
+.rate-star{display:grid;place-items:center;width:42px;height:44px;color:var(--fill2)}
+.rate-star svg{width:32px;height:32px;fill:currentColor;stroke:none;will-change:transform}
+.rate-star.on{color:#F5A524}
+.rate-word{margin-inline-start:8px;font-size:14px;font-weight:700}
+.rate-tags{display:flex;flex-wrap:wrap;gap:8px}
+.rate-tags .chip{height:36px;padding:0 13px}
+.rate-tags .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.rate-tags .chip svg{width:14px;height:14px}
+.rate-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 10px;padding-inline-start:68px}
+.rate-bars{display:grid;gap:4px;margin:4px 0 10px}
+.rate-bar-row{display:grid;grid-template-columns:14px 1fr 24px;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.rate-bar-row > span:first-child{text-align:center}
+.rate-bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}
+.rate-bar i{display:block;height:6px;border-radius:3px;background:#F5A524;transform-origin:left center}
+[dir=rtl] .rate-bar i{transform-origin:right center}
+.rate-top{display:grid;gap:6px;margin:0 0 10px}
+.rate-top .chip{height:30px}
 @media (min-width:1024px){ .host-head{padding-top:8px} }
 .stars i.on svg,.row .stars i.on svg,.stars i.half svg{color:#F5A524!important;fill:#F5A524}
 .stars i svg{color:var(--fill2);fill:currentColor;stroke:none}
