@@ -65,6 +65,8 @@ export const ar: Copy = {
     contact: 'بيانات المكان', copyRide: 'انسخ بيانات المكان', instagram: 'إنستجرام', website: 'الموقع', theWebsite: 'الموقع', addressCopied: 'اتنسخ: الصقه في أوبر أو ديدي أو إن درايڤ',
     similar: 'أماكن شبهه', events: 'الفعاليات', free: 'مجانًا', book: 'احجز', callToBook: 'اتصل للحجز', allEvents: 'كل الفعاليات ({n})',
     pastEvents: 'فعاليات فاتت', wasOn: 'كانت يوم {date}', startsIn: 'تبدأ بعد {t}', liveNow: 'شغالة دلوقتي', endsIn: 'تخلص بعد {t}', countdownDay: 'ي', countdownSecond: 'ث', eventDetails: 'الفعالية',
+    offers: 'العروض', offPercent: 'خصم {n}%', offEgp: 'خصم {n} ج.م', until: 'لحد {date}', showAtCounter: 'ورّي كود خرجني عند الكاشير.', showId: 'اعرض كود خرجني',
+    going: 'أنا رايح', youreGoing: 'انت رايح', notGoing: 'مش رايح', showTicket: 'اعرض التذكرة', rsvpFailed: 'ماقدرناش نحفظ ده. جرّب تاني', rsvpEnded: 'الفعالية دي مابقتش متاحة', rsvpCheckedIn: 'انت عملت تشيك إن خلاص', idFailed: 'ماقدرناش نجيب كود خرجني. جرّب تاني',
     services: 'خدمات {name}', call: 'اتصال', callNow: 'اتصل دلوقتي', calling: 'بنتصل…',
     promoted: 'إعلان: المكان ده بيدفع عشان يظهر أكتر.', promotedMore: 'إعلان: المكان ده بيدفع عشان يظهر أكتر. ولازم برضه يكون مناسب للي بتدور عليه.',
     correctionAsk: 'فيه حاجة مش مظبوطة؟', correctionCta: 'اقترح تصحيح',
@@ -168,6 +170,7 @@ export const ar: Copy = {
     acceptTerms: 'أوافق على الشروط والأحكام', termsWord: 'الشروط والأحكام', termsRequired: 'وافق على الشروط علشان تكمّل',
     haveAccount: 'عندي حساب', noAccount: 'أنا جديد',
     signedInAs: 'مسجّل دخول', loadFailed: 'مقدرناش نفتح حسابك. جرّب تاني', retry: 'حاول تاني', required: 'اكمل الخانات المعلّمة',
+    tickets: 'تذاكري', ticketsEmpty: 'مفيش تذاكر لسه.',
     tripManager: 'مدير الرحلات', tripManagerSub: 'إدارة رحلاتك', placeManager: 'مدير المكان', placeManagerSub: 'إدارة مكانك',
     code: { signedOut: 'اعمل حساب علشان تاخد كودك', title: 'كود خرجني بتاعك', show: 'اعرض', copied: 'اتنسخ الكود', hint: 'ورّي الكود ده لمنظم الرحلة عشان تاخد مكافأتك', copyLabel: 'انسخ الكود', qrLabel: 'كود خرجني بتاعك' },
     monetize: {
