@@ -81,7 +81,7 @@ export function CityGrid({ cities, countSlots }: CityGridProps) {
               {/* A real <img> so the city photo is indexable and carries alt text; as a CSS
                   background it was invisible to image search. */}
               {city.imageUrl ? (
-                <PhotoImage photo={city.imageUrl} alt={name} frame="city" />
+                <PhotoImage photo={city.imageUrl} focus={city.focus} alt={name} frame="city" />
               ) : (
                 <span className="khg-city-initial">{initial}</span>
               )}

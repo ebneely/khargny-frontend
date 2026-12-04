@@ -1,6 +1,7 @@
 import type { MenuImage, PlaceMenuItem, PlaceMenuSection, PlaceMenu } from "./types";
 import { IMAGE_HOSTS } from "@/lib/image-hosts";
 import { normalizeVideo } from "@/lib/video";
+import { focusOf } from "@/lib/photo-frame";
 
 const allowedImageHosts = new Set<string>(IMAGE_HOSTS);
 
@@ -28,7 +29,7 @@ function normalizeImage(image: unknown): MenuImage | null {
     small: normalizeImageUrl(image.small),
     medium: normalizeImageUrl(image.medium),
   };
-  return Object.values(normalized).some((size) => size !== null) ? normalized : null;
+  return Object.values(normalized).some((size) => size !== null) ? { ...normalized, focus: focusOf(image.focus) } : null;
 }
 
 export function normalizeMenu(raw: unknown): PlaceMenu | null {

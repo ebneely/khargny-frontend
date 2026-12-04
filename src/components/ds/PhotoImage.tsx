@@ -3,6 +3,7 @@
 
 import * as React from 'react';
 import { normalizePhoto, nextPhotoAttempt, photoFit, photoSource, photoSrcSet, PHOTO_SIZES, PHOTO_CROP_LIMITS, type Photo } from '@/lib/place-photo';
+import { focusOf, frameStyle, type Focus } from '@/lib/photo-frame';
 import styles from './PhotoImage.module.css';
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   sizes?: string;
   priority?: boolean;
   fullPhoto?: boolean;
+  /** Row 11: the photo's frame; ignored on a full (contained) photo. */
+  focus?: Focus | null;
   onClick?: React.MouseEventHandler<HTMLSpanElement>;
 };
 
@@ -22,7 +25,7 @@ export function PhotoImage({ photo, fallbackPhotos = [], ...props }: Props) {
   return <PhotoImageContent key={identity} photos={photos} {...props} />;
 }
 
-function PhotoImageContent({ photos, alt, frame, sizes = PHOTO_SIZES[frame], priority = false, fullPhoto = false, onClick }: Omit<Props, 'photo' | 'fallbackPhotos'> & { photos: Photo[] }) {
+function PhotoImageContent({ photos, alt, frame, sizes = PHOTO_SIZES[frame], priority = false, fullPhoto = false, onClick, focus }: Omit<Props, 'photo' | 'fallbackPhotos'> & { photos: Photo[] }) {
   const [attempt, setAttempt] = React.useState<{ photoIndex: number; url?: string } | null>({ photoIndex: 0 });
   const [loaded, setLoaded] = React.useState<string | null>(null);
   const [naturalRatio, setNaturalRatio] = React.useState<number | null>(null);
@@ -37,7 +40,9 @@ function PhotoImageContent({ photos, alt, frame, sizes = PHOTO_SIZES[frame], pri
   const height = photo.height ?? 0;
   const hasDimensions = width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height);
   const ratio = hasDimensions ? width / height : naturalRatio;
-  const fit = fullPhoto ? 'contain' : photoFit(ratio, frameRatio, PHOTO_CROP_LIMITS[frame]);
+  const framed = fullPhoto ? undefined : frameStyle(focusOf(focus));
+  // a framed photo always fills its box: the manager chose what it keeps
+  const fit = fullPhoto ? 'contain' : framed ? 'cover' : photoFit(ratio, frameRatio, PHOTO_CROP_LIMITS[frame]);
   const backdrop = fit === 'contain' ? photo.urls?.thumb ?? photo.singleUrl ?? photo.urls?.small : undefined;
   const reveal = React.useCallback((image: HTMLImageElement) => {
     if (!image.naturalWidth || !image.naturalHeight) return;
@@ -84,7 +89,7 @@ function PhotoImageContent({ photos, alt, frame, sizes = PHOTO_SIZES[frame], pri
             decoding="async"
             fetchPriority={priority ? 'high' : undefined}
             className={`${styles.sharp}${loaded ? ` ${styles.loaded}` : ''}`}
-            style={{ objectFit: fit, objectPosition: fit === 'cover' ? '50% 40%' : '50% 50%' }}
+            style={framed ?? { objectFit: fit, objectPosition: fit === 'cover' ? '50% 40%' : '50% 50%' }}
             onLoad={(event) => reveal(event.currentTarget)}
             onError={(event) => {
               setLoaded(null);

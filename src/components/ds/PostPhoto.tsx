@@ -6,19 +6,20 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '@/i18n/LocaleProvider';
 import { postGallery, galleryWindow, loadPostPhoto, type CardGallery } from '@/lib/post-gallery';
 import { normalizePhoto, CARD_RAIL_SIZES, POST_CARD_SIZES } from '@/lib/place-photo';
+import type { Focus } from '@/lib/photo-frame';
 import { PhotoImage } from './PhotoImage';
 import { usePhotoLike } from './usePhotoLike';
 import styles from './PostCard.module.css';
 
-type PostPhotoProps = { image?: string; gallery?: CardGallery; compact?: boolean; title: string; placeId?: string; href?: string; sizes?: string; priority?: boolean; onOpen?: () => void };
+type PostPhotoProps = { image?: string; focus?: Focus | null; gallery?: CardGallery; compact?: boolean; title: string; placeId?: string; href?: string; sizes?: string; priority?: boolean; onOpen?: () => void };
 
 export function PostPhoto(props: PostPhotoProps) {
-  return <PostPhotoContent key={JSON.stringify([props.image, props.gallery, props.compact])} {...props} />;
+  return <PostPhotoContent key={JSON.stringify([props.image, props.focus, props.gallery, props.compact])} {...props} />;
 }
 
-function PostPhotoContent({ image, gallery, compact = false, title, placeId, href, sizes, priority = false, onOpen }: PostPhotoProps) {
+function PostPhotoContent({ image, focus, gallery, compact = false, title, placeId, href, sizes, priority = false, onOpen }: PostPhotoProps) {
   const { t, locale } = useI18n();
-  const media = postGallery(image, gallery, compact);
+  const media = postGallery(image, gallery, compact, focus);
   const length = Math.max(1, media.images.length) + Number(media.more);
   const [active, setActive] = useState(0);
   const activeIndex = useRef(0);
@@ -47,7 +48,7 @@ function PostPhotoContent({ image, gallery, compact = false, title, placeId, hre
         {Array.from({ length }, (_, index) => {
           const photo = media.images[index];
           const more = !photo && media.more;
-          const contents = more ? t('place.seeAllPhotos', { count: media.total }) : <PhotoImage photo={photo ? { ...normalizePhoto(photo.url), width: photo.width ?? undefined, height: photo.height ?? undefined } : undefined} alt={title} frame={compact ? 'card' : 'post'} sizes={sizes ?? (compact ? CARD_RAIL_SIZES : POST_CARD_SIZES)} priority={priority && index === 0} />;
+          const contents = more ? t('place.seeAllPhotos', { count: media.total }) : <PhotoImage photo={photo ? { ...normalizePhoto(photo.url), width: photo.width ?? undefined, height: photo.height ?? undefined } : undefined} alt={title} focus={photo?.focus} frame={compact ? 'card' : 'post'} sizes={sizes ?? (compact ? CARD_RAIL_SIZES : POST_CARD_SIZES)} priority={priority && index === 0} />;
           return <div key={index} data-post-slide className={styles.slide} aria-hidden={index !== active}>
             {href ? <Link href={more ? `${href}?gallery=1` : href} prefetch={false} tabIndex={index === active ? 0 : -1} className={styles.photoLink}
               onClick={event => {

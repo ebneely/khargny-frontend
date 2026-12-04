@@ -9,6 +9,7 @@
  * surface only. Admin/mutation shapes live in khargny-dashboard.
  */
 
+import type { Focus } from '@/lib/photo-frame';
 import type { PriceLevel } from '@/lib/price-bands';
 import type { PlaceFlags } from './normalize-place';
 
@@ -70,6 +71,8 @@ export interface City {
   status: CityStatus;
   /** Admin-uploaded cover photo (WebP, optimized). */
   imageUrl?: string | null;
+  /** Row 11: the cover's frame; null when never framed (older servers send none). */
+  focus?: Focus | null;
   parentCityId: string | null;
   /** Places shown on the site in this city (GET /v1/cities), so the city sheet needs no count requests. */
   visiblePlacesCount?: number;
@@ -128,7 +131,9 @@ export interface Place extends PlaceFlags {
   status: PlaceStatus;
   /** Card cover — small WebP variant of the first image, from the public list. */
   coverImage?: string | null;
-  gallery?: { total: number; images: { url: string; width: number | null; height: number | null }[] };
+  gallery?: { total: number; images: { url: string; width: number | null; height: number | null; focus?: Focus | null }[] };
+  /** Row 11: the cover's frame; null when never framed (older servers send none). */
+  focus?: Focus | null;
   coverImageDimensions?: { width: number; height: number } | null;
   createdAt: string;
   updatedAt: string;
@@ -195,6 +200,8 @@ export interface MenuImage {
   thumb: string | null;
   small: string | null;
   medium: string | null;
+  /** Row 11: the item photo's frame; null when never framed. */
+  focus?: Focus | null;
 }
 
 // GET /v1/places/:slug/menu — the place's services menu. `price` is a decimal string in EGP ("500.00");

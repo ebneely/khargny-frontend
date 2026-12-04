@@ -4,6 +4,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ImageOff } from "lucide-react";
 import { useI18n } from "@/i18n/LocaleProvider";
+import { frameStyle } from "@/lib/photo-frame";
 import { apiRequest } from "@/lib/api/client";
 import { normalizeMenu } from "@/lib/api/normalize-menu";
 import { formatMenuPrice } from "@/lib/price-bands";
@@ -41,7 +42,7 @@ export function PlaceMenuSection({ slug, hasMenu }: { slug: string; hasMenu: boo
                 <li key={item.id} className={`${styles.item} ${item.available ? "" : styles.unavailable}`}>
                   <span className={styles.image}>
                     {imageUrl ? (
-                      <img src={imageUrl} alt="" width={64} height={64} loading="lazy" decoding="async" />
+                      <img src={imageUrl} alt="" width={64} height={64} loading="lazy" decoding="async" style={frameStyle(item.image?.focus)} />
                     ) : <ImageOff size={22} aria-hidden="true" />}
                   </span>
                   <span className={styles.description}>
