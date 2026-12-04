@@ -290,6 +290,13 @@ export const en = {
     surpriseEmpty: 'Nothing to pick here yet. Try all of Egypt',
   },
   menu: { title: 'Services', full: 'See all services', other: 'Other items or services', unavailable: 'Unavailable' },
+  // Rows 18 + 20: Account > Notifications (no web push); the type labels are the 0073 catalogue's titles
+  notifications: {
+    title: 'Notifications', empty: 'No notifications yet.', unread: '{n} unread', settings: 'Settings', settingsTitle: 'Notification settings',
+    today: 'Today', yesterday: 'Yesterday', loadFailed: "Couldn't load your notifications. Try again", moreFailed: "The next ones didn't load", saveFailed: "Couldn't save that. Try again", retry: 'Try again',
+    audiences: { customer: 'Your trips', agency: 'Trip Manager', applicant: 'Applications', place_manager: 'Place Manager' },
+    types: { booking_confirmed: "You're in!", booking_new: 'New booking', booking_cancelled: 'Booking cancelled', chat_message: 'New message', application_decided: 'Application update', event_decided: 'Event update', kyc_decided: 'Verification' },
+  },
 };
 
 export type Copy = typeof en;

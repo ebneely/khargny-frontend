@@ -24,6 +24,7 @@ import { Shell } from './Shell';
 import { showOnboarding } from './onboarding';
 import { TrendCard } from './home';
 import { AccountGroup, MonetizeRow } from './account';
+import { NotificationsRow } from './notifications';
 import { MarketCard } from './market';
 import { useK, haptic, reduce, spring, desk } from './KProvider';
 
@@ -70,7 +71,8 @@ export function SettingsView() {
     {/* row 119: Saved left the tab bar and lives here, at the top of Account */}
     <section className="group"><Link className="row press" href={`${langPrefix(lang)}/saved/`}><Ic n="saved" /><span className="grow"><b>{c.nav.saved}</b></span><L n="chevron-right" /></Link>
       {/* W52 (row 14): My trips sits beside Saved, the same row */}
-      <Link className="row press" href={`${langPrefix(lang)}/account/trips/`} data-act="my-trips"><L n="calendar-check" /><span className="grow"><b>{c.myTrips.title}</b></span><L n="chevron-right" /></Link></section>
+      <Link className="row press" href={`${langPrefix(lang)}/account/trips/`} data-act="my-trips"><L n="calendar-check" /><span className="grow"><b>{c.myTrips.title}</b></span><L n="chevron-right" /></Link>
+      <NotificationsRow /></section>
     <Group title={c.settings.preferences}>
       <div className="row"><span className="grow">{c.settings.appearance}</span><Seg opts={[['light', c.settings.light], ['dark', c.settings.dark], ['auto', c.settings.auto]]} val={theme} onPick={pickTheme} /></div>
       <div className="row"><span className="grow">{c.settings.language}</span><Seg opts={[['en', c.settings.english], ['ar', c.settings.arabic]]} val={lang} onPick={pickLang} /></div>

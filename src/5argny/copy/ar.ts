@@ -286,4 +286,10 @@ export const ar: Copy = {
     surpriseEmpty: 'لسه مفيش حاجة نختارها هنا. جرب مصر كلها',
   },
   menu: { title: 'الخدمات', full: 'شوف كل الخدمات', other: 'أصناف أو خدمات أخرى', unavailable: 'غير متاح' },
+  notifications: {
+    title: 'الإشعارات', empty: 'مفيش إشعارات لسه.', unread: '{n} مش مقروءة', settings: 'الإعدادات', settingsTitle: 'إعدادات الإشعارات',
+    today: 'النهارده', yesterday: 'امبارح', loadFailed: 'مقدرناش نفتح الإشعارات. جرّب تاني', moreFailed: 'الباقي ماحمّلش', saveFailed: 'ماتحفظش. جرّب تاني', retry: 'حاول تاني',
+    audiences: { customer: 'رحلاتك', agency: 'مدير الرحلات', applicant: 'الطلبات', place_manager: 'مدير المكان' },
+    types: { booking_confirmed: 'حجزك اتأكد!', booking_new: 'حجز جديد', booking_cancelled: 'حجز اتلغى', chat_message: 'رسالة جديدة', application_decided: 'طلبك', event_decided: 'فعاليتك', kyc_decided: 'التوثيق' },
+  },
 };
