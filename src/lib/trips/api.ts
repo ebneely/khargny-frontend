@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { OwnReview, ReviewState, reviewBody } from '@/components/k/reviews';
 import { apiRequest, ApiError, type HttpMethod } from '@/lib/api/client';
 import { fetchApi } from '@/lib/api/transport';
 import { getApiBaseUrl } from '@/lib/config';
@@ -74,6 +75,17 @@ export type Lister = {
     seatsBooked: number;
   };
   trips: Trip[];
+  // W47 (row 21): missing on a backend before release 2
+  hostRating?: RatingSummary;
+  tripRating?: RatingSummary;
+  distribution?: Record<'1' | '2' | '3' | '4' | '5', number>;
+  topTags?: { tag: string; count: number }[];
+};
+export type RatingSummary = { count: number; avg: number | null };
+/** A public review (row 21, W47): first name only, the organizer's reply nested; lists that mix trips name the trip. */
+export type Review = {
+  id: string; tripId: string; name: string; tripStars: number | null; tripText: string | null; hostStars: number | null; hostTags: string[]; hostText: string | null;
+  reply: { text: string; at: string } | null; createdAt: string; tripTitle?: string; tripTitleEn?: string | null;
 };
 export type Booking = {
   id: string;
@@ -290,6 +302,26 @@ export const useLister = (id: string) =>
     queryKey: ['trips', 'lister', id],
     queryFn: () => tripsRequest<Lister>('GET', `/listers/${encodeURIComponent(id)}`),
   });
+
+// ---------- Ratings (row 21, W47 API) ----------
+/** The newest few reviews: `path` is `/trips/:id/ratings` or `/listers/:id/reviews`. Asked only when `enabled` (after the main content). */
+export const useReviews = (path: string, limit: number, enabled = true) =>
+  useQuery({ queryKey: ['trips', 'reviews', path, limit], enabled, retry: 1, queryFn: () => tripsRequest<Review[]>('GET', `${path}?limit=${limit}`) });
+/** A review list, 20 a page (skip/limit), newest first; the next page is asked only while a page came back full. */
+export const REVIEW_PAGE = 20;
+export const useReviewPages = (path: string) =>
+  useInfiniteQuery({
+    queryKey: ['trips', 'reviews', path, 'pages'], initialPageParam: 0, staleTime: 30_000,
+    queryFn: ({ pageParam }) => tripsRequest<Review[]>('GET', `${path}?skip=${pageParam}&limit=${REVIEW_PAGE}`),
+    getNextPageParam: (last, all) => (last.length < REVIEW_PAGE ? undefined : all.length * REVIEW_PAGE),
+  });
+const bk = (id: string) => `/customer/bookings/${encodeURIComponent(id)}`;
+export const reviewState = (bookingId: string) => tripsRequest<ReviewState>('GET', `${bk(bookingId)}/review-state`);
+/** POST the first time, PATCH an edit (48 h). */
+export const saveReview = (bookingId: string, body: Exclude<ReturnType<typeof reviewBody>, 'empty'>, edit: boolean) =>
+  tripsRequest<OwnReview>(edit ? 'PATCH' : 'POST', `${bk(bookingId)}/review`, body);
+export const deleteReview = (bookingId: string) => tripsRequest('DELETE', `${bk(bookingId)}/review`);
+export const reportReview = (reviewId: string, reason: string) => tripsRequest('POST', `/customer/reviews/${encodeURIComponent(reviewId)}/report`, { reason });
 
 /** The error's code in the visitor's language, falling back to the server's own words. */
 export function useErrorText() {
