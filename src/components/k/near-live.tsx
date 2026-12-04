@@ -24,6 +24,7 @@ import { useK, haptic } from './KProvider';
 import { getRoad } from './directions';
 import { boundsOf, fitCamera, snapLine } from './map-math';
 import { annotation, centred, createMap, fly, later, loadMapkit, moveAnnotation, routeLayer, type MKMap } from './mapkit';
+import { rememberMap } from './map-memory';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
 
 const CAIRO = { lat: 30.0444, lng: 31.2357 };
@@ -111,11 +112,12 @@ export function NearLive() {
     if (!active || !m || !s || hLat == null || hLng == null) return;
     let timer: ReturnType<typeof setTimeout> | undefined, live = true;
     const from = exactPosition() ?? { lat: hLat, lng: hLng }, to = { lat: s.lat!, lng: s.lng! };
+    // the place's dot goes on at once, not after the road answer (owner 2026-12-04: the dots came ~200 ms late)
+    if (!target.current) { const el = pinEl(); target.current = { a: annotation(M, to, centred(el)), el }; m.addAnnotation(target.current.a); }
+    else moveAnnotation(target.current.a, to);
+    const tag = target.current.el.querySelector('.pin-name'); if (tag) tag.textContent = s.name;
     const show = (r: (Road & { line: [number, number][] }) | null) => {
       const line = r?.line.length ? snapLine(r.line, { lat: hLat, lng: hLng }, to) : null; // starts on the person's dot, ends on the place's // row 186: no straight placeholder; far or no road: the camera rests on the place
-      if (!target.current) { const el = pinEl(); target.current = { a: annotation(M, to, centred(el)), el }; m.addAnnotation(target.current.a); }
-      else moveAnnotation(target.current.a, to);
-      const tag = target.current.el.querySelector('.pin-name'); if (tag) tag.textContent = s.name;
       if (line) {
         rl.current?.set(line, false, DRAW_MS);
         const c = fitCamera(boundsOf(line), PAD, { w: box.current!.clientWidth, h: box.current!.clientHeight }, 15);
@@ -138,14 +140,16 @@ export function NearLive() {
     return !approx && p.distanceKm != null ? fill(c.units.kmAway, { km: isFar(p.distanceKm) ? Math.round(p.distanceKm) : kmText(p.distanceKm) }) : '';
   };
   const mapHref = `${langPrefix(lang)}/map/`;
+  // owner 2026-12-04: a tap on the widget opens the Map tab with the shown place picked (card, road, framing), as a pin tap there does
+  const handOff = () => { if (s) rememberMap({ picked: s.id, cam: null, q: '', over: null, focus: null }); };
   const ask = () => { haptic(); setAsking(true); void askPosition().finally(() => setAsking(false)); };
   return (
     <section ref={root} className="nl" aria-label={c.home.nearYou}>
       <div className="nl-head"><b className="nl-q">{c.home.nearYou}</b>
-        {pos ? <Link className="nl-pill press" href={mapHref} data-act="near-see-map"><L n="map" />{nl.seeMap}</Link> : null}</div>
+        {pos ? <Link className="nl-pill press" href={mapHref} onClick={handOff} data-act="near-see-map"><L n="map" />{nl.seeMap}</Link> : null}</div>
       <div className={`nl-map${pos ? '' : ' dim'}`}>
         <div ref={box} className="gl-map-canvas" aria-hidden="true" />
-        {pos ? <Link className="nl-tap" href={mapHref} aria-label={nl.mapAria} data-act="near-map" />
+        {pos ? <Link className="nl-tap" href={mapHref} onClick={handOff} aria-label={nl.mapAria} data-act="near-map" />
           : <div className="nl-invite"><p>{nl.invite}</p>
             <button className="btn primary press" data-act="near-ask" disabled={asking} onClick={ask}><L n="navigation" />{nl.show}</button>
             {why ? <span className="t-small near-ask-why" role="alert">{c.states.near[why]}</span> : null}</div>}
