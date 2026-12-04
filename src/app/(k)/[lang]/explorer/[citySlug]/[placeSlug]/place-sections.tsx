@@ -94,15 +94,14 @@ export function PlaceSeoSections({
           <h2 className="t-head" style={{ marginBottom: 8 }}>{about.heading}</h2>
           <p className="t-body" style={{ color: 'var(--ink2)', lineHeight: 1.7 }}>{about.text}</p>
           {otherName ? <p className="t-small" style={{ marginTop: 8, color: 'var(--ink3)' }} dir="auto">{otherName}</p> : null}
-          {suits.length || trust.length ? (
-            <div style={{ marginTop: 14 }}>
-              <h3 className="t-head" style={{ marginBottom: 6 }}>{ar ? 'مناسب لـ' : 'Who it suits'}</h3>
+          {([[suits, ar ? 'مناسب لـ' : 'Who it suits'], [trust, ar ? 'خرجني اتأكد من' : 'What 5argny checked']] as const).map(([lines, title]) => lines.length ? (
+            <div key={title} style={{ marginTop: 14 }}>
+              <h3 className="t-head" style={{ marginBottom: 6 }}>{title}</h3>
               <ul style={{ display: 'grid', gap: 4, margin: 0, padding: 0, listStyle: 'none' }}>
-                {suits.map((line) => <li key={line} className="t-body" style={{ color: 'var(--ink2)' }}>{line}</li>)}
-                {trust.map((line) => <li key={line} className="t-body" style={{ color: 'var(--ink2)' }}>{line}</li>)}
+                {lines.map((line) => <li key={line} className="t-body" style={{ color: 'var(--ink2)' }}>{line}</li>)}
               </ul>
             </div>
-          ) : null}
+          ) : null)}
           {menu && menu.items.length ? (
             <div id="menu" style={{ marginTop: 14 }}>
               <h3 className="t-head" style={{ marginBottom: 6 }}>{menu.heading}</h3>

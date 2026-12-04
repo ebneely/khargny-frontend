@@ -63,7 +63,7 @@ export function PlaceMenu({ p }: { p: KPlace }) {
   const preview = menuPreviewSections(menu.sections);
   const shown = preview.reduce((n, s) => n + s.items.length, 0);
   const total = menu.sections.reduce((n, s) => n + s.items.length, 0);
-  return <div className={reveal}><Group title={m.title}>
+  return <div id="full-menu" className={reveal}><Group title={m.title}>
     <MenuBody sections={preview} />
     {total > shown ? <div style={{ marginTop: 10 }}><button className="row press" data-act="menu-all" style={{ width: '100%', textAlign: 'start' }} onClick={() => openSheet(m.title, <FullMenu menu={menu} />)}><span className="grow">{m.full}</span><L n="chevron-right" /></button></div> : null}
   </Group></div>;

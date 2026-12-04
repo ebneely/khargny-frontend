@@ -752,6 +752,6 @@ export function trustLines(flags: { visitedByUs?: boolean; priceVerified?: boole
 export function aggregateRatingFor(rating: unknown, count: unknown) {
   const value = Number(rating);
   const total = Number(count);
-  if (!Number.isFinite(value) || !Number.isFinite(total) || value <= 0 || value > 5 || total < 1) return undefined;
+  if (!Number.isFinite(value) || !Number.isFinite(total) || value < 1 || value > 5 || total < 1) return undefined;
   return { '@type': 'AggregateRating', ratingValue: Math.round(value * 10) / 10, bestRating: 5, worstRating: 1, ratingCount: Math.floor(total) };
 }
