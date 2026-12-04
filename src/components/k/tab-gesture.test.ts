@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAG_SLOP, isDrag, isStale, isSwallowing, restingTab, settleTo, swallowUntil, MAX_SETTLE } from './tab-gesture';
+import { DRAG_SLOP, isDrag, isStale, isSwallowing, restingTab, settleTo, shouldRevert, swallowUntil, MAX_SETTLE } from './tab-gesture';
 
 const slots = [35, 106, 177, 248, 319]; // slot centres, 71 px apart (390 px phone)
 
@@ -37,6 +37,19 @@ describe('a second tap on the tab that is already opening', () => {
   it('is held back for 4 s, then allowed again (a page that never came is not a dead tab)', () => {
     expect(isStale(1000, 2000)).toBe(false);
     expect(isStale(1000, 5100)).toBe(true);
+  });
+});
+
+describe('the pill never stays on a tab it is not going to (W50)', () => {
+  it('goes back when no navigation to the tapped tab started (the click was eaten)', () => {
+    expect(shouldRevert({ tappedAt: 1000, navigatedAt: null })).toBe(true);
+  });
+  it('stays when the tap started a navigation', () => {
+    expect(shouldRevert({ tappedAt: 1000, navigatedAt: 1004 })).toBe(false);
+    expect(shouldRevert({ tappedAt: 1000, navigatedAt: 1000 })).toBe(false);
+  });
+  it('an older navigation to the same tab does not count for a newer tap', () => {
+    expect(shouldRevert({ tappedAt: 1000, navigatedAt: 600 })).toBe(true);
   });
 });
 

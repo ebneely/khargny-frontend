@@ -32,6 +32,15 @@ export const isSwallowing = (until: number, now: number) => now < until;
 export const PENDING_MS = 4000;
 export const isStale = (since: number, now: number) => now - since > PENDING_MS;
 
+/** ms a plain tap waits for its link to start a navigation (W50); past it the click was eaten and the pill goes back */
+export const TAP_MS = 350;
+/**
+ * W50: the pill moves on the press, before any navigation exists. Once TAP_MS has passed, it goes back unless a navigation
+ * to the tapped tab started at or after the tap (`navigatedAt`, from Link's onNavigate; null if none for that tab).
+ */
+export const shouldRevert = ({ tappedAt, navigatedAt }: { tappedAt: number; navigatedAt: number | null }) =>
+  navigatedAt == null || navigatedAt < tappedAt;
+
 /** how many times the bar re-sends the newest tapped tab after the router committed an older one */
 export const MAX_SETTLE = 3;
 /**
