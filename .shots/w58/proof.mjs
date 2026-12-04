@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire('E:/ebneely/ebneely_khargny/worktrees/perf-probe/package.json');
 const { webkit, devices } = require('playwright');
 
-const BASE = 'http://localhost:3153', API = 'https://backend.5argny.com', OUT = new URL('.', import.meta.url);
+const BASE = process.env.BASE || 'http://localhost:3153', API = 'https://backend.5argny.com', OUT = new URL('.', import.meta.url);
 const PID = 'ecfc798b-791d-4d45-a15f-31ddf22e669c', SLUG = 'almarboa-inshal-restaurant', CITY = 'matrouh';
 const EVENT = { id: '6f1c2a9e-3b7d-4c55-9a10-2b8e5f0d7c41', titleAr: 'ليلة موسيقى على البحر', titleEn: 'Music night by the sea', description: null,
   startsAt: '2026-12-12T17:00:00.000Z', endsAt: '2026-12-12T20:00:00.000Z', imageUrl: null, price: null, bookingUrl: null, bookingPhone: null };

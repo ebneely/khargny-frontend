@@ -1,0 +1,12 @@
+trend-row-en-corner: / .trend-row .trend-main img >> visible=true -> 0% 0% | matrix(2, 0, 0, 2, 0, 0)
+  clip box: frame-clip overflow=hidden 44x44 r=10px
+trip-row-en-corner: /marketplace/ .trend-main img >> visible=true -> 0% 0% | matrix(2, 0, 0, 2, 0, 0)
+trend-row-ar-corner: /ar/ .trend-row .trend-main img >> visible=true -> 0% 0% | matrix(2, 0, 0, 2, 0, 0)
+  clip box: frame-clip overflow=hidden 44x44 r=10px
+trip-row-ar-corner: /ar/marketplace/ .trend-main img >> visible=true -> 0% 0% | matrix(2, 0, 0, 2, 0, 0)
+
+writes blocked: 4
+browser POST /v1/analytics/events
+browser POST /v1/analytics/events
+browser POST /v1/analytics/events
+browser POST /v1/analytics/events

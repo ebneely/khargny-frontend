@@ -11,7 +11,7 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { webkit, devices } = require(process.env.PW_PATH || 'E:/ebneely/ebneely_khargny/worktrees/perf-probe/node_modules/playwright');
-const BASE = 'http://localhost:3156', API = 'https://backend.5argny.com';
+const BASE = process.env.BASE || 'http://localhost:3156', API = 'https://backend.5argny.com';
 const cover = readFileSync(path.join(here, '../../public/images/intro/h1.jpg'));
 mkdirSync(here, { recursive: true });
 

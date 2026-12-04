@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 const require = createRequire('E:/ebneely/ebneely_khargny/worktrees/perf-probe/package.json');
 const { webkit, devices } = require('playwright');
 
-const BASE = 'http://localhost:3157', OUT = new URL('.', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+const BASE = process.env.BASE || 'http://localhost:3157', OUT = new URL('.', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const ok = (data) => JSON.stringify({ success: true, data, timestamp: new Date().toISOString() });
 const iso = (d) => new Date(d).toISOString();
 const place = { id: 'p1', name: 'عون كافيه', nameEn: 'Aoun Cafe', slug: 'aoun-cafe' };

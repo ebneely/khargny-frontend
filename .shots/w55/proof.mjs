@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(process.env.PW_FROM ?? 'E:/ebneely/ebneely_khargny/worktrees/perf-probe/package.json');
 const { webkit, devices } = require('playwright');
 const OUT = dirname(fileURLToPath(import.meta.url));
-const BASE = 'http://localhost:3152';
+const BASE = process.env.BASE || 'http://localhost:3152';
 mkdirSync(OUT, { recursive: true });
 
 const ok = (data) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, timestamp: new Date().toISOString() }) });

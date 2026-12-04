@@ -1,0 +1,11 @@
+trend-row-en-null: / .trend-row .trend-main img >> visible=true -> 50% 50% | none
+  clip box: trend-main press overflow=visible 208x44 r=0px
+trip-row-en-null: /marketplace/ .trend-main img >> visible=true -> 50% 50% | none
+trend-row-ar-null: /ar/ .trend-row .trend-main img >> visible=true -> 50% 50% | none
+  clip box: trend-main press overflow=visible 208x44 r=0px
+trip-row-ar-null: /ar/marketplace/ .trend-main img >> visible=true -> 50% 50% | none
+
+writes blocked: 3
+browser POST /v1/analytics/events
+browser POST /v1/analytics/events
+browser POST /v1/analytics/events

@@ -17,11 +17,11 @@ ok   en-light ticket 112 high, stub at inline-start (112, true)
 ok   en-light used: 2 dimmed tickets, not tappable: true
 ok   en-light expired: value struck (line-through)
 ok   en-light empty state words
-ok   en-light sheet shows code C-DS7L-ZET8
-ok   en-light QR 220 px drawn from proof.qr 5C.c1.359283639.sig359283639
+ok   en-light sheet shows code C-4HWB-Q5JX
+ok   en-light QR 220 px drawn from proof.qr 5C.c1.359283976.sig359283976
 ok   en-light sheet says "Show this to the cashier"
 ok   en-light sheet says "3 uses left"
-ok   en-light proof refreshed at refreshAt: C-DS7L-ZET8 -> C-LZET-8M2F (second read 1427 ms after the first, rotation 5000 ms)
+ok   en-light proof refreshed at refreshAt: C-4HWB-Q5JX -> C-BQ5J-XCR6 (second read 3237 ms after the first, rotation 5000 ms)
 ok   en-light writes blocked: POST /v1/analytics/events, POST /v1/analytics/events, POST /v1/analytics/events
 ok   en-dark Account shows the Coupons row
 ok   en-dark row reads "Coupons"
@@ -42,11 +42,11 @@ ok   en-dark ticket 112 high, stub at inline-start (112, true)
 ok   en-dark used: 2 dimmed tickets, not tappable: true
 ok   en-dark expired: value struck (line-through)
 ok   en-dark empty state words
-ok   en-dark sheet shows code C-9N3G-VAP4
-ok   en-dark QR 220 px drawn from proof.qr 5C.c1.359283643.sig359283643
+ok   en-dark sheet shows code C-YDS7-LZET
+ok   en-dark QR 220 px drawn from proof.qr 5C.c1.359283980.sig359283980
 ok   en-dark sheet says "Show this to the cashier"
 ok   en-dark sheet says "3 uses left"
-ok   en-dark proof refreshed at refreshAt: C-9N3G-VAP4 -> C-GVAP-4HWB (second read 3614 ms after the first, rotation 5000 ms)
+ok   en-dark proof refreshed at refreshAt: C-YDS7-LZET -> C-7LZE-T8M2 (second read 2876 ms after the first, rotation 5000 ms)
 ok   en-dark writes blocked: POST /v1/analytics/events, POST /v1/analytics/events, POST /v1/analytics/events
 ok   ar-light Account shows the Coupons row
 ok   ar-light row reads "الكوبونات"
@@ -67,11 +67,11 @@ ok   ar-light ticket 112 high, stub at inline-start (112, true)
 ok   ar-light used: 2 dimmed tickets, not tappable: true
 ok   ar-light expired: value struck (line-through)
 ok   ar-light empty state words
-ok   ar-light sheet shows code C-5JXC-R6KY
-ok   ar-light QR 220 px drawn from proof.qr 5C.c1.359283647.sig359283647
+ok   ar-light sheet shows code C-U9N3-GVAP
+ok   ar-light QR 220 px drawn from proof.qr 5C.c1.359283984.sig359283984
 ok   ar-light sheet says "ورّي ده للكاشير"
 ok   ar-light sheet says "فاضل 3 مرات"
-ok   ar-light proof refreshed at refreshAt: C-5JXC-R6KY -> C-CR6K-YDS7 (second read 2689 ms after the first, rotation 5000 ms)
+ok   ar-light proof refreshed at refreshAt: C-U9N3-GVAP -> C-3GVA-P4HW (second read 1805 ms after the first, rotation 5000 ms)
 ok   ar-light writes blocked: POST /v1/analytics/events, POST /v1/analytics/events, POST /v1/analytics/events
 ok   ar-dark Account shows the Coupons row
 ok   ar-dark row reads "الكوبونات"
@@ -92,22 +92,22 @@ ok   ar-dark ticket 112 high, stub at inline-start (112, true)
 ok   ar-dark used: 2 dimmed tickets, not tappable: true
 ok   ar-dark expired: value struck (line-through)
 ok   ar-dark empty state words
-ok   ar-dark sheet shows code C-ZET8-M2FU
-ok   ar-dark QR 220 px drawn from proof.qr 5C.c1.359283651.sig359283651
+ok   ar-dark sheet shows code C-Q5JX-CR6K
+ok   ar-dark QR 220 px drawn from proof.qr 5C.c1.359283988.sig359283988
 ok   ar-dark sheet says "ورّي ده للكاشير"
 ok   ar-dark sheet says "فاضل 3 مرات"
-ok   ar-dark proof refreshed at refreshAt: C-ZET8-M2FU -> C-8M2F-U9N3 (second read 4025 ms after the first, rotation 5000 ms)
+ok   ar-dark proof refreshed at refreshAt: C-Q5JX-CR6K -> C-XCR6-KYDS (second read 1746 ms after the first, rotation 5000 ms)
 ok   ar-dark writes blocked: POST /v1/analytics/events, POST /v1/analytics/events, POST /v1/analytics/events
 ok   en-light-route /account/coupons/c1/ answers 200
 ok   en-light-route page title "Coupons"
-ok   en-light-route coupon page shows QR code C-8M2F-U9N3
+ok   en-light-route coupon page shows QR code C-XCR6-KYDS
 ok   en-light-route coupon page says "Show this to the cashier"
 ok   en-light-route-guest /account/coupons/c1/ answers 200
 ok   en-light-route-guest page title "Coupons"
 ok   en-light-route-guest guest sees the sign-in buttons, no coupon
 ok   ar-light-route /account/coupons/c1/ answers 200
 ok   ar-light-route page title "الكوبونات"
-ok   ar-light-route coupon page shows QR code C-N3GV-AP4H
+ok   ar-light-route coupon page shows QR code C-DS7L-ZET8
 ok   ar-light-route coupon page says "ورّي ده للكاشير"
 ok   ar-light-route-guest /account/coupons/c1/ answers 200
 ok   ar-light-route-guest page title "الكوبونات"
