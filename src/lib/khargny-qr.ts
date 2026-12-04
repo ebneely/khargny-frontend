@@ -2,8 +2,11 @@ import { encode } from 'uqr';
 
 /** Row 233: the website draws the 5argny QR exactly as the app does (Account.tsx Qr): uqr encode, ECC M, quiet zone 4,
  * one black path on white in a viewBox of one unit per module. stroke:none because web.css gives every svg an icon stroke. */
-export function khargnyQrSvg(id: string): string {
-  const rows = encode(`5argny:${id}`, { ecc: 'M', border: 4 }).data;
+export const khargnyQrSvg = (id: string) => qrSvg(`5argny:${id}`);
+
+/** Any text as that QR (row 19: the coupon proof). */
+export function qrSvg(value: string): string {
+  const rows = encode(value, { ecc: 'M', border: 4 }).data;
   let d = '';
   rows.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x} ${y}h1v1h-1z`; }));
   const n = rows.length;
