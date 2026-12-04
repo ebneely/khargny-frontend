@@ -35,7 +35,7 @@ describe('coupon labels (same as the app, W63)', () => {
   it('valid until: Cairo day, English AM/PM, western digits in Arabic too', () => {
     // 21:59 UTC on Thu 31 Dec 2026 is 23:59 in Cairo (+02:00)
     expect(couponUntilLine('2026-12-31T21:59:00.000Z', 'en', en.coupons)).toBe('Valid until Thu 31 Dec, 11:59 PM');
-    expect(couponUntilLine('2026-12-31T21:59:00.000Z', 'ar', ar.coupons)).toBe('صالح لحد الخميس 31 ديسمبر، 11:59 PM');
+    expect(couponUntilLine('2026-12-31T21:59:00.000Z', 'ar', ar.coupons)).toBe('صالح لحد الخميس 31 ديسمبر، ⁦11:59 PM⁩');
     // 22:30 UTC is 00:30 on Fri 1 Jan in Cairo; noon is PM
     expect(couponUntilLine('2026-12-31T22:30:00.000Z', 'en', en.coupons)).toBe('Valid until Fri 1 Jan, 12:30 AM');
     expect(couponUntilLine('2027-01-02T10:00:00.000Z', 'en', en.coupons)).toBe('Valid until Sat 2 Jan, 12:00 PM');

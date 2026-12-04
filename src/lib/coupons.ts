@@ -47,7 +47,8 @@ export function couponUntilLine(iso: string, lang: Lang, w: Pick<Words, 'validUn
   const h = p.hour % 24, month = MONTHS[lang][p.month - 1], dow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
   const day = `${DAYS[lang][dow]} ${p.day} ${lang === 'en' ? month.slice(0, 3) : month}`;
   const time = `${h % 12 || 12}:${String(p.minute).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-  return w.validUntil.replace('{date}', `${day}${lang === 'ar' ? '، ' : ', '}${time}`);
+  // Arabic: the time sits in an LTR isolate (U+2066..U+2069), or the RTL line shows "PM 11:59"
+  return w.validUntil.replace('{date}', lang === 'ar' ? `${day}، ⁦${time}⁩` : `${day}, ${time}`);
 }
 
 /** Milliseconds until the next proof: just after `refreshAt` (a little late so the server is in the new window), 1 s to 65 s. */
