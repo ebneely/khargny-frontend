@@ -1935,7 +1935,7 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .tile-ach span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile-ach .ach-t{flex:none;overflow:visible}
 .plate{pointer-events:auto;align-self:stretch;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;padding:8px 11px 9px;border:0;border-radius:16px;text-align:start;font:inherit;color:#fff;cursor:pointer;
-  background:linear-gradient(180deg,rgba(28,22,18,.42),rgba(20,16,13,.62));-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  background:linear-gradient(180deg,rgba(28,22,18,.66),rgba(20,16,13,.78));-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
   box-shadow:0 0 0 .5px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.14) inset,0 8px 20px -8px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}
 .plate > *{flex:none}
 [dir=rtl] .plate b{text-align:right} /* the name keeps dir=auto (the tail is cut, not the head); a short one sits on the Arabic side */
@@ -1954,7 +1954,7 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .plate-more{display:none;flex-direction:column;gap:3px}
 .plate.on .plate-more,.plate[data-anim] .plate-more{display:flex}
 .plate.on .c-line,.plate[data-anim] .c-line{display:none}
-.plate:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.plate:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 .tile.skel .sk-img{position:absolute;inset:0 0 var(--tile-hang) 0;border-radius:inherit}
 @media (prefers-reduced-transparency: reduce){ .plate{background:rgba(20,16,13,.88);-webkit-backdrop-filter:none;backdrop-filter:none} .tile-chip,.tile .tm-count{background:rgba(20,16,13,.82);-webkit-backdrop-filter:none;backdrop-filter:none} }
 
