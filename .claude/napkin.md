@@ -9,4 +9,5 @@
 - 2026-12-04: a local build with no `.env` talks to the production API directly, and its CORS refuses localhost, so client-side lists show "We couldn't reach 5argny". Do instead: proxy backend GETs in the Playwright route (`route.fetch` + fulfill with CORS headers) and abort every non-GET.
 
 ## Code
+- 2026-12-04: `Btn` (bits.tsx) has no `type`, so inside a `<form>` it submits, and its `icon` takes only stroke names (no `star`, `trash-2`). Do instead: `e.preventDefault()` in its onClick inside forms; for a Lucide icon pass `label={<><L n="star" />{text}</>}`.
 - 2026-12-04: a constant exported from a `'use client'` file arrives in a server component as a client reference (truthy), not its value. Do instead: put flags a server route reads in a plain module (e.g. `src/components/k/map-on.ts`).
