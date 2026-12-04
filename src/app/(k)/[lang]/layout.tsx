@@ -61,6 +61,9 @@ export default async function KLayout({ children, params }: Readonly<{ children:
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME }} />
         <link {...opensearchLink(locale)} />
+        {/* MapKit's CDN is warmed before a map asks for it: DNS+TLS off the critical path (W32) */}
+        <link rel="preconnect" href="https://cdn.apple-mapkit.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://gsp10.apple-mapkit.com" />
         <style>{'html.landing #app{visibility:hidden}'}</style>
       </head>
       <body>
