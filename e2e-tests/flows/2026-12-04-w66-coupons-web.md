@@ -16,5 +16,9 @@ Walked for each of en/ar × light/dark (100 checks, 0 failed):
 - Coupon sheet: QR 220 px drawn from `proof.qr`, `C-XXXX-XXXX` code, "Show this to the cashier", "3 uses left".
 - Proof refresh: the sheet read a new proof by itself just after `refreshAt`; the code and QR changed.
 
-Screenshots: `.shots/w66/<lang>-<theme>-{1-account-row,2-active,3-used,4-expired,5-empty,6-sheet,7-refreshed}.png` (28).
+- `/account/coupons/:id` (the `coupon_received` push address), en and ar, light: answers 200, title Coupons/الكوبونات; signed in it
+  shows the coupon (ticket, QR, code, cashier line); a guest gets the sign-in group and no coupon (114 checks in all, 0 failed).
+
+Screenshots: `.shots/w66/<lang>-<theme>-{1-account-row,2-active,3-used,4-expired,5-empty,6-sheet,7-refreshed}.png` (28), plus
+`.shots/w66/{en,ar}-light-route.png` and `{en,ar}-light-route-guest.png` (32 in all).
 Not covered: the stub tear (needs a real redemption while the sheet is open), desktop layout, the live API.

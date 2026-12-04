@@ -140,6 +140,30 @@ for (const lang of ['en', 'ar']) for (const theme of ['light', 'dark']) {
   (state.blocked.length ? pass : pass)(`${tag} writes blocked: ${state.blocked.length ? state.blocked.join(', ') : 'none attempted'}`);
   await ctx.close();
 }
+// /account/coupons/:id (the push's address): answers 200, signed in shows the coupon, a guest gets the sign-in group
+for (const lang of ['en', 'ar']) for (const guest of [false, true]) {
+  const tag = `${lang}-light-route${guest ? '-guest' : ''}`, w = words[lang], state = { empty: false, blocked: [] };
+  const ctx = await browser.newContext({ ...devices['iPhone 15'], colorScheme: 'light', locale: lang === 'ar' ? 'ar-EG' : 'en-US' });
+  await ctx.addCookies([{ name: 'khargny.locale', value: lang, url: BASE }]);
+  await ctx.addInitScript(([g]) => { try { if (!g) localStorage.setItem('khg.trips.token', 'e2e-mock-token'); localStorage.setItem('kh.theme', 'light'); localStorage.setItem('kh.onboarded', '1'); } catch {} }, [guest]);
+  await ctx.route('**/*', (r) => route(r, state));
+  const page = await ctx.newPage();
+  const res = await page.goto(`${BASE}${lang === 'ar' ? '/ar' : ''}/account/coupons/c1/`, { waitUntil: 'networkidle' });
+  (res?.status() === 200 ? pass : fail)(`${tag} /account/coupons/c1/ answers ${res?.status()}`);
+  const h1 = await page.locator('h1').first().innerText().catch(() => '');
+  (h1.includes(w.row) ? pass : fail)(`${tag} page title "${h1}"`);
+  if (guest) {
+    const signIn = await page.locator('[data-act="account-in"]').waitFor({ timeout: 10000 }).then(() => true, () => false);
+    (signIn && !(await page.locator('.coupon-code').count()) ? pass : fail)(`${tag} guest sees the sign-in buttons, no coupon`);
+  } else {
+    const code = await page.locator('.coupon-code').waitFor({ timeout: 10000 }).then(() => page.locator('.coupon-code').innerText(), () => '');
+    (/^C-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code) ? pass : fail)(`${tag} coupon page shows QR code ${code}`);
+    ((await page.locator('.coupon-sheet').innerText()).includes(w.cashier) ? pass : fail)(`${tag} coupon page says "${w.cashier}"`);
+  }
+  await page.waitForTimeout(500);
+  const f = `${OUT}${tag}.png`; await page.screenshot({ path: f }); shots.push(f.split('/').pop());
+  await ctx.close();
+}
 await browser.close();
 writeFileSync(`${OUT}result.txt`, log.join('\n') + `\n\nshots:\n${shots.join('\n')}\n`);
 const failed = log.filter((l) => l.startsWith('FAIL')).length;
