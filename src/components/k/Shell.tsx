@@ -137,21 +137,22 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
     addEventListener('scroll', onScroll, { passive: true });
     return () => { removeEventListener('scroll', onScroll); top.classList.remove('loc-away'); };
   }, []);
-  // W32: the MapKit script is warmed once per page load, after the window has loaded and then at idle, so KeepAlive's
-  // route prefetch queue (KeepAlive.tsx) runs first. Only the script warms — never the token, never a map. saveData skips.
-  // The import is dynamic so MapKit's module stays out of the shell bundle; it is only fetched when the warm-up runs.
+  // W32 (measured live): the MapKit script is warmed right after the window load event, BEFORE KeepAlive's idle prefetch
+  // queue (KeepAlive.tsx) — the script download is network work, and at idle it started only after the Map tab's hidden
+  // pre-mount had asked for the same files. Only the script warms — never the token, never a map. saveData skips (in
+  // warmMapkit). The import is dynamic so MapKit's module stays out of the shell bundle.
   useEffect(() => {
-    let idle: ReturnType<typeof requestIdleCallback> | ReturnType<typeof setTimeout> | undefined, off = false;
+    let idle: ReturnType<typeof setTimeout> | undefined, off = false;
     const go = () => { if (!off) void import('./mapkit').then((m) => m.warmMapkit()); };
     const warm = () => {
       if (off) return;
-      idle = 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 5000 }) : setTimeout(go, 2500);
+      idle = setTimeout(go, 0);
     };
     if (document.readyState === 'complete') warm();
     else addEventListener('load', warm, { once: true });
     return () => {
       off = true;
-      if (idle !== undefined) { if ('cancelIdleCallback' in window) cancelIdleCallback(idle as number); else clearTimeout(idle); }
+      if (idle !== undefined) clearTimeout(idle);
       removeEventListener('load', warm);
     };
   }, []);
