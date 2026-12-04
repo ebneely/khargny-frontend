@@ -11,6 +11,7 @@ import {
   type LandingFacts,
 } from '@/lib/landing';
 import { regionLabel } from '@/lib/egypt-regions';
+import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { breadcrumbSchema, graph, jsonLdScript, urlFor } from '@/lib/seo';
 import { CityLandingLinks, LandingExtras } from './landing-extras';
 import type { Locale } from '@/i18n/dictionaries';
@@ -196,6 +197,8 @@ export function LandingView({
                           fill
                           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                           className="object-cover transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
+                          // row 11: a framed photo's inline scale replaces the Tailwind v3 hover zoom (framed photos only)
+                          style={frameStyle(focusOf(place.focus))}
                         />
                       ) : null}
                     </span>

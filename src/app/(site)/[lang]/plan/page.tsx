@@ -25,6 +25,7 @@ import { ErrorState } from "@/components/explorer/ErrorState";
 import { SiteHeader } from "@/components/ds/SiteHeader";
 import { PlaceBadges } from "@/components/ds/PlaceBadges";
 import { PhotoImage } from "@/components/ds/PhotoImage";
+import type { Focus } from "@/lib/photo-frame";
 
 type SavedPlaceWithPlace = {
   id: string;
@@ -42,6 +43,8 @@ type SavedPlaceWithPlace = {
     cityId: string;
     /** attachCovers() has always sent this; the row just never read it. */
     coverImage?: string | null;
+    /** Row 11: the cover's frame (older servers send none). */
+    focus?: Focus | null;
     likeCount?: number;
     saveCount?: number;
     directionsCount?: number;
@@ -386,7 +389,7 @@ function PlanItemCard({ saved: savedPlace, onOpen, priority = false }: { saved: 
     <div className="khg-place-card-link" role="link" tabIndex={0} onClick={onOpen} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(); } }} style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, cursor: 'pointer', padding: 12 }}>
       <div data-post-photo data-compact style={{ position: 'relative', width: 72, height: 72, flexShrink: 0, overflow: 'hidden', borderRadius: 'var(--radius-lg)', touchAction: 'manipulation' }} onPointerDown={photoLike.onPointerDown} onPointerMove={photoLike.onPointerMove} onPointerUp={photoLike.onPointerUp} onPointerCancel={photoLike.onPointerCancel}
         onClick={event => { photoLike.click(event, onOpen); }}>
-        <PhotoImage photo={savedPlace.place.coverImage} alt={name} frame="card" sizes="auto, 72px" priority={priority} />
+        <PhotoImage photo={savedPlace.place.coverImage} focus={savedPlace.place.focus} alt={name} frame="card" sizes="auto, 72px" priority={priority} />
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>

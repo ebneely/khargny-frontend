@@ -16,6 +16,7 @@ import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { placeHref, toK, type KPlace } from './data';
 import { L } from './icons';
+import { FrameImg } from './frame-img';
 import { LocBar, Results, type MapPick } from './Shell';
 import { readF, useListQuery, useCatIds, useLocIds, type F } from './filters';
 import { useK, useKS, haptic } from './KProvider';
@@ -196,7 +197,7 @@ function MapArea({ pins, places, here, accuracy, refit, onMove, error, retry, ba
       {card ? (
         <div ref={cardRef} className={`map-card card${picked ? '' : ' out'}`}>
           <Link className="map-card-main press" href={placeHref(card, lang)}>
-            {card.photos[0] ? <img decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
+            {card.photos[0] ? <FrameImg f={card.photos[0].f} decoding="async" src={card.photos[0].s} alt="" /> : <span className="map-card-img" />}
             <span className="grow"><b dir="auto">{card.name}</b><span className="t-small">{card.area || card.city}</span>
               {/* the card measures from the person, never from the map's centre (row 20, as today) */}
               {card.id === picked && farKm != null ? approx ? null : <span className="map-road"><L n="map-pin" />{fmtRoad({ km: farKm, min: null, mode: 'far' }, lang, c.units.kmAway)}</span>

@@ -11,6 +11,7 @@ import { SiteHeader } from '@/components/ds/SiteHeader';
 import { LikeIcon } from '@/components/ds/LikeIcon';
 import { compactCount } from '@/lib/compact-count';
 import { tripsRequest, coverSrc, useMe, useTripsToken, type Trip } from '@/lib/trips/api';
+import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { tripRoute } from '@/lib/trips/route';
 import card from '@/components/ds/PostCard.module.css';
 import s from './Trips.module.css';
@@ -200,7 +201,7 @@ export function TripCard({ trip }: { trip: Trip }) {
     <article className={card.card} data-trip-card data-level={trip.level}>
       <Link href={link} className={s.cover} aria-hidden="true" tabIndex={-1}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {cover && <img src={cover} alt="" loading="lazy" />}
+        {cover && <img src={cover} alt="" loading="lazy" style={frameStyle(focusOf(trip.focus))} />}
         <span className={s.coverBadges}>
           <span className={s.kindLabel}>{t(trip.kind === 'event' ? 'trips.kindEvent' : 'trips.kindTrip')}</span>
           <CashBadge trip={trip} />

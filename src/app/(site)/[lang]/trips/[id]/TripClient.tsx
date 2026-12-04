@@ -42,6 +42,7 @@ import { PosterVideo } from '@/components/media/PosterVideo';
 import { normalizeVideo } from '@/lib/video';
 import { getApiBaseUrl } from '@/lib/config';
 import { tripRoute } from '@/lib/trips/route';
+import { focusOf, frameStyle } from '@/lib/photo-frame';
 import s from '@/components/trips/Trips.module.css';
 
 const viewed = new Set<string>();
@@ -95,7 +96,7 @@ export function TripClient({ id, seo }: { id: string; seo?: { title: string; tex
         <div>
           <div className={s.heroPhoto}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {cover && <img src={cover} alt={title(data)} />}
+            {cover && <img src={cover} alt={title(data)} style={frameStyle(focusOf(data.focus))} />}
           </div>
           {video && (
             <div className={s.heroPhoto} style={{ marginBlockStart: 'var(--space-3)' }}>

@@ -16,6 +16,7 @@ import { normalizePlaceList } from '@/lib/api/normalize-place-list';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { L } from './icons';
+import { FrameImg } from './frame-img';
 import { placeHref, toK, type KPlace } from './data';
 import { openState } from './rules';
 import { StatePill } from './place';
@@ -163,7 +164,7 @@ export function NearLive() {
         : !s ? <StateBlock compact icon="map-pin-off" title={c.states.near.empty} body={c.states.near.emptyBody} action={<Link className="btn secondary press" href={`${langPrefix(lang)}/explorer/`}>{c.states.near.seeEgypt}</Link>} />
         : <>
           <Link key={s.id} className="nl-strip press" href={placeHref(s, lang)} data-act="near-place">
-            {s.photos[0] ? <img decoding="async" src={s.photos[0].s} alt="" /> : <span className="nl-img" />}
+            {s.photos[0] ? <FrameImg f={s.photos[0].f} decoding="async" src={s.photos[0].s} alt="" /> : <span className="nl-img" />}
             <span className="grow"><span className="nl-name"><b dir="auto">{s.name}{s.area ? ` · ${s.area}` : ''}</b>{st ? <StatePill st={st} /> : null}</span>
               <span className="t-small nl-road">{dist(s) || ' '}</span></span>
             <L n="chevron-right" />

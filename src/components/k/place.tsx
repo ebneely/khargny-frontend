@@ -17,6 +17,7 @@ import { useCategories } from '@/lib/api/hooks/use-categories';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { regionLabel } from '@/lib/egypt-regions';
 import { photoAlt } from '@/lib/place-seo';
+import { frameStyle } from '@/lib/photo-frame';
 import { likeStore } from '@/lib/likes';
 import { addGo, useGoes } from '@/lib/place-go';
 import { saveStore } from '@/lib/saves';
@@ -203,7 +204,11 @@ export function Carousel({ photos, name, area, city, eager = true }: { photos: K
   return <>
     <div className="carousel" data-carousel ref={ref} onScroll={(e) => setAt(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}>
       
-      {photos.map((ph, i) => <img decoding="async" key={(ph.m || ph.s) + i} src={photoMedium(ph)} alt={name ? photoAlt(name, area || '', city || '', i, lang) : ''} draggable={false} loading={i || !eager ? 'lazy' : 'eager'} />)}
+      {photos.map((ph, i) => {
+        const img = <img decoding="async" key={(ph.m || ph.s) + i} src={photoMedium(ph)} alt={name ? photoAlt(name, area || '', city || '', i, lang) : ''} draggable={false} loading={i || !eager ? 'lazy' : 'eager'} style={frameStyle(ph.f)} />;
+        // row 11: a zoomed slide is clipped by its own box, so it never spills over its neighbours while swiping
+        return ph.f ? <span className="frame-slide" key={(ph.m || ph.s) + i}>{img}</span> : img;
+      })}
     </div>
     {photos.length > 1 ? <div className="dots"><button className="dot-nav press" data-act="car-step" aria-label={c.common.previousPhoto} onClick={(e) => step(e, -1)}><L n="chevron-left" /></button>{photos.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}<button className="dot-nav press" data-act="car-step" aria-label={c.common.nextPhoto} onClick={(e) => step(e, 1)}><L n="chevron-right" /></button></div> : null}
   </>;
@@ -371,7 +376,7 @@ export const Tile = memo(function Tile({ p, surface, position, term }: { p: KPla
   return (
     <div ref={ref} className={`card tile press${open ? ' open' : ''}`} data-item data-fold-open={open || chipOpen ? '' : undefined}>
       <Link className="tile-hit" href={href} prefetch={false} aria-label={p.name} onPointerDown={() => router.prefetch(href)} onClick={() => { if (term) trackSearchTap(term, p.id, position ?? 1); trackPromo(p.promo, p.id, 'tap'); }}>
-        <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} />
+        <img decoding="async" src={p.photos[0]?.s} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={position === 1 ? 'high' : undefined} style={frameStyle(p.photos[0]?.f)} />
       </Link>
       {st ? <StatePill st={st} cls="tm-count" /> : null}
       <div className="tile-dock">

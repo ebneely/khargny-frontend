@@ -11,12 +11,14 @@ import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { likeStore } from '@/lib/likes';
 import { saveStore } from '@/lib/saves';
+import { frameStyle } from '@/lib/photo-frame';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
 import { placesText } from '@5argny/core/plural';
 import { L, Ic } from './icons';
+import { FrameImg } from './frame-img';
 import { Brand, Btn, Tag, Bit } from './bits';
 import { pickTiles } from '@5argny/core/rules/tiles';
 import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from './rules';
@@ -222,7 +224,7 @@ function Story({ p, position, mark }: { p: KPlace; position: number; mark: FeedM
   useShowing(ref, 'stories', p.id, position);
   return (
     <Link ref={ref} className="story press" data-item href={placeHref(p, lang)} prefetch={false} onPointerDown={() => router.prefetch(placeHref(p, lang))} style={{ flex: 'none', position: 'relative', width: 96, height: 150, borderRadius: 16, overflow: 'hidden', boxShadow: 'var(--sh1)' }}>
-      <img decoding="async" src={p.photos[0]?.s} alt="" loading={position <= 4 ? 'eager' : 'lazy'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      <img decoding="async" src={p.photos[0]?.s} alt="" loading={position <= 4 ? 'eager' : 'lazy'} style={{ width: '100%', height: '100%', objectFit: 'cover', ...frameStyle(p.photos[0]?.f) }} />
       <b dir="auto" style={{ position: 'absolute', left: 8, right: 8, bottom: 7, color: '#fff', fontSize: 12, fontWeight: 750, lineHeight: 1.2, textShadow: '0 1px 8px rgba(0,0,0,.6)' }}>{p.name}</b>
     </Link>
   );
@@ -468,7 +470,7 @@ function DealCard({ p, rolling, onShuffle, onBack, choice, onChange }: { p: KPla
   useShowing(ref, 'takeme', p.id, 1);
   // no entrance of its own: it arrives by the card's sweep (row 243)
   // the photo and the name open the place like every other card; the buttons keep their own actions
-  return <div className="tm-deal" ref={ref}><Link className="tm-deal-photo press" href={href} tabIndex={-1} aria-hidden="true"><img decoding="async" src={photoMedium(p.photos[0])} alt="" /></Link><span className="tm-fade" />
+  return <div className="tm-deal" ref={ref}><Link className="tm-deal-photo press" href={href} tabIndex={-1} aria-hidden="true"><img decoding="async" src={photoMedium(p.photos[0])} alt="" style={frameStyle(p.photos[0]?.f)} /></Link><span className="tm-fade" />
     <div className="tm-deal-top"><span className="tm-kicker"><L n="dices" />{c.home.takeMe.yourPick}</span><button type="button" className="tm-where press" data-act="surprise-change" onClick={onChange}><L n="sliders-horizontal" /><span>{where}</span></button><button className="icon-btn press tm-x" data-act="unflip" aria-label={c.common.back} onClick={onBack}><L n="x" /></button></div>
     <div className="tm-deal-text"><Link className="tm-deal-name press" href={href}><b dir="auto">{p.name}</b></Link><Meta p={p} extra={<><KmAway p={p} cls="meta-area" />{st ? <StatePill st={st} /> : null}</>} />
       <div className="tm-deal-actions"><Go5 p={p} /><button className="btn secondary press" data-act="shuffle" disabled={rolling} aria-busy={rolling} onClick={onShuffle}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.shuffleAgain}</button></div></div></div>;
@@ -512,7 +514,7 @@ function TrendRow({ p, i, win, live, href }: { p: KPlace; i: number; win: Win; l
   const s = usePlaceStats(p.id);
   const w = win === 'live' ? undefined : win === '24h' ? s?.d1 : win === '7d' ? s?.d7 : s?.d30;
   const n = w?.views, g = w?.viewsPrev ? w.views / w.viewsPrev - 1 : 0; // nothing before: no growth figure (proto)
-  return <div className="trend-row" data-item><span className="trend-n">{i + 1}</span><Link className="trend-main press" href={href}><img decoding="async" src={p.photos[0]?.s} alt="" /><span className="grow"><b dir="auto">{p.name}</b>
+  return <div className="trend-row" data-item><span className="trend-n">{i + 1}</span><Link className="trend-main press" href={href}><FrameImg f={p.photos[0]?.f} decoding="async" src={p.photos[0]?.s} alt="" /><span className="grow"><b dir="auto">{p.name}</b>
     <span className="trend-stat">{win === 'live' ? (live ? <span><i className="live" />{fill(c.trending.liveTaps, { n: live.taps })} · {fill(c.trending.liveViews, { n: live.views })}</span> : null) : n == null ? null : <><span><Ic n="eye" />{k(n)}</span>
       {g > 0.02 ? <span className="up"><L n="trending-up" />{Math.round(g * 100)}%</span> : g < -0.02 ? <span className="down"><L n="trending-down" />{Math.round(-g * 100)}%</span> : null}</>}</span></span></Link><Go5 p={p} small /></div>;
 }

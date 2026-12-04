@@ -56,7 +56,7 @@ export function SimilarPlaces({ places, citySlug, title }: SimilarPlacesProps) {
             metrics={{ saves: p.saveCount, directions: p.directionsCount, views: p.viewCount }}
             size="md"
             title={displayName(p, locale)}
-            image={p.coverImage || undefined}
+            image={p.coverImage || undefined} focus={p.focus}
             area={regionLabel(p.region, locale, cityNameById.get(p.cityId) || p.cityId)}
             category={categories?.find(category => category.id === p.categoryId)?.[locale === 'ar' ? 'nameAr' : 'nameEn'] || categories?.find(category => category.id === p.categoryId)?.nameAr}
             rating={p.rating > 0 ? p.rating.toString() : undefined}

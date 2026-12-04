@@ -7,6 +7,7 @@ import { menuPreviewSections, menuPrice } from '@5argny/core/rules/menu';
 import { fill } from '@5argny/core/copy';
 import type { PlaceMenuItem, PlaceMenu, PlaceMenuSection } from '@/lib/api/types';
 import { PosterVideo } from '@/components/media/PosterVideo';
+import { frameStyle } from '@/lib/photo-frame';
 import { L } from './icons';
 import { Group } from './bits';
 import { useReveal } from './states';
@@ -20,9 +21,12 @@ function MenuRow({ item }: { item: PlaceMenuItem }) {
   const name = (lang === 'en' && item.nameEn) || item.nameAr;
   return (
     <div className={`row menu-row${item.available ? '' : ' off'}`}>
-      {item.image?.small ? (
+      {item.image?.small ? (item.image.focus
+        // row 11: a framed photo sits in the same 56 px box, which clips its zoom
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <span className="menu-img" style={{ overflow: 'hidden' }}><img src={item.image.small} alt="" width={56} height={56} loading="lazy" decoding="async" style={frameStyle(item.image.focus)} /></span>
         /* eslint-disable-next-line @next/next/no-img-element -- menu photos come from the storage CDN at their own size */
-        <img src={item.image.small} alt="" width={56} height={56} loading="lazy" decoding="async" />
+        : <img src={item.image.small} alt="" width={56} height={56} loading="lazy" decoding="async" />
       ) : <span className="menu-img"><L n="tag" /></span>}
       <span className="grow">
         <b className="menu-name">{name}</b>

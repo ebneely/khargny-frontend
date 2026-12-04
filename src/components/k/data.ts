@@ -7,6 +7,7 @@ import { regionLabel } from '@/lib/egypt-regions';
 import type { Category, CityWithAreas } from '@/lib/api/types';
 import type { Lang } from './rules';
 import { normalizeVideos, type VideoRef } from '@/lib/video';
+import { focusOf, type Focus } from '@/lib/photo-frame';
 
 export type KHour = { d: number; o: string | null; c: string | null; x: boolean };
 export type KBadge = { key: string; rank?: number; windowDays?: number | null; scope?: { city?: { name?: string; nameEn?: string | null } } };
@@ -17,7 +18,7 @@ export type KPlace = {
   lat: number | null; lng: number | null; band: number | null;
   /** all-time counters the place itself carries; 30-day windows come from usePlaceStats */
   likes: number; saves: number; views: number; dir: number;
-  badges: KBadge[]; hours: KHour[]; amen: string[]; photos: { s: string; m: string }[];
+  badges: KBadge[]; hours: KHour[]; amen: string[]; photos: { s: string; m: string; f?: Focus | null }[];
   /** approved place videos (row 263): poster + file, the file loads only when tapped */
   videos: VideoRef[];
   /** the API marks a paid card `sponsored`; never labelled on cards, disclosed on the place and in its ··· */
@@ -46,7 +47,8 @@ function photosOf(raw: Raw) {
     const photo = normalizePhoto(typeof item === 'string' ? item : (item as { url?: string; urls?: object }).urls ? (item as never) : (item as { url?: string }).url ?? '');
     const all = photoCandidates(photo).map((c) => c.url);
     const s = photo.urls?.small || photo.urls?.thumb || photo.singleUrl || all[0] || '';
-    return { s, m: photo.urls?.medium || photo.urls?.large || s };
+    // row 11: each image object carries its own frame; a bare coverImage string takes the card's `focus`
+    return { s, m: photo.urls?.medium || photo.urls?.large || s, f: focusOf(typeof item === 'string' ? raw.focus : (item as { focus?: unknown }).focus) };
   }).filter((p) => p.s);
 }
 

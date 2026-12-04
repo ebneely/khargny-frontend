@@ -11,7 +11,9 @@ import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useTrips, useTripFacets, coverSrc } from '@/lib/trips/api';
+import { focusOf } from '@/lib/photo-frame';
 import { L, Ic, Gov } from './icons';
+import { FrameImg } from './frame-img';
 import { Btn } from './bits';
 import { Failed, Sk } from './states';
 import type { Lang } from './rules';
@@ -143,7 +145,7 @@ export function TripResults({ q, onGo }: { q: string; onGo: (term: string) => vo
   return <>
     {list.length ? <><div className="sg-sec"><L n="route" /> {term ? c.market.title : c.market.search.upcoming}</div>
       {list.map((t) => <Link key={t.id} className="sg-row press" href={`${langPrefix(lang)}/marketplace/${t.id}/`} data-act="sg-go" onClick={() => onGo('')}>
-        <span className="tile-media sg-thumb">{coverSrc(t) ? <img decoding="async" src={coverSrc(t)} alt="" /> : <L n="route" />}</span>
+        <span className="tile-media sg-thumb">{coverSrc(t) ? <FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /> : <L n="route" />}</span>
         <span className="grow"><b dir="auto">{hl(tripTitle(t, lang))}</b><span className="bits"><span className="bit"><L n="map-pin" />{hl(t.destination)}</span><span className="bit"><L n="calendar" />{tripDate(t, lang)}</span></span></span>
         <span className="t-small">{fill(c.units.egp, { n: t.priceEgp })}</span></Link>)}
       <Link className="sg-row sg-all press" href={all} data-act="sg-go" onClick={() => onGo(term)}><L n="search" /><span className="grow">{term ? fill(c.market.search.seeAll, { q: term }) : c.market.title}</span><L n="arrow-right" /></Link></>

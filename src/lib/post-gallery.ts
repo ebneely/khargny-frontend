@@ -1,7 +1,9 @@
-export type CardGallery = { total: number; images: { url: string; width: number | null; height: number | null }[] };
+import type { Focus } from './photo-frame';
 
-export function postGallery(cover?: string, gallery?: CardGallery, compact = false) {
-  const images = !compact && gallery?.images.length ? gallery.images.slice(0, 6) : cover ? [{ url: cover, width: 0, height: 0 }] : [];
+export type CardGallery = { total: number; images: { url: string; width: number | null; height: number | null; focus?: Focus | null }[] };
+
+export function postGallery(cover?: string, gallery?: CardGallery, compact = false, focus?: Focus | null) {
+  const images = !compact && gallery?.images.length ? gallery.images.slice(0, 6) : cover ? [{ url: cover, width: 0, height: 0, focus }] : [];
   return { images, more: !compact && Boolean(gallery && gallery.total > images.length), total: gallery?.total ?? images.length };
 }
 
