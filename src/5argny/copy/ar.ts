@@ -248,4 +248,13 @@ export const ar: Copy = {
     surpriseEmpty: 'لسه مفيش حاجة نختارها هنا. جرب مصر كلها',
   },
   menu: { title: 'الخدمات', full: 'شوف كل الخدمات', other: 'أصناف أو خدمات أخرى', unavailable: 'غير متاح' },
+  coupons: {
+    title: 'الكوبونات', sub: 'خصومات من خرجني', tabs: { active: 'شغالة', used: 'اتستخدمت', expired: 'خلصت' },
+    off: 'خصم', egp: '{n} ج.م', upTo: 'لحد {n} ج.م', validUntil: 'صالح لحد {date}', anyPlace: 'أي مكان على خرجني',
+    empty: 'مفيش كوبونات لسه. الكوبونات من خرجني بتظهر هنا.', showCashier: 'ورّي ده للكاشير', usesLeft: 'فاضل {n} مرات', qrLabel: 'كود الكوبون',
+    stateUsed: 'اتستخدم', stateExpired: 'خلص',
+    errors: {
+      COUPON_NOT_FOUND: 'الكوبون ده مش موجود.', PHONE_NOT_VERIFIED: 'أكد رقم موبايلك الأول، وبعدين جرّب تاني.', NETWORK: 'مفيش نت. جرّب تاني.', UNKNOWN: 'حصلت مشكلة. جرّب تاني.',
+    } as Record<string, string>,
+  },
 };

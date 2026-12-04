@@ -251,6 +251,16 @@ export const en = {
     surpriseEmpty: 'Nothing to pick here yet. Try all of Egypt',
   },
   menu: { title: 'Services', full: 'See all services', other: 'Other items or services', unavailable: 'Unavailable' },
+  // Row 19 (W66): Account > Coupons, the same words as the app (W63)
+  coupons: {
+    title: 'Coupons', sub: 'Discounts from 5argny', tabs: { active: 'Active', used: 'Used', expired: 'Expired' },
+    off: 'OFF', egp: '{n} EGP', upTo: 'Up to {n} EGP', validUntil: 'Valid until {date}', anyPlace: 'Any place on 5argny',
+    empty: 'No coupons yet. Coupons from 5argny show up here.', showCashier: 'Show this to the cashier', usesLeft: '{n} uses left', qrLabel: 'Coupon QR code',
+    stateUsed: 'Used', stateExpired: 'Expired',
+    errors: {
+      COUPON_NOT_FOUND: 'Coupon not found.', PHONE_NOT_VERIFIED: 'Verify your phone first, then try again.', NETWORK: 'No connection. Try again.', UNKNOWN: 'Something went wrong. Try again.',
+    } as Record<string, string>,
+  },
 };
 
 export type Copy = typeof en;
