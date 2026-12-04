@@ -25,6 +25,7 @@ import { getRoad } from './directions';
 import { boundsOf, fitCamera, snapLine } from './map-math';
 import { annotation, centred, createMap, fly, later, loadMapkit, moveAnnotation, routeLayer, type MKMap } from './mapkit';
 import { rememberMap } from './map-memory';
+import { MAP_ON } from './map-on';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
 
 const CAIRO = { lat: 30.0444, lng: 31.2357 };
@@ -143,17 +144,19 @@ export function NearLive() {
   // owner 2026-12-04: a tap on the widget opens the Map tab with the shown place picked (card, road, framing), as a pin tap there does
   const handOff = () => { if (s) rememberMap({ picked: s.id, cam: null, q: '', over: null, focus: null }); };
   const ask = () => { haptic(); setAsking(true); void askPosition().finally(() => setAsking(false)); };
+  const invite = <div className={`nl-invite${MAP_ON ? '' : ' flat'}`}><p>{nl.invite}</p>
+    <button className="btn primary press" data-act="near-ask" disabled={asking} onClick={ask}><L n="navigation" />{nl.show}</button>
+    {why ? <span className="t-small near-ask-why" role="alert">{c.states.near[why]}</span> : null}</div>;
   return (
     <section ref={root} className="nl" aria-label={c.home.nearYou}>
       <div className="nl-head"><b className="nl-q">{c.home.nearYou}</b>
-        {pos ? <Link className="nl-pill press" href={mapHref} onClick={handOff} data-act="near-see-map"><L n="map" />{nl.seeMap}</Link> : null}</div>
-      <div className={`nl-map${pos ? '' : ' dim'}`}>
+        {pos && MAP_ON ? <Link className="nl-pill press" href={mapHref} onClick={handOff} data-act="near-see-map"><L n="map" />{nl.seeMap}</Link> : null}</div>
+      {/* W49: with the map hidden there is no canvas (so no MapKit load, no tour) and no way into /map/; the invite stands alone */}
+      {!MAP_ON ? (pos ? null : invite) : <div className={`nl-map${pos ? '' : ' dim'}`}>
         <div ref={box} className="gl-map-canvas" aria-hidden="true" />
         {pos ? <Link className="nl-tap" href={mapHref} onClick={handOff} aria-label={nl.mapAria} data-act="near-map" />
-          : <div className="nl-invite"><p>{nl.invite}</p>
-            <button className="btn primary press" data-act="near-ask" disabled={asking} onClick={ask}><L n="navigation" />{nl.show}</button>
-            {why ? <span className="t-small near-ask-why" role="alert">{c.states.near[why]}</span> : null}</div>}
-      </div>
+          : invite}
+      </div>}
       {pos ? <ApproxNote className="nl-note" /> : null}
       {!pos ? null : q.isError ? <Failed compact error={q.error} retry={q.refetch} busy={q.isFetching} />
         : q.isPending ? <div className="nl-strip skel" aria-busy="true"><Sk w={44} h={44} r={12} /><span className="grow"><Sk w="60%" h={14} r={6} /></span></div>
@@ -165,7 +168,7 @@ export function NearLive() {
               <span className="t-small nl-road">{dist(s) || ' '}</span></span>
             <L n="chevron-right" />
           </Link>
-          <span className="nl-dots" role="img" aria-label={fill(nl.of, { n: at + 1, total: stops.length })}>{stops.map((p, i) => <i key={p.id} className={i === at ? 'on' : ''} />)}</span>
+          {MAP_ON ? <span className="nl-dots" role="img" aria-label={fill(nl.of, { n: at + 1, total: stops.length })}>{stops.map((p, i) => <i key={p.id} className={i === at ? 'on' : ''} />)}</span> : null /* no map, no tour: the nearest place stays */}
         </>}
     </section>
   );

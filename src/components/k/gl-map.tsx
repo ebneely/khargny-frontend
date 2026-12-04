@@ -12,6 +12,7 @@ import { endStart, peekStart, rememberMap } from './map-memory';
 import { abbreviate, boundsOf, fitCamera, type Bounds } from './map-math';
 import { makeClusters, type MapPin } from './map-cluster';
 import { accuracyCircle, annotation, cam, centred, createMap, fly, isMoving, later, loadMapkit, moveAnnotation, padBottom, routeLayer, setPadding, strip, viewBounds, watch, type MKMap } from './mapkit';
+import { openMapsHref } from './maps-href';
 
 export type { MapPin };
 export type LatLng = { lat: number; lng: number };
@@ -347,13 +348,4 @@ export function PlaceMapCard({ lat, lng, name, address, lang, onOpen }: { lat: n
   );
 }
 
-/** Apple Maps on an iPhone or iPad, the geo: scheme on Android, Google Maps everywhere else. */
-export function openMapsHref(p: LatLng, name: string): string {
-  const at = `${p.lat},${p.lng}`;
-  if (typeof navigator === 'undefined') return `https://www.google.com/maps/search/?api=1&query=${at}`;
-  const ua = navigator.userAgent;
-  const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (iOS) return `https://maps.apple.com/?ll=${at}&q=${encodeURIComponent(name)}`;
-  if (/Android/i.test(ua)) return `geo:${at}?q=${at}(${encodeURIComponent(name)})`;
-  return `https://www.google.com/maps/search/?api=1&query=${at}`;
-}
+export { openMapsHref }; // moved to maps-href.ts (W49) so the place page can link out without loading this file

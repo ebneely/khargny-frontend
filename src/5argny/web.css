@@ -1682,6 +1682,15 @@ html.off-layer #app{will-change:auto!important}
 .place-map-foot{display:flex;align-items:center;gap:8px;padding:8px 10px}
 .place-map-foot .t-small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .place-map-foot .btn{flex:none}
+/* W49: the map card while the map is hidden on the web (map-on.ts): where it is, how far, Open in Maps, and the app */
+.place-where-at{display:flex;align-items:center;gap:10px;padding:12px 12px 10px}
+.place-where-at .grow{display:grid;gap:4px;min-width:0}
+.place-where-at .btn,.place-where-app .btn{flex:none}
+.place-where-line{display:flex;align-items:flex-start;gap:6px;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--ink)}
+.place-where-line .lucide{width:16px;height:16px;flex:none;margin-top:1px;color:var(--ink3)}
+.place-where-line+.place-where-line{color:var(--ink2)}
+.place-where-app{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.place-where-app p{margin:0;min-width:0;color:var(--ink2)}
 @media (min-width:1024px){ .map-view{margin-inline:0;height:min(70vh,620px)} .place-map{margin-inline:0} }
 
 /* ---------- the Map page (a tab, row 119) and the map sheet a place opens (owner 2026-11-26, round 2) ---------- */
@@ -1889,6 +1898,9 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 [data-theme=dark] .nl-invite{background:rgba(30,24,20,.72);border-color:rgba(255,255,255,.14)}
 .nl-invite p{margin:0;font-size:14px;font-weight:650;line-height:1.35;color:var(--ink)}
 .nl-invite .near-ask-why{margin:0;text-align:center;justify-content:center}
+/* W49: no map under it (map-on.ts): the invite sits in the card's flow on a quiet fill */
+.nl-invite.flat{position:static;transform:none;width:auto;padding:16px;border-radius:18px;background:var(--fill);border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=dark] .nl-invite.flat{background:var(--fill)}
 .nl-tap{position:absolute;inset:0 0 36px;z-index:2} /* r78: the bottom strip is Apple's logo and Legal, never under our tap layer */
 .nl-note{margin:8px 0 0}
 .nl-strip{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:48px;color:var(--ink);animation:nlIn .22s cubic-bezier(.23,1,.32,1) both}

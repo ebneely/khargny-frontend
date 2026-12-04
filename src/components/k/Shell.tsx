@@ -36,9 +36,12 @@ import { whereParams } from './where';
 import { useAreaCounts, CategoryPicker, readF } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname, useSelectedLayoutSegments } from 'next/navigation';
+import { MAP_ON } from './map-on';
+export { MAP_ON };
 
 // row 119: Home, Explore, Map, Marketplace, Account; Saved moved into Account (a row at its top), Settings became Account
-export const NAV: [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][] = [['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['map', '/map/', 'map'], ['market', '/marketplace/', 'market'], ['profile', '/account/', 'account']];
+// W49: while MAP_ON is false the Map tab is left out (4 tabs)
+export const NAV: [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][] = ([['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['map', '/map/', 'map'], ['market', '/marketplace/', 'market'], ['profile', '/account/', 'account']] as [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][]).filter((n) => MAP_ON || n[0] !== 'map');
 const noop = () => () => {};
 
 /** The desktop sidebar's tabs (owner 2026-12-02): one pill glides between the items on Animate UI's selection spring,
@@ -142,6 +145,7 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
   // pre-mount had asked for the same files. Only the script warms — never the token, never a map. saveData skips (in
   // warmMapkit). The import is dynamic so MapKit's module stays out of the shell bundle.
   useEffect(() => {
+    if (!MAP_ON) return; // W49: no map on the web, nothing to warm
     let idle: ReturnType<typeof setTimeout> | undefined, off = false;
     const go = () => { if (!off) void import('./mapkit').then((m) => m.warmMapkit()); };
     const warm = () => {

@@ -9,6 +9,7 @@ import { useK, useKS, spring, springCurve, reduce, type SheetEntry } from './KPr
 import { IconBtn } from './bits';
 import { renderSheet, PlaceOver } from './sheets';
 import { bare } from '@5argny/core/rules/locale';
+import { MAP_ON } from './map-on';
 
 type Anim = { stop: () => void } | null;
 type El = HTMLDivElement & { _pos?: number; _anim?: Anim; _wa?: Animation | null };
@@ -280,7 +281,7 @@ export function SheetHost() {
     if (!matchMedia('(pointer: coarse)').matches) return;
     // and fetch the sheet bodies' code while idle too: sheets.tsx loads them on demand (smaller first page), so without this
     // the very first open would wait for a download, the first-open stall #38 is about
-    const warm = () => { warmSheetMetrics(); void import('./placeview'); void import('./collections'); void import('./market'); void import('./map-view'); };
+    const warm = () => { warmSheetMetrics(); void import('./placeview'); void import('./collections'); void import('./market'); if (MAP_ON) void import('./map-view'); }; // W49: no map code while the map is hidden
     const idle = window.requestIdleCallback ? window.requestIdleCallback(warm, { timeout: 2000 }) : window.setTimeout(warm, 800);
     const forget = () => resetSheetMetrics();
     addEventListener('resize', forget); addEventListener('orientationchange', forget);

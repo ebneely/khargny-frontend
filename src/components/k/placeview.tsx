@@ -26,13 +26,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Shell, putOpened } from './Shell';
 import { withBrand, HomeView, type HomeData } from './home';
-import { failKind, kmText, countdownText, eventPhase, eventPrice, eventWhen, haversineKm, time12 } from '@5argny/core/rules';
+import { failKind, kmText, countdownText, eventPhase, eventPrice, eventWhen, haversineKm, isFar, time12 } from '@5argny/core/rules';
 import { Failed, Sk, StateBlock, useReveal } from './states';
 import { useK, useKS, spring, desk, reduce, haptic } from './KProvider';
 import { PlaceMoreBody } from './collections';
 import { useOpenCorrection } from './settings';
 import { usePosition } from './near';
 import { useRoadKm } from './road';
+import { MAP_ON } from './map-on';
+import { openMapsHref } from './maps-href';
+import { useOpenGetApp } from './getapp';
 
 // The place's own map, loaded when the place is drawn and never in the page's first load (the same rule as Explore's map).
 const PlaceMapCard = dynamic(() => import('./gl-map').then((m) => m.PlaceMapCard), { ssr: false });
@@ -42,6 +45,32 @@ function LazyPlaceMap(props: { lat: number; lng: number; name: string; address: 
   const slot = useRef<HTMLDivElement>(null);
   const { hasIntersected } = useIntersectionObserver(slot as React.RefObject<Element>, { rootMargin: '200px' });
   return hasIntersected ? <PlaceMapCard {...props} /> : <div ref={slot} className="place-map" aria-hidden="true" />;
+}
+
+const googleHref = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+const noSub = () => () => {};
+/** W49 (owner 2026-12-04): the map card while the map is hidden on the web. No map and no gl-map import: the address, how
+ *  far the person is (only when their position is already known, never asked here), Open in Maps, and the app for the map. */
+function PlaceWhere({ p }: { p: KPlace & { lat: number; lng: number } }) {
+  const { c, lang } = useK();
+  const here = usePosition();
+  const openGetApp = useOpenGetApp();
+  // the server and the first client render link to Google Maps; the phone's own maps app once the browser is known
+  const href = useSyncExternalStore(noSub, () => openMapsHref(p, p.name), () => googleHref(p.lat, p.lng));
+  const km = here ? haversineKm(here, p) : null;
+  return <section className="place-map place-where" aria-label={p.address ?? p.name}>
+    <div className="place-where-at">
+      <span className="grow">
+        {p.address ? <span className="place-where-line" dir="auto"><L n="map-pin" /><span>{p.address}</span></span> : null}
+        {km != null ? <span className="place-where-line"><L n="route" /><span>{fill(c.units.kmAway, { km: isFar(km) ? Math.round(km) : kmText(km) })}</span></span> : null}
+      </span>
+      <a className="btn secondary press" href={href} target="_blank" rel="noopener noreferrer" data-act="open-maps">{lang === 'ar' ? 'افتح في الخرايط' : 'Open in Maps'}</a>
+    </div>
+    <div className="place-where-app">
+      <p className="t-small grow">{c.place.mapInApp}</p>
+      <Btn label={c.sidebar.getTheApp} act="place-get-app" onClick={() => { haptic(); openGetApp(); }} />
+    </div>
+  </section>;
 }
 
 // row 124: what a ride app's destination search finds: the full name, then area and city ("Holm Cafe, Zamalek, Cairo")
@@ -316,7 +345,7 @@ export function usePlaceParts(p: KPlace) {
     {p.videos.length ? <div className="page-pad" data-place-videos style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBlock: '4px 12px' }}>
       {p.videos.map((v, i) => <PosterVideo key={v.url} video={v} label={fill(c.place.playVideo, { n: i + 1 })} closeLabel={c.common.close} style={{ flex: '0 0 auto', width: 180, aspectRatio: '16 / 9', borderRadius: 14 }} />)}
     </div> : null}
-    {p.lat != null && p.lng != null ? <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang}
+    {p.lat != null && p.lng != null ? !MAP_ON ? <PlaceWhere p={{ ...p, lat: p.lat, lng: p.lng }} /> : <LazyPlaceMap lat={p.lat} lng={p.lng} name={p.name} address={p.address} lang={lang}
       onOpen={(origin) => { haptic(); void import('./map-view').then(({ PlaceRouteSheet }) => openSheet(p.name, <PlaceRouteSheet p={p} />, undefined, origin)); }} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
     <Events p={p} />

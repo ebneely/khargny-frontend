@@ -18,6 +18,7 @@ import { LayoutRouterContext } from 'next/dist/shared/lib/app-router-context.sha
 import { PathnameContext, PathParamsContext, SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { bare, langPrefix } from '@5argny/core/rules/locale';
 import { useK } from './KProvider';
+import { MAP_ON } from './map-on';
 import { PageTransition } from '@/components/animate-ui/components/page-transition';
 
 // React 19.2 (bundled by the App Router) has Activity; @types/react 19.0 does not know it yet
@@ -45,7 +46,7 @@ export function KeepAlive({ pageKey, children }: { pageKey: string; children: Re
   // waits for nothing (the Map's own heavy chunk stays lazy: it comes with the first Map visit)
   useEffect(() => {
     const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 5000 }) : setTimeout(f, 1500));
-    const steps = [...[...TABS].map((p) => () => router.prefetch(`${langPrefix(lang)}${p === '/' ? '/' : p + '/'}`)), () => import('./explore'), () => import('./market'), () => import('./map-page'), () => import('./settings')];
+    const steps = [...[...TABS].filter((p) => MAP_ON || p !== '/map').map((p) => () => router.prefetch(`${langPrefix(lang)}${p === '/' ? '/' : p + '/'}`)), () => import('./explore'), () => import('./market'), ...(MAP_ON ? [() => import('./map-page')] : []), () => import('./settings')];
     let n = 0, stopped = false;
     const next = () => { if (stopped || n >= steps.length) return; void Promise.resolve(steps[n++]()).catch(() => {}); idle(next); };
     idle(next);
