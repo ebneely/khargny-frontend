@@ -36,6 +36,9 @@ import { useRoadKm } from './road';
 import { MAP_ON } from './map-on';
 import { openMapsHref } from './maps-href';
 import { useOpenGetApp } from './getapp';
+import { RsvpToggle, useOpenKhargnyId } from './account';
+import { offerUntil, offerValue, type PlaceOffer } from './offers';
+import { apiRequest } from '@/lib/api/client';
 
 // The place's own map, loaded when the place is drawn and never in the page's first load (the same rule as Explore's map).
 const PlaceMapCard = dynamic(() => import('./gl-map').then((m) => m.PlaceMapCard), { ssr: false });
@@ -242,6 +245,7 @@ function EventSheet({ e }: { e: PlaceEvent }) {
     {e.description ? <p className="event-sheet-desc">{e.description}</p> : null}
     <div className="event-sheet-side"><Tag label={price} />{!ended ? (e.bookingUrl ? <Btn label={c.place.book} act="event-book" onClick={(ev) => { ev.stopPropagation(); window.open(e.bookingUrl!, '_blank', 'noopener'); }} />
       : phone ? <a className="btn secondary press" data-act="event-call" href={`tel:${phone}`} onClick={(ev) => ev.stopPropagation()}><Ic n="phone" />{c.place.callToBook}</a> : null) : null}</div>
+    {!ended ? <div className="event-sheet-side"><RsvpToggle eventId={e.id} /></div> : null}
   </div>;
 }
 
@@ -289,6 +293,24 @@ function Events({ p }: { p: KPlace }) {
       {pastList.slice(0, 3).map((e) => <EventRow key={e.id} e={e} />)}
       {pastList.length > 3 ? <div style={{ marginTop: 10 }}><Btn label={fill(c.place.allEvents, { n: pastList.length })} act="events-past-all" onClick={() => openSheet(c.place.pastEvents, <>{pastList.map((e) => <EventRow key={e.id} e={e} />)}</>)} /></div> : null}
     </> : null}
+  </Group></div>;
+}
+
+/** Row 15: the place's live offers, each with its value, its last Cairo day and the 5argny ID button; nothing while it
+ *  loads, fails or is empty, like Events. */
+function Offers({ p }: { p: KPlace }) {
+  const { c, lang } = useK();
+  const openId = useOpenKhargnyId();
+  const q = useQuery({ queryKey: ['place', 'offers', p.slug], staleTime: 60_000, queryFn: () => apiRequest<PlaceOffer[]>('GET', `/v1/places/${encodeURIComponent(p.slug)}/offers`) });
+  const reveal = useReveal(q.isPending);
+  if (!q.data?.length) return null;
+  return <div className={reveal} data-place-offers><Group title={c.place.offers}>
+    {q.data.map((o) => <div key={o.id} className="row" data-act="offer" style={{ gap: 12, alignItems: 'flex-start' }}>
+      <L n="tag" /><span className="grow"><b dir="auto">{(lang === 'en' && o.titleEn) || o.titleAr}</b><br />
+        <span className="t-small">{offerUntil(o.endsAt, lang)}</span></span>
+      <Tag label={offerValue(o, lang)} tone="accent" />
+    </div>)}
+    <div className="row" style={{ gap: 12 }}><span className="grow t-small">{c.place.showAtCounter}</span><Btn label={c.place.showId} kind="primary" act="offer-show-id" onClick={openId} /></div>
   </Group></div>;
 }
 
@@ -349,6 +371,7 @@ export function usePlaceParts(p: KPlace) {
       onOpen={(origin) => { haptic(); void import('./map-view').then(({ PlaceRouteSheet }) => openSheet(p.name, <PlaceRouteSheet p={p} />, undefined, origin)); }} /> : null}
     <div className="phone-only"><Badges p={p} /><OverviewSlot id={p.id} /></div>
     <Events p={p} />
+    <Offers p={p} />
     <PlaceMenu p={p} />
     {hours}{amen}{more.length ? <Group title={c.place.contact}>{more}</Group> : null}<Similar p={p} />
     {p.promoted ? <p className="t-micro page-pad" style={{ margin: '4px 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}><L n="info" />{c.place.promoted}</p> : null}

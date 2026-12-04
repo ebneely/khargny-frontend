@@ -64,6 +64,9 @@ export const en = {
     contact: 'Place info', copyRide: 'Copy place info', instagram: 'Instagram', website: 'Website', theWebsite: 'the website', addressCopied: 'Copied: paste it in Uber, DiDi or inDrive',
     similar: 'Similar places', events: 'Events', free: 'Free', book: 'Book', callToBook: 'Call to book', allEvents: 'See all {n} events',
     pastEvents: 'Past events', wasOn: 'Was on {date}', startsIn: 'Starts in {t}', liveNow: 'Happening now', endsIn: 'Ends in {t}', countdownDay: 'd', countdownSecond: 's', eventDetails: 'Event',
+    // row 15: place offers and event RSVPs, shown with the 5argny ID QR
+    offers: 'Offers', offPercent: '{n}% off', offEgp: '{n} EGP off', until: 'Until {date}', showAtCounter: 'Show your 5argny ID at the counter.', showId: 'Show my 5argny ID',
+    going: "I'm going", youreGoing: "You're going", notGoing: 'Not going', showTicket: 'Show ticket', rsvpFailed: "Couldn't save that. Try again", rsvpEnded: 'This event is no longer open', rsvpCheckedIn: "You're already checked in", idFailed: "Couldn't load your 5argny ID. Try again",
     services: '{name} services', call: 'Call', callNow: 'Call now', calling: 'Calling…',
     promoted: 'Promoted: this place pays to be shown more often.', promotedMore: "Promoted: this place pays to be shown more often. It still has to match what you're looking for.",
     correctionAsk: 'Something not right here?', correctionCta: 'Suggest a correction',
@@ -206,6 +209,7 @@ export const en = {
     acceptTerms: 'I accept the terms and conditions', termsWord: 'terms and conditions', termsRequired: 'Accept the terms to continue',
     haveAccount: 'I have an account', noAccount: "I'm new here",
     signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again', required: 'Fill in the highlighted fields',
+    tickets: 'My tickets', ticketsEmpty: 'No tickets yet.',
     tripManager: 'Trip Manager', tripManagerSub: 'Manage your trips', placeManager: 'Place Manager', placeManagerSub: 'Manage your place',
     code: { signedOut: 'Create an account to get your code', title: 'Your 5argny code', show: 'Show', copied: 'Code copied', hint: 'Show this to a Trip Manager to get your reward', copyLabel: 'Copy the code', qrLabel: 'Your 5argny QR code' },
     monetize: {

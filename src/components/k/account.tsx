@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/client';
 import { deleteAccount, signIn, signOut, tripsRequest, useMe } from '@/lib/trips/api';
 import { egyptPhone, phoneDigits, signUpIssue, type SignUpField } from '@/lib/trips/validate';
 import { fill } from '@5argny/core/copy';
+import { eventWhen } from '@5argny/core/rules';
 import { Btn, Group, Tag } from './bits';
 import { L } from './icons';
 import { useK } from './KProvider';
@@ -85,6 +86,71 @@ function CodeGroup({ token }: { token: string | null | undefined }) {
       <Btn label={code.show} kind="secondary" act="code-show" onClick={() => openSheet(code.title, <CodeSheet k={data} />)} />
     </div>
   </Group>;
+}
+
+/** Row 15: the one customer QR (the 5argny ID) for offers and event tickets; signed out, sign-in opens first and closes back here. */
+export function useOpenKhargnyId() {
+  const { c, openSheet, toast } = useK();
+  const me = useMe(), queries = useQueryClient();
+  return () => {
+    const token = me.token;
+    if (!token) { openSheet(c.account.signIn, <AuthSheet start="in" />); return; }
+    void queries.fetchQuery({ queryKey: ['account', 'khargny-id', token], staleTime: 60_000, queryFn: () => apiRequest<KhargnyId>('GET', '/v1/me/khargny-id', { headers: { Authorization: `Bearer ${token}` } }) })
+      .then((k) => openSheet(c.account.code.title, <CodeSheet k={k} />), () => toast(c.place.idFailed));
+  };
+}
+
+type Rsvp = { id: string; eventId: string; checkedInAt: string | null; titleAr: string; titleEn: string | null; startsAt: string; endsAt: string; placeName: string; placeSlug: string };
+
+/** GET /v1/tourism/customer/rsvps: the upcoming ones, soonest first (row 15). */
+function useMyRsvps(token: string | null | undefined) {
+  return useQuery({ queryKey: ['account', 'rsvps', token ?? null], enabled: Boolean(token), retry: false, staleTime: 30_000, queryFn: () => tripsRequest<Rsvp[]>('GET', '/customer/rsvps') });
+}
+
+/** "I'm going" on an event that has not ended (row 15): POST/DELETE the RSVP; going shows "You're going" and the ticket (the 5argny ID). */
+export function RsvpToggle({ eventId }: { eventId: string }) {
+  const { c, openSheet, toast } = useK();
+  const me = useMe(), queries = useQueryClient(), openId = useOpenKhargnyId();
+  const list = useMyRsvps(me.token);
+  const [busy, setBusy] = useState(false);
+  const going = Boolean(list.data?.some((r) => r.eventId === eventId));
+  const toggle = async () => {
+    if (!me.token) { openSheet(c.account.signIn, <AuthSheet start="in" />); return; }
+    setBusy(true);
+    try {
+      await tripsRequest(going ? 'DELETE' : 'POST',`/customer/events/${eventId}/rsvp`);
+      await queries.invalidateQueries({ queryKey: ['account', 'rsvps'] });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) openSheet(c.account.signIn, <AuthSheet start="in" />);
+      else toast(e instanceof ApiError && e.code === 'EVENT_NOT_FOUND' ? c.place.rsvpEnded : e instanceof ApiError && e.code === 'ALREADY_CHECKED_IN' ? c.place.rsvpCheckedIn : c.place.rsvpFailed);
+    } finally { setBusy(false); }
+  };
+  if (!going) return <Btn label={c.place.going} kind="primary" act="rsvp-going" disabled={busy || (Boolean(me.token) && list.isPending)} onClick={(ev) => { ev.stopPropagation(); void toggle(); }} />;
+  return <span className="rsvp-on" data-act="rsvp-state" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+    <Tag label={c.place.youreGoing} tone="good" icon="check" />
+    <Btn label={c.place.showTicket} kind="primary" act="rsvp-ticket" onClick={(ev) => { ev.stopPropagation(); openId(); }} />
+    <Btn label={c.place.notGoing} kind="plain" act="rsvp-cancel" disabled={busy} onClick={(ev) => { ev.stopPropagation(); void toggle(); }} />
+  </span>;
+}
+
+function TicketsSheet() {
+  const { c, lang, now } = useK();
+  const me = useMe(), list = useMyRsvps(me.token), openId = useOpenKhargnyId();
+  if (list.isError) return <div className="row" role="alert"><span className="grow t-small">{c.account.loadFailed}</span><Btn label={c.account.retry} kind="secondary" onClick={() => void list.refetch()} /></div>;
+  if (!list.data) return <div className="row sk" aria-busy="true"><span className="grow">{c.account.tickets}</span></div>;
+  if (!list.data.length) return <p className="t-small" data-act="tickets-empty" style={{ padding: '4px 16px 16px', margin: 0 }}>{c.account.ticketsEmpty}</p>;
+  return <div style={{ padding: '0 4px 12px' }}>{list.data.map((r) => <div key={r.id} className="row" data-act="ticket" style={{ gap: 12 }}>
+    <L n="ticket" /><span className="grow"><b dir="auto">{(lang === 'en' && r.titleEn) || r.titleAr}</b><br /><span className="t-small" dir="auto">{r.placeName}</span><br /><span className="t-small">{eventWhen(r.startsAt, lang, now.at)}</span></span>
+    <Btn label={c.place.showTicket} kind="secondary" act="ticket-show" onClick={openId} />
+  </div>)}</div>;
+}
+
+/** Account → "My tickets" (row 15), beside Saved; signed-in only, like the 5argny ID. */
+export function TicketsRow() {
+  const { c, openSheet } = useK();
+  const me = useMe();
+  if (!me.token || !me.data) return null;
+  return <button type="button" className="row press" style={{ width: '100%', textAlign: 'start' }} data-act="tickets-open" onClick={() => openSheet(c.account.tickets, <TicketsSheet />)}><L n="ticket" /><span className="grow"><b>{c.account.tickets}</b></span><L n="chevron-right" /></button>;
 }
 
 export function AccountGroup() {
