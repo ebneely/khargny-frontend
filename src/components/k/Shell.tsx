@@ -36,6 +36,7 @@ import { whereParams } from './where';
 import { useAreaCounts, CategoryPicker, readF } from './filters';
 import { useMine, useSavedSections, useCollections } from './collections';
 import { useSearchParams, usePathname, useSelectedLayoutSegments } from 'next/navigation';
+import { warmMapkit } from './mapkit';
 
 // row 119: Home, Explore, Map, Marketplace, Account; Saved moved into Account (a row at its top), Settings became Account
 export const NAV: [Tab, string, 'home' | 'explore' | 'map' | 'market' | 'account'][] = [['home', '/', 'home'], ['explore', '/explorer/', 'explore'], ['map', '/map/', 'map'], ['market', '/marketplace/', 'market'], ['profile', '/account/', 'account']];
@@ -136,6 +137,23 @@ export function FrameHost({ initial, children }: { initial: Frame; children: Rea
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
     addEventListener('scroll', onScroll, { passive: true });
     return () => { removeEventListener('scroll', onScroll); top.classList.remove('loc-away'); };
+  }, []);
+  // W32: the MapKit script is warmed once per page load, after the window has loaded and then at idle, so KeepAlive's
+  // route prefetch queue (KeepAlive.tsx) runs first. Only the script warms — never the token, never a map. saveData skips.
+  useEffect(() => {
+    let idle: ReturnType<typeof requestIdleCallback> | ReturnType<typeof setTimeout> | undefined, off = false;
+    const go = () => { if (!off) void warmMapkit(); };
+    const warm = () => {
+      if (off) return;
+      idle = 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 5000 }) : setTimeout(go, 2500);
+    };
+    if (document.readyState === 'complete') warm();
+    else addEventListener('load', warm, { once: true });
+    return () => {
+      off = true;
+      if (idle !== undefined) { if ('cancelIdleCallback' in window) cancelIdleCallback(idle as number); else clearTimeout(idle); }
+      removeEventListener('load', warm);
+    };
   }, []);
   // the page's key for the page transition: the route below this layout, never the address. A place sheet on a phone pushes its own
   // address (the page under it must not move or remount) and Explore's filters live in the query (no page transition for those).

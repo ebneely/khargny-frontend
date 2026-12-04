@@ -51,6 +51,14 @@ export function loadMapkit(lang: 'en' | 'ar'): Promise<any> {
   return loading.then((mk) => { mk.language = lang; return mk; });
 }
 
+/** Warms only the MapKit script tag — never the token (it lives 30 min, so a warmed token could expire before a map
+ *  opens) and never mk.init. Called once per page load at idle from the shell's frame; saveData skips it. */
+export function warmMapkit(): Promise<void> {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData) return Promise.resolve();
+  return appendScript().catch(() => undefined);
+}
+
 const coord = (mk: any, p: Pt) => new mk.Coordinate(p.lat, p.lng);
 const ks = new WeakMap<MKMap, number>(), moving = new WeakMap<MKMap, number>(), pads = new WeakMap<MKMap, number>(), watchers = new WeakMap<MKMap, Set<() => void>>();
 export const isMoving = (m: MKMap) => !!moving.get(m);
