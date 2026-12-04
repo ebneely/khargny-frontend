@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, ShieldCheck, Star } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { MessageCircle, Star } from 'lucide-react';
 import { useI18n } from '@/i18n/LocaleProvider';
-import { tripsRequest, useErrorText, type Booking, type Message } from '@/lib/trips/api';
+import { tripsRequest, useErrorText, type Booking } from '@/lib/trips/api';
 import { TripsShell, useCustomer, useTripText } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
 import s from '@/components/trips/Trips.module.css';
@@ -50,7 +50,6 @@ function BookingCard({ booking }: { booking: Booking }) {
   const errorText = useErrorText();
   const queries = useQueryClient();
   const [confirming, setConfirming] = useState(false);
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const cancel = async () => {
     try {
@@ -91,15 +90,15 @@ function BookingCard({ booking }: { booking: Booking }) {
       )}
       {live && (
         <div className={s.row}>
-          <button
-            type="button"
+          {/* row 16: the booking's messages are its trip's chat thread, opened over the Marketplace Chat sub-tab */}
+          <Link
             className={`${s.secondary} ${s.small}`}
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            href={`${href('/marketplace')}?tab=chat&open=${encodeURIComponent(booking.trip.id)}`}
+            data-act="booking-messages"
           >
             <MessageCircle size={16} aria-hidden="true" />
-            {t(open ? 'tripsMe.hideMessages' : 'tripsMe.messages')}
-          </button>
+            {t('tripsMe.messages')}
+          </Link>
           {!confirming ? (
             <button type="button" className={`${s.danger} ${s.small}`} onClick={() => setConfirming(true)}>
               {t('tripsMe.cancel')}
@@ -117,83 +116,8 @@ function BookingCard({ booking }: { booking: Booking }) {
           )}
         </div>
       )}
-      {live && open && <Thread bookingId={booking.id} />}
       {live && <RateBox booking={booking} />}
     </article>
-  );
-}
-
-function Thread({ bookingId }: { bookingId: string }) {
-  const { t } = useI18n();
-  const errorText = useErrorText();
-  const [body, setBody] = useState('');
-  const [error, setError] = useState('');
-  const list = useRef<HTMLDivElement>(null);
-  const messages = useQuery({
-    queryKey: ['trips', 'messages', bookingId],
-    queryFn: () => tripsRequest<Message[]>('GET', `/customer/bookings/${bookingId}/messages`),
-    refetchInterval: 5000,
-  });
-  const count = messages.data?.length ?? 0;
-  useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [count]);
-  const send = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!body.trim()) return;
-    setError('');
-    try {
-      await tripsRequest('POST', `/customer/bookings/${bookingId}/messages`, { body });
-      setBody('');
-      await messages.refetch();
-    } catch (failure) {
-      setError(errorText(failure, t));
-    }
-  };
-  return (
-    <section className={s.form} aria-label={t('tripsMe.messages')}>
-      <p className={s.note}>
-        <ShieldCheck size={16} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--success)' }} />
-        {t('tripsMe.messagesNote')}
-      </p>
-      <div className={s.thread} ref={list} role="log" aria-live="polite">
-        {!count ? (
-          <p className={s.muted} style={{ margin: 0 }}>
-            {t('tripsMe.noMessages')}
-          </p>
-        ) : (
-          messages.data!.map((message) => (
-            <p
-              key={message.id}
-              className={s.bubble}
-              data-mine={message.sender === 'customer' || undefined}
-              style={{ margin: 0 }}
-            >
-              {message.body}
-            </p>
-          ))
-        )}
-      </div>
-      <form className={s.row} onSubmit={send}>
-        <input
-          className={s.input}
-          style={{ flex: 1 }}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder={t('tripsMe.messagePlaceholder')}
-          aria-label={t('tripsMe.messagePlaceholder')}
-          maxLength={2000}
-        />
-        <button type="submit" className={`${s.primary} ${s.small}`}>
-          {t('tripsMe.send')}
-        </button>
-      </form>
-      {error && (
-        <p className={s.error} role="alert">
-          {error}
-        </p>
-      )}
-    </section>
   );
 }
 

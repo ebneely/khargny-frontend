@@ -257,7 +257,8 @@ function Field({ label, value, onChange, bad, type = 'text', ltr, rows, hint, au
     {hint ? <span className="t-small" style={{ fontWeight: 500 }}>{hint}</span> : null}</label>;
 }
 
-function AuthSheet({ start }: { start: 'in' | 'up' }) {
+/** `then` runs once signed in and the sheet has closed (row 16: Message the host goes on to the thread). */
+export function AuthSheet({ start, then }: { start: 'in' | 'up'; then?: () => void }) {
   const { c, lang, closeTop, toast } = useK();
   const a = c.account, err = useErr(), queries = useQueryClient();
   const [mode, setMode] = useState(start);
@@ -275,6 +276,7 @@ function AuthSheet({ start }: { start: 'in' | 'up' }) {
     await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
     await queries.invalidateQueries({ queryKey: ['account'] });
     closeTop();
+    then?.();
   };
   // row 244: sign-up asks for the SMS code first; the account is made only with the proof of a right code
   const code = useSignUpCode(lang, (x) => { if (x instanceof ApiError && /EXISTS|ALREADY/.test(x.code)) setBad(['email']); toast(err(x)); return err(x); }, signedIn);

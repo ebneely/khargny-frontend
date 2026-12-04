@@ -114,6 +114,16 @@ export const ar: Copy = {
       cats: { day_trip: 'رحلات يوم واحد', desert_safari: 'صحراء وسفاري', sea_diving: 'بحر وغطس', nile: 'النيل', history: 'جولات تاريخية', camping: 'تخييم', adventure: 'مغامرة', food: 'أكل' },
     },
   },
+  // Row 16: the customer ↔ Trip Manager chat (Marketplace "Chat" sub-tab, the thread). Words as the app (W61).
+  chat: {
+    tab: 'الشات', trips: 'الرحلات', title: 'الشات',
+    empty: 'مفيش شات لسه. كلّم أي منظّم من صفحة الرحلة.',
+    signIn: 'سجّل دخولك عشان تكلّم المنظمين.', write: 'اكتب رسالة', send: 'ابعت', sending: 'بيتبعت…',
+    tooFast: 'بتبعت بسرعة. استنى شوية.', failed: 'مبعتتش. دوس عشان تعيد.', masked: 'أرقام التليفون مستخبية عشان أمانك.',
+    today: 'النهارده', yesterday: 'امبارح', loadFailed: 'الشات ما اتحملش. جرّب تاني', retry: 'جرّب تاني', you: 'إنت: ',
+    openFailed: 'الشات ما اتفتحش. جرّب تاني', opening: 'بنفتح الشات…', unread: '{n} رسالة جديدة', earlier: 'بنحمّل الرسايل الأقدم…', start: 'ابدأ الكلام. أرقام التليفون بتتخفى عشان أمانك.',
+    accountSub: 'رسايلك مع المنظمين',
+  },
   saved: {
     places: 'أماكن', collections: 'قوايم', emptyTitle: 'لسه ما حفظتش حاجة', emptyBody: 'دوس على علامة الحفظ في أي مكان وهتلاقيه مستنيك هنا.',
     fromTeam: 'محفوظ من {brand}', yours: 'بتوعك', newCollection: 'قايمة جديدة', privateUntilShared: 'خاصة لحد ما تشاركها', added: 'اتحفظ', removed: 'اتشال من المحفوظ',

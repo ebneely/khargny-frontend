@@ -2,8 +2,8 @@
 /* eslint-disable @next/next/no-img-element -- the prototype's <img> markup, ported as is */
 // The Marketplace from proto/app.js Market(), ListingContent(), HostContent(), Reviews(), RightRail('market'):
 // free listings from the tourism routes (level=free), the host's public profile, reviews from people who went.
-// Bits are icon + text, never "·". Booking and messaging the host come with spec 003, so neither is drawn here.
-import { useEffect, useState, type ReactNode } from 'react';
+// Bits are icon + text, never "·". Booking comes with spec 003; messaging the host opens the in-site chat (row 16, ./chat).
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { langPrefix } from '@5argny/core/rules/locale';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -20,6 +20,7 @@ import { Shell } from './Shell';
 import { Failed, StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
 import { anyMF, isDayTrip, loc, readMF, tripDate, tripParams, tripTitle } from './market-filters';
+import { ChatList, useMessageHost } from './chat';
 
 export { tripTitle, tripDate }; // they live with the Marketplace's other pure helpers (market-filters.ts), which the top search reads too
 function useLength() {
@@ -76,12 +77,20 @@ export function MarketView() {
   // row 70: the switch flips at once (local state), the address follows quietly; a push re-rendered late and the pill slid to the old side
   const [only, setOnly] = useState(sp.get('v') === '1');
   useEffect(() => { setOnly(sp.get('v') === '1'); }, [sp]);
+  // row 16: Trips | Chat, switched the same way (local state first, the address follows with ?tab=chat)
+  const [tab, setTab] = useState(sp.get('tab') === 'chat' ? 'chat' : 'trips');
+  useEffect(() => { setTab(sp.get('tab') === 'chat' ? 'chat' : 'trips'); }, [sp]);
+  const host = useMessageHost();
+  // an old booking's Messages (/trips/me) lands here with ?open=<tripId>: its thread opens over the Chat list
+  const opened = useRef(false);
+  useEffect(() => { const id = sp.get('open'); if (!id || opened.current || !host.ready) return; opened.current = true; host.ask(id); const p = new URLSearchParams(location.search); p.delete('open'); history.replaceState(null, '', `${location.pathname}?${p}`); }, [sp, host]);
   const { data: trips = [], isLoading, isError, error, refetch } = useTrips(tripParams(m, q));
   const { data: every = [] } = useTrips({ level: 'free' }); // the rail ranks every trip, whatever the list is showing
   const length = useLength();
   // Length is judged here: the server has no duration (a day trip starts and ends on the same Cairo day)
   const list = trips.filter((t) => (!only || t.agency.verified) && (!m.len || isDayTrip(t) === (m.len === 'day')));
   const set = anyMF(m) || !!q || only;
+  const pickTab = (v: string) => { setTab(v); const p = new URLSearchParams(location.search); if (v === 'chat') p.set('tab', 'chat'); else p.delete('tab'); history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`); };
   const setV = (v: string) => { setOnly(v === '1'); const p = new URLSearchParams(location.search); if (v === '1') p.set('v', '1'); else p.delete('v'); history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`); };
   return <Shell cur="market" right={<MarketTrending list={every} />}>
     <div className="page-pad" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px' }}><h1 className="t-display grow">{c.market.title}</h1></div>
@@ -115,6 +124,7 @@ export function ListingBody({ id }: { id: string }) {
   const length = useLength();
   const share = useShare();
   const report = useReportTrip();
+  const message = useMessageHost();
   const [liked, setLiked] = useState<boolean | null>(null);
   if (!t) return null;
   const kind = kindOf(t.agency.kind), on = liked ?? t.liked;
@@ -132,6 +142,7 @@ export function ListingBody({ id }: { id: string }) {
       {rate ? <span className="host-rate"><Stars r={rate} /><b>{rate.toFixed(1)}</b><span className="t-small">{fill(c.market.reviewsN, { n: host!.metrics.ratingCount })}</span></span> : null}
       {host ? <span className="t-small" style={{ display: 'block' }}>{fill(host.metrics.trips === 1 ? c.market.hostLineOne : c.market.hostLine, { kind: c.market.hostKinds[kind], n: host.metrics.trips, brand: c.brand })}</span> : null}
       <span className="t-small" style={{ display: 'block', color: t.agency.verified ? 'var(--good)' : 'var(--warn)', marginTop: 4 }}>{t.agency.verified ? (kind === 'office' ? c.market.checkedIdLicence : c.market.checkedId) : c.market.notChecked}</span></span><L n="chevron-right" /></Link></Group>
+    <div className="page-pad" style={{ margin: '12px 0' }}><button type="button" className="btn primary wide press" data-act="message-host" disabled={message.busy} aria-busy={message.busy} onClick={() => message.ask(t.id)} style={{ height: 44 }}><L n="message-circle" />{c.market.messageHost}</button></div>
     {t.destinationMapsUrl ? <div className="page-pad" style={{ margin: '12px 0' }}><a className="btn secondary wide press" data-act="open-route" href={t.destinationMapsUrl} target="_blank" rel="noopener noreferrer" style={{ height: 44 }}><L n="navigation" />{c.market.openRoute}</a></div> : null}
     {items.length ? <Group title={c.market.included}>{items.map((x) => <div key={x.id} className="row" data-include={x.slug}><L n={iconOr(x.icon, 'check')} /><span className="grow">{lang === 'ar' ? x.nameAr : x.nameEn}</span></div>)}</Group>
       : includes.length ? <Group title={c.market.included}>{includes.map((x) => <div key={x} className="row"><Ic n="check" /><span className="grow">{x}</span></div>)}</Group> : null}

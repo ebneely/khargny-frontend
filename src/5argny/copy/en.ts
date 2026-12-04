@@ -113,6 +113,16 @@ export const en = {
       cats: { day_trip: 'Day trips', desert_safari: 'Desert & safari', sea_diving: 'Sea & diving', nile: 'Nile', history: 'History tours', camping: 'Camping', adventure: 'Adventure', food: 'Food' },
     },
   },
+  // Row 16: the customer ↔ Trip Manager chat (Marketplace "Chat" sub-tab, the thread). Words as the app (W61).
+  chat: {
+    tab: 'Chat', trips: 'Trips', title: 'Chat',
+    empty: 'No chats yet. Message an organizer from any trip.',
+    signIn: 'Sign in to chat with organizers.', write: 'Write a message', send: 'Send', sending: 'Sending…',
+    tooFast: "You're sending too fast. Wait a moment.", failed: "Couldn't send. Tap to retry.", masked: 'Phone numbers are hidden for your safety.',
+    today: 'Today', yesterday: 'Yesterday', loadFailed: "Couldn't load the chat. Try again", retry: 'Try again', you: 'You: ',
+    openFailed: "Couldn't open the chat. Try again", opening: 'Opening the chat…', unread: '{n} new messages', earlier: 'Loading earlier messages…', start: 'Say hello. Phone numbers are hidden for your safety.',
+    accountSub: 'Your messages with organizers',
+  },
   saved: {
     places: 'Places', collections: 'Collections', emptyTitle: 'Nothing saved yet', emptyBody: 'Tap the bookmark on any place and it waits for you here.',
     fromTeam: 'Saved from {brand}', yours: 'Yours', newCollection: 'New collection', privateUntilShared: 'Private until you share it', added: 'Saved', removed: 'Removed from saved',
