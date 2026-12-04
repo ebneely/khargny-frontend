@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { focusOf, frameStyle } from './photo-frame';
 import { toK } from '@/components/k/data';
 import { normalizeMenu } from './api/normalize-menu';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { FrameImg } from '@/components/k/frame-img';
 
 const corner = { x: 0, y: 0, zoom: 2 };
 const cdn = 'https://img.5argny.com/places/a.webp';
@@ -18,6 +21,16 @@ describe('the API focus reaches every photo the site draws', () => {
   it('menu item images keep their frame', () => {
     const menu = normalizeMenu({ currency: 'EGP', placeId: 'p', slug: 's', updatedAt: 'x', sections: [{ id: null, items: [{ id: 'i', nameAr: 'ا', price: '1.00', available: true, image: { small: cdn, focus: corner } }] }] });
     expect(menu?.sections[0].items[0].image?.focus).toEqual(corner);
+  });
+});
+
+describe('FrameImg (thumbnails with no clipping box of their own)', () => {
+  const html = (f: typeof corner | null) => renderToStaticMarkup(createElement(FrameImg, { f, src: cdn, alt: '' }));
+  it('no frame: exactly the plain <img>', () => {
+    expect(html(null)).toBe(renderToStaticMarkup(createElement('img', { src: cdn, alt: '' })));
+  });
+  it('a frame: wrapped in the clipping span, scaled around the focal point', () => {
+    expect(html(corner)).toMatch(/<span class="frame-clip"><img [^>]*style="object-fit:cover;object-position:0% 0%;transform:scale\(2\);transform-origin:0% 0%"/);
   });
 });
 

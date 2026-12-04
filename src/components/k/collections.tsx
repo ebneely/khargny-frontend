@@ -13,6 +13,7 @@ import { apiRequest, ApiError } from '@/lib/api/client';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { L, Ic } from './icons';
+import { FrameImg } from './frame-img';
 import { Brand, Btn, IconBtn, Seg } from './bits';
 import { k } from './rules';
 import { toK, placeHref, type KPlace } from './data';
@@ -69,7 +70,7 @@ export function useSaveSection() {
 
 export function Cover({ col }: { col: ColItem }) {
   const ph = col.places.slice(0, 4);
-  return <span className={`col-cover n${Math.max(1, ph.length)}`}>{ph.length ? ph.map((p) => <img decoding="async" key={p.id} src={p.photos[0]?.s} alt="" loading="lazy" />) : <span className="col-empty"><L n="images" /></span>}</span>;
+  return <span className={`col-cover n${Math.max(1, ph.length)}`}>{ph.length ? ph.map((p) => <FrameImg key={p.id} f={p.photos[0]?.f} decoding="async" src={p.photos[0]?.s} alt="" loading="lazy" />) : <span className="col-empty"><L n="images" /></span>}</span>;
 }
 const GV = ({ n, title }: { n: number; title: string }) => <span className="gv" title={title}><Ic n="eye" />{k(n)}</span>;
 export function ColMeta({ col, views }: { col: ColItem; views?: number }) {

@@ -8,6 +8,7 @@ import { apiRequest } from '@/lib/api/client';
 import { useCities } from '@/lib/api/hooks/use-cities';
 import { useCategories } from '@/lib/api/hooks/use-categories';
 import { L, Ic } from './icons';
+import { FrameImg } from './frame-img';
 import { k } from './rules';
 import { placeHref, toK } from './data';
 import { useLocKeys, usePlaceName } from './Shell';
@@ -50,7 +51,7 @@ export function SearchTrending({ onGo }: { onGo: () => void }) {
   if (!t.loading && !rows?.length) return null;
   return <div className="sg-trend phone-only"><div className="sg-sec"><L n="flame" /> {c.trending.title} <span className="t-small">{fill(c.trending.in, { place: where })}</span></div>
     {t.loading ? Array.from({ length: 5 }, (_, i) => <div key={i} className="sg-row sg-trend-skel" aria-hidden="true" />) : null}
-    {rows?.map((p, i) => { const l = t.live.get(p.id); return <Link key={p.id} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={onGo}><span className="sg-rank">{i + 1}</span><img decoding="async" src={p.photos[0]?.s} alt="" />
+    {rows?.map((p, i) => { const l = t.live.get(p.id); return <Link key={p.id} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={onGo}><span className="sg-rank">{i + 1}</span><FrameImg f={p.photos[0]?.f} decoding="async" src={p.photos[0]?.s} alt="" />
       <span className="grow"><b dir="auto">{p.name}</b><span className="trend-stat">{t.quiet || !l ? <span><Ic n="eye" />{k(t.views.get(p.id) ?? 0)}</span> : <span><i className="live" />{fill(c.trending.liveTaps, { n: l.taps })} · {fill(c.trending.liveViews, { n: l.views })}</span>}</span></span></Link>; })}
     {t.quiet && rows?.length ? <p className="t-small sg-quiet">{c.trending.quiet}</p> : null}</div>;
 }

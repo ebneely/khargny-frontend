@@ -14,6 +14,7 @@ import { useTrips, useTrip, useRatings, useLister, tripsRequest, coverSrc, type 
 import { tripRoute } from '@/lib/trips/route';
 import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { L, Ic, iconOr } from './icons';
+import { FrameImg } from './frame-img';
 import { Btn, IconBtn, Group, Tag, Bit, Seg } from './bits';
 import { dur } from './rules';
 import { useShare } from './place';
@@ -53,7 +54,7 @@ export function MarketTrending({ list }: { list: Trip[] }) {
   const top = [...list].sort((a, b) => b.viewCount - a.viewCount).slice(0, 5);
   if (!top.length) return null;
   return <section className="card rail-card"><h2 className="t-head"><L n="flame" /> {fill(c.trending.market, { market: c.market.title })}</h2>
-    {top.map((t, n) => <div key={t.id} className="trend-row" data-item><span className="trend-n">{n + 1}</span><Link className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><img decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b>
+    {top.map((t, n) => <div key={t.id} className="trend-row" data-item><span className="trend-n">{n + 1}</span><Link className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b>
       <span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span><span className="stats"><Verified on={t.agency.verified} /></span></span></Link></div>)}</section>;
 }
 /** Home's rail: two experiences and a way into the Marketplace. */
@@ -63,7 +64,7 @@ export function MarketCard() {
   const list = trips.slice(0, 2);
   if (!list.length) return null;
   return <section className="card rail-card"><h2 className="t-head"><L n="store" /> {c.trending.marketRail}</h2>
-    {list.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><img decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b>
+    {list.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b>
       <span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span><Verified on={t.agency.verified} /></span></Link>)}
     <Link className="btn plain press" href={`${langPrefix(lang)}/marketplace/`}>{c.trending.seeAllExperiences} <L n="arrow-right" /></Link></section>;
 }
@@ -153,7 +154,7 @@ export function HostBody({ id }: { id: string }) {
     <div className="host-head page-pad"><span className="host-av">{h.name[0]}</span><div><h1 className="t-display">{h.name}</h1>
       <p className="bits"><Bit icon={kindIcon[kind]}>{c.market.hostKinds[kind]}</Bit><Bit icon="route">{h.metrics.trips === 1 ? c.market.oneTrip : fill(c.market.trips, { n: h.metrics.trips })}</Bit>{since ? <Bit icon="calendar">{fill(c.market.since, { brand: c.brand, year: new Date(since).getFullYear() })}</Bit> : null}</p>
       <p className="host-tags">{h.verified ? <Tag label={kind === 'office' ? c.market.idLicence : c.market.verified} tone="good" icon="shield-check" /> : <Tag label={c.market.notVerified} tone="warn" icon="shield-alert" />}{rate ? <span className="host-rate"><Stars r={rate} /><b>{rate.toFixed(1)}</b></span> : null}</p></div></div>
-    {h.trips.length ? <Group title={fill(c.market.tripsBy, { name: h.name.split(',')[0] })}><div className="host-trips">{h.trips.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><img decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b><span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span></span></Link>)}</div></Group> : null}
+    {h.trips.length ? <Group title={fill(c.market.tripsBy, { name: h.name.split(',')[0] })}><div className="host-trips">{h.trips.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b><span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span></span></Link>)}</div></Group> : null}
     <Reviews list={reviews} title={c.market.reviewsOfHost} />
   </div>;
 }

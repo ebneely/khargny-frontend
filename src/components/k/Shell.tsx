@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
 import { regionLabel } from '@/lib/egypt-regions';
 import { L, Ic, Gov } from './icons';
+import { FrameImg } from './frame-img';
 import { INTENTS, moment, k } from './rules';
 import { intentFor, highlightRange, haversineKm } from '@5argny/core/rules';
 import { toK, placeHref, type KPlace } from './data';
@@ -215,7 +216,7 @@ function Sidebar({ cur }: { cur: Tab }) {
   const cols = useCollections([...mine.map((m) => m.slug), ...saved.map((x) => x.key)]);
   return (
     <aside className="sidebar"><NavItems cur={cur} />
-      {cols.length ? <div className="side-section"><div className="t-micro">{c.sidebar.collections}</div>{cols.map((col) => <Link key={col.id} className="side-link press" href={`${langPrefix(lang)}/c/${col.slug}/`}>{col.places[0] ? <img decoding="async" src={col.places[0].photos[0]?.s} alt="" /> : <L n="library" />}{col.title}</Link>)}</div> : null}
+      {cols.length ? <div className="side-section"><div className="t-micro">{c.sidebar.collections}</div>{cols.map((col) => <Link key={col.id} className="side-link press" href={`${langPrefix(lang)}/c/${col.slug}/`}>{col.places[0] ? <FrameImg f={col.places[0].photos[0]?.f} decoding="async" src={col.places[0].photos[0]?.s} alt="" /> : <L n="library" />}{col.title}</Link>)}</div> : null}
       <div className="side-section"><div className="t-micro">{c.settings.help}</div><Link className="side-link press" href={`${langPrefix(lang)}/contact/`}><L n="message-circle" />{c.contact.title}</Link><Link className="side-link press" href={`${langPrefix(lang)}/settings/report/`}><Ic n="flag" />{c.settings.report}</Link></div>
       <div className="side-section side-quiet"><FootLinks cls="side-link press" /></div>
     </aside>
@@ -392,7 +393,7 @@ function SearchRow({ p, q, position, onGo, hl, onPick }: { p: KPlace; q: string;
   const { lang } = useK();
   const ref = useRef<HTMLAnchorElement>(null);
   useShowing(ref, 'search', p.id, position, p.promo);
-  return <Link ref={ref} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={(e) => { trackSearchTap(q, p.id, position); trackPromo(p.promo, p.id, 'tap'); if (onPick) { e.preventDefault(); onPick({ place: p }); return; } onGo(q); }}><span className="tile-media sg-thumb"><img decoding="async" src={p.photos[0]?.s} alt="" /></span><span className="grow"><b dir="auto">{hl(p.name)}</b><Meta p={p} /></span><Stats p={p} /></Link>;
+  return <Link ref={ref} className="sg-row press" href={placeHref(p, lang)} data-act="sg-go" onClick={(e) => { trackSearchTap(q, p.id, position); trackPromo(p.promo, p.id, 'tap'); if (onPick) { e.preventDefault(); onPick({ place: p }); return; } onGo(q); }}><span className="tile-media sg-thumb"><FrameImg f={p.photos[0]?.f} decoding="async" src={p.photos[0]?.s} alt="" /></span><span className="grow"><b dir="auto">{hl(p.name)}</b><Meta p={p} /></span><Stats p={p} /></Link>;
 }
 
 /** Row 94: on the map the same rows act in the map instead of leaving it: a place, an area, or a list address (intent / see everything). */

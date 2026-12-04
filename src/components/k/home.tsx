@@ -18,6 +18,7 @@ import { animate } from 'motion';
 import { fill } from '@5argny/core/copy';
 import { placesText } from '@5argny/core/plural';
 import { L, Ic } from './icons';
+import { FrameImg } from './frame-img';
 import { Brand, Btn, Tag, Bit } from './bits';
 import { pickTiles } from '@5argny/core/rules/tiles';
 import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from './rules';
@@ -513,7 +514,7 @@ function TrendRow({ p, i, win, live, href }: { p: KPlace; i: number; win: Win; l
   const s = usePlaceStats(p.id);
   const w = win === 'live' ? undefined : win === '24h' ? s?.d1 : win === '7d' ? s?.d7 : s?.d30;
   const n = w?.views, g = w?.viewsPrev ? w.views / w.viewsPrev - 1 : 0; // nothing before: no growth figure (proto)
-  return <div className="trend-row" data-item><span className="trend-n">{i + 1}</span><Link className="trend-main press" href={href}><img decoding="async" src={p.photos[0]?.s} alt="" /><span className="grow"><b dir="auto">{p.name}</b>
+  return <div className="trend-row" data-item><span className="trend-n">{i + 1}</span><Link className="trend-main press" href={href}><FrameImg f={p.photos[0]?.f} decoding="async" src={p.photos[0]?.s} alt="" /><span className="grow"><b dir="auto">{p.name}</b>
     <span className="trend-stat">{win === 'live' ? (live ? <span><i className="live" />{fill(c.trending.liveTaps, { n: live.taps })} · {fill(c.trending.liveViews, { n: live.views })}</span> : null) : n == null ? null : <><span><Ic n="eye" />{k(n)}</span>
       {g > 0.02 ? <span className="up"><L n="trending-up" />{Math.round(g * 100)}%</span> : g < -0.02 ? <span className="down"><L n="trending-down" />{Math.round(-g * 100)}%</span> : null}</>}</span></span></Link><Go5 p={p} small /></div>;
 }
