@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 const require = createRequire('E:/ebneely/ebneely_khargny/worktrees/perf-probe/package.json');
 const { webkit, chromium, devices } = require('playwright');
 
+const ONLY = process.env.ONLY;
 const BASE = process.env.BASE || 'http://localhost:3183', OUT = new URL('.', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const ok = (data) => JSON.stringify({ success: true, data, timestamp: new Date().toISOString() });
 const log = [], shots = [], errors = [];
@@ -62,7 +63,7 @@ async function open(lang, path, state, extra = {}, br = browser) {
 
 for (const lang of ['en', 'ar']) {
   /* ---------- Home: #1 Near you pager, #3 photos, map-free rule ---------- */
-  {
+  if (!ONLY) {
     const state = { signedIn: false, blocked: [], codeAsks: [] };
     const { ctx, page, shot } = await open(lang, '/', state, { geolocation: { latitude: 30.0275, longitude: 31.4686 }, permissions: ['geolocation'] });
     check(await page.locator('.gl-map-canvas').count() === 0, `${lang} #map-free Home has no map canvas`);
@@ -177,7 +178,7 @@ for (const lang of ['en', 'ar']) {
 
   /* ---------- Home on a desktop (1440x900): #1 arrows, dot click (WebKit + Chromium), keyboard focus (Chromium: WebKit, like
      Safari, never Tabs to links) ---------- */
-  for (const eng of ['webkit', 'chromium']) {
+  for (const eng of ONLY ? ['chromium'] : ['webkit', 'chromium']) {
     const state = { signedIn: false, blocked: [], codeAsks: [] }, L = `${lang} desktop ${eng}`;
     const { ctx, page, shot } = await open(lang, '/', state, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false, userAgent: eng === 'chromium' ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' : undefined, geolocation: { latitude: 30.0275, longitude: 31.4686 }, permissions: ['geolocation'] }, eng === 'webkit' ? browser : chrome);
     const nl = page.locator('section.nl');
@@ -204,6 +205,12 @@ for (const lang of ['en', 'ar']) {
       const a2 = await onDot(), p2 = await restPage();
       check(a2 === 1 && p2 === 1, `${L} #1 prev twice: dot ${a2}, page ${p2}`);
       if (eng === 'chromium') {
+      // a mouse click focuses the dot (Chromium); after the mouse leaves, the auto-advance still resumes after its 10 s hold
+      await page.locator('button.nl-dot').nth(2).click(); const clickAt = Date.now();
+      await page.mouse.move(5, 5);
+      await page.waitForFunction(() => !document.querySelectorAll('.nl-dots i')[2]?.classList.contains('on'), null, { timeout: 12500 }).catch(() => {});
+      const moved = (Date.now() - clickAt) / 1000, c1 = await onDot();
+      check(c1 === 3 % n && moved >= 9.5 && moved <= 11.5, `${L} #1 click dot 3 then the mouse leaves (focus on ${await page.evaluate(() => document.activeElement?.className)}): dot ${c1} at ${moved.toFixed(1)} s`);
       // the mouse leaves; Tab into the pager from just before it, then Tab to the 2nd place
       await page.mouse.move(5, 5); await page.waitForTimeout(200);
       await page.evaluate(() => { const h = document.querySelector('section.nl .nl-head'); h.tabIndex = -1; h.focus(); });
@@ -215,16 +222,25 @@ for (const lang of ['en', 'ar']) {
       const d2 = await onDot(), r2 = await restPage();
       check(f2 === WORDS[lang].slide(2, n) && d2 === 1 && r2 === 1, `${L} #1 Tab to the 2nd place: focus on slide "${f2}", dot ${d2}, page ${r2} (index follows focus)`);
       const tabAt = Date.now();
-      await page.waitForTimeout(6000);
-      check((await onDot()) === 1 && (await restPage()) === 1, `${L} #1 focus inside: no auto-advance for ${((Date.now() - tabAt) / 1000).toFixed(1)} s (dot ${await onDot()}, page ${await restPage()})`);
+      // Tab's goTo() holds 10 s by itself, so wait past it: only the focus can still hold the page at 12 s
+      await page.waitForTimeout(12000);
+      check((await onDot()) === 1 && (await restPage()) === 1, `${L} #1 keyboard focus inside: no auto-advance for ${((Date.now() - tabAt) / 1000).toFixed(1)} s (dot ${await onDot()}, page ${await restPage()})`);
       await shot('1-near-desktop-focus');
+      // focus leaves: nothing moves for ~6 s, then the page turns ~10 s after
+      await page.evaluate(() => document.querySelector('section.nl .nl-head').focus());
+      const outAt = Date.now();
+      await page.waitForTimeout(6000);
+      const o1 = await onDot();
+      await page.waitForFunction(() => !document.querySelectorAll('.nl-dots i')[1]?.classList.contains('on'), null, { timeout: 7000 }).catch(() => {});
+      const back = (Date.now() - outAt) / 1000, o2 = await onDot();
+      check(o1 === 1 && o2 === 2 % n && back >= 9.5 && back <= 11.5, `${L} #1 focus left: still dot ${o1} at 6 s, then dot ${o2} at ${back.toFixed(1)} s`);
       }
     }
     await ctx.close();
   }
 
   /* ---------- Account: #9 icons, #11 My tickets with no customer profile ---------- */
-  for (const rsvps of ['empty', 'old409']) {
+  for (const rsvps of ONLY ? [] : ['empty', 'old409']) {
     const state = { signedIn: true, verified: true, rsvps, rsvpReads: 0, blocked: [], codeAsks: [] };
     const { ctx, page, shot } = await open(lang, '/settings/', state);
     await page.locator('[data-act="tickets-open"]').waitFor({ timeout: 15000 }).catch(() => {});
@@ -246,7 +262,7 @@ for (const lang of ['en', 'ar']) {
   }
 
   /* ---------- Phone gate: #12 delivery + retryAfter ---------- */
-  for (const answer of [{ delivery: 'queued', retryAfter: 45 }, { delivery: 'sent', retryAfter: 0 }]) {
+  for (const answer of ONLY ? [] : [{ delivery: 'queued', retryAfter: 45 }, { delivery: 'sent', retryAfter: 0 }]) {
     const state = { signedIn: true, verified: false, rsvps: 'empty', rsvpReads: 0, blocked: [], codeAsks: [], codeAnswer: answer };
     const { ctx, page, shot } = await open(lang, '/settings/', state);
     const send = page.locator('[data-act="verify-send"]');
@@ -276,7 +292,7 @@ await browser.close(); await chrome.close();
 const deliberate = (e) => /status of 409/.test(e) || /ERR_FAILED \/v1\/analytics\/events/.test(e);
 const expected = errors.filter(deliberate), real = errors.filter((e) => !deliberate(e));
 check(real.length === 0, `console errors: ${real.length ? real.join(' | ') : 0} (expected: ${expected.filter((e) => /409/.test(e)).length} x the deliberate 409 PROFILE_REQUIRED mock, ${expected.filter((e) => /ERR_FAILED/.test(e)).length} x an aborted analytics POST in Chromium)`);
-writeFileSync(`${OUT}result.txt`, log.join('\n') + `\n\nshots:\n${shots.join('\n')}\n`);
+if (!ONLY) writeFileSync(`${OUT}result.txt`, log.join('\n') + `\n\nshots:\n${shots.join('\n')}\n`);
 const failed = log.filter((l) => l.startsWith('FAIL')).length;
 console.log(`\n${log.length - failed} ok, ${failed} failed, ${shots.length} screenshots`);
 process.exit(failed ? 1 : 0);

@@ -14,6 +14,7 @@
 - 2026-12-05: Playwright WebKit's Tab (like Safari) skips links, and Alt+Tab doesn't help on Windows; a Tab-into-links check passed vacuously on a button. Do instead: run keyboard checks in Chromium (installed under `%LOCALAPPDATA%/ms-playwright`) and assert where focus landed.
 - 2026-12-05: headless Chromium got 403 from the real API (HeadlessChrome user agent), and it logs the proof's own aborted writes (POST /v1/analytics/events) as `net::ERR_FAILED` console errors. Do instead: give the Chromium context a normal Chrome `userAgent`, and count aborted-on-purpose writes as expected.
 - 2026-12-05: a background `npx next start` killed at the 10-min limit left its node child listening on the port. Do instead: run it with a long `timeout`, and at the end stop the PID from `Get-NetTCPConnection -LocalPort <p>` after checking its command line is this worktree.
+- 2026-12-05: a proof that waited 6 s for a "focus holds it" rule passed with the rule deleted, because the same step already set a 10 s pause; and a click in Chromium focuses a button, so a focus-based hold froze the carousel. Do instead: wait past every other hold a step sets, run the check once with the rule removed and see it fail, and count only `:focus-visible` focus as keyboard focus.
 
 ## Code
 - 2026-12-04: `Btn` (bits.tsx) has no `type`, so inside a `<form>` it submits, and its `icon` takes only stroke names (no `star`, `trash-2`). Do instead: `e.preventDefault()` in its onClick inside forms; for a Lucide icon pass `label={<><L n="star" />{text}</>}`.
