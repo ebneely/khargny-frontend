@@ -1961,6 +1961,7 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .nl-pager::-webkit-scrollbar{display:none}
 .nl-pager>.nl-page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
 .nl-page>.nl-strip{margin-top:0;padding-top:10px;animation:none}
+.nl-page>.nl-strip:focus-visible{outline-offset:-2px} /* the pager clips anything outside its pages */
 .nl-page:first-child>.nl-strip{animation:nlIn .22s cubic-bezier(.23,1,.32,1) both}
 .nl-dots i{transition:background-color .2s ease-out}
 .nl-dots{display:flex;align-items:center;justify-content:center;margin-top:-1px}

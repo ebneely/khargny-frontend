@@ -72,9 +72,9 @@ export function NearLive() {
   const [idx, setIdx] = useState(0), [road, setRoad] = useState<(Road & { id: string }) | null>(null);
   // b45 #1: the pager under the map. A swipe holds the auto-advance until `pausedUntil`; `pause` restarts its wait
   const pager = useRef<HTMLDivElement>(null), pausedUntil = useRef(0), settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const user = useRef(false), touching = useRef(false), hovered = useRef(false), atNow = useRef(0);
-  // the auto-advance never turns the page under a finger or a mouse pointer
-  const held = () => touching.current || hovered.current;
+  const user = useRef(false), touching = useRef(false), hovered = useRef(false), focused = useRef(false), atNow = useRef(0);
+  // the auto-advance never turns the page under a finger, a mouse pointer or the keyboard focus
+  const held = () => touching.current || hovered.current || focused.current;
   const [pause, setPause] = useState(0);
   const here = pos ? { lat: pos.lat, lng: pos.lng } : null, hLat = here?.lat, hLng = here?.lng;
   const nl = c.home.nearLive;
@@ -182,6 +182,8 @@ export function NearLive() {
   const letGo = () => { touching.current = false; onScroll(); };
   // a mouse over the carousel holds it; on leaving, the place gets a normal hold before the page turns
   const hover = (on: boolean) => (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; hovered.current = on; if (!on) pausedUntil.current = Math.max(pausedUntil.current, Date.now() + HOLD_MS); };
+  // keyboard focus inside holds it; 10 s after focus leaves, it moves on again
+  const focusOut = (e: React.FocusEvent) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; focused.current = false; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
   const wheel = (e: React.WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { user.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; } };
   const dist = (p: KPlace) => {
     if (road?.id === p.id && road.km != null) { const km = kmText(road.km); const k = fill(c.units.km, { km }); return road.min != null ? `${k} · ${fill(nl.min, { n: road.min })}` : k; }
@@ -211,9 +213,9 @@ export function NearLive() {
         : <>
           {/* b45 #1: one place per page, swiped sideways (scroll-snap: the browser moves it on the compositor). APG carousel:
               the region names it, each page is a slide whose label carries its position */}
-          <div className="nl-carousel" role="region" aria-roledescription="carousel" aria-label={c.home.nearYou} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
+          <div className="nl-carousel" role="region" aria-roledescription="carousel" aria-label={c.home.nearYou} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={() => { focused.current = true; }} onBlur={focusOut}>
           <div ref={pager} className="nl-pager" data-act="near-pager" onScroll={onScroll} onTouchStart={grab} onTouchEnd={letGo} onTouchCancel={letGo} onWheel={wheel}>
-            {stops.map((p, i) => { const pst = openState(p, now, lang); return <div key={p.id} className="nl-page" role="group" aria-roledescription="slide" aria-label={fill(nl.slide, { n: i + 1, total: stops.length })}>
+            {stops.map((p, i) => { const pst = openState(p, now, lang); return <div key={p.id} className="nl-page" role="group" aria-roledescription="slide" aria-label={fill(nl.slide, { n: i + 1, total: stops.length })} onFocus={() => goTo(i)}>{/* Tab scrolls the pager to the link: the page it shows becomes the index, as a swipe's would */}
               <Link className="nl-strip press" href={placeHref(p, lang)} data-act="near-place" draggable={false}>
               {p.photos[0] ? <FrameImg f={p.photos[0].f} decoding="async" src={p.photos[0].s} alt="" /> : <span className="nl-img" />}
               <span className="grow"><span className="nl-name"><b dir="auto">{p.name}{p.area ? ` · ${p.area}` : ''}</b>{pst ? <StatePill st={pst} /> : null}</span>
