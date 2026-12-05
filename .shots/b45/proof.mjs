@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 const require = createRequire('E:/ebneely/ebneely_khargny/worktrees/perf-probe/package.json');
-const { webkit, devices } = require('playwright');
+const { webkit, chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:3183', OUT = new URL('.', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const ok = (data) => JSON.stringify({ success: true, data, timestamp: new Date().toISOString() });
@@ -13,8 +13,8 @@ const fail = (m) => { log.push(`FAIL ${m}`); console.log(`FAIL ${m}`); };
 const pass = (m) => { log.push(`ok   ${m}`); console.log(`ok   ${m}`); };
 const check = (cond, m) => (cond ? pass : fail)(m);
 const WORDS = {
-  en: { queued: 'Code is on its way. It can take a few minutes.', sentTo: 'We sent a 6-digit code to', resend: 'Send a new code', resendIn: /^New code in (\d+) s$/, empty: 'No tickets yet.', loadFailed: null },
-  ar: { queued: 'الكود في السكة. ممكن ياخد كام دقيقة.', sentTo: 'بعتنا كود من 6 أرقام على', resend: 'ابعت كود جديد', resendIn: /^كود جديد بعد (\d+) ث$/, empty: 'مفيش تذاكر لسه.' },
+  en: { queued: 'Code is on its way. It can take a few minutes.', sentTo: 'We sent a 6-digit code to', resend: 'Send a new code', resendIn: /^New code in (\d+) s$/, empty: 'No tickets yet.', loadFailed: null, nearYou: 'Near you', slide: (n, t) => `${n} of ${t}`, place: (n, t) => `Place ${n} of ${t}` },
+  ar: { queued: 'الكود في السكة. ممكن ياخد كام دقيقة.', sentTo: 'بعتنا كود من 6 أرقام على', resend: 'ابعت كود جديد', resendIn: /^كود جديد بعد (\d+) ث$/, empty: 'مفيش تذاكر لسه.', nearYou: 'قريب منك', slide: (n, t) => `${n} من ${t}`, place: (n, t) => `مكان ${n} من ${t}` },
 };
 
 async function route(r, state) {
@@ -44,14 +44,15 @@ async function route(r, state) {
   return r.continue();
 }
 
-const browser = await webkit.launch();
-async function open(lang, path, state, extra = {}) {
-  const ctx = await browser.newContext({ ...devices['iPhone 15'], colorScheme: 'light', locale: lang === 'ar' ? 'ar-EG' : 'en-US', ...extra });
+const browser = await webkit.launch(), chrome = await chromium.launch();
+async function open(lang, path, state, extra = {}, br = browser) {
+  const ctx = await br.newContext({ ...devices['iPhone 15'], colorScheme: 'light', locale: lang === 'ar' ? 'ar-EG' : 'en-US', ...extra });
   await ctx.addCookies([{ name: 'khargny.locale', value: lang, url: BASE }]);
   await ctx.addInitScript(([signed]) => { try { if (signed) localStorage.setItem('khg.trips.token', 'e2e-mock-token'); localStorage.setItem('kh.theme', 'light'); localStorage.setItem('kh.onboarded', '1'); localStorage.setItem('kh.getApp', String(Date.now())); localStorage.setItem('kh.loveHint', '1'); } catch {} }, [state.signedIn]);
   await ctx.route('**/*', (r) => route(r, state));
   const page = await ctx.newPage();
-  page.on('console', (msg) => { if (msg.type() === 'error') { errors.push(`${lang} ${path}: ${msg.text().slice(0, 200)}`); console.log('  console error:', msg.text().slice(0, 200)); } });
+  page.on('console', (msg) => { if (msg.type() === 'error') { errors.push(`${lang} ${path}: ${msg.text().slice(0, 200)} ${(msg.location()?.url ?? '').replace(/^https?:\/\/[^/]+/, '').slice(0, 80)}`); console.log('  console error:', msg.text().slice(0, 200)); } });
+  page.on('requestfailed', (q) => console.log('  failed', q.method(), q.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 100), q.failure()?.errorText));
   page.on('response', (res) => { if (res.status() >= 400) console.log('  http', res.status(), res.url().replace(/^https?:\/\/[^/]+/, '')); });
   page.on('pageerror', (e) => { errors.push(`${lang} ${path}: pageerror ${String(e).slice(0, 200)}`); console.log('  pageerror:', String(e).slice(0, 200)); });
   await page.goto(`${BASE}${lang === 'ar' ? '/ar' : ''}${path}`, { waitUntil: 'networkidle' });
@@ -157,10 +158,68 @@ for (const lang of ['en', 'ar']) {
       check(a5 === a4 && downAt < 5, `${lang} #1 a finger held ${downAt.toFixed(1)}-${upAt.toFixed(1)} s after the advance: the dot stayed (dot ${a5}, was ${a4})`);
       await page.waitForTimeout(500);
       check((await onDot()) === a4 && (await restPage()) === a4, `${lang} #1 after the finger lifts the pager stays on the held page (dot ${await onDot()}, page ${await restPage()})`);
+      // correction: screen-reader carousel, dot buttons (iPhone: no arrows), a dot tap goes to its page
+      const sr = await nl.evaluate((el) => { const reg = el.querySelector('[role="region"][aria-roledescription="carousel"]'); return { reg: reg?.getAttribute('aria-label') ?? null, slides: [...el.querySelectorAll('[role="group"][aria-roledescription="slide"]')].map((s) => s.getAttribute('aria-label')), cur: el.querySelectorAll('a[aria-current]').length, dots: [...el.querySelectorAll('button.nl-dot')].map((d) => { const r = d.getBoundingClientRect(); return { l: d.getAttribute('aria-label'), w: r.width, h: r.height, iw: d.querySelector('i').getBoundingClientRect().width }; }) }; });
+      check(sr.reg === WORDS[lang].nearYou && sr.slides.length === n && sr.slides[0] === WORDS[lang].slide(1, n) && sr.cur === 0, `${lang} #1 carousel "${sr.reg}", slides ${JSON.stringify(sr.slides)}, links with aria-current: ${sr.cur}`);
+      check(sr.dots.length === n && sr.dots.every((d) => d.w >= 24 && d.h >= 24 && d.iw === 6) && sr.dots[2]?.l === WORDS[lang].place(3, n), `${lang} #1 ${sr.dots.length} dot buttons ${sr.dots[0]?.w}x${sr.dots[0]?.h} px round a ${sr.dots[0]?.iw} px dot, dot 3 "${sr.dots[2]?.l}"`);
+      check(!(await page.locator('.nl-arrow').first().isVisible()), `${lang} #1 no prev/next arrows on a touch phone`);
+      if (n >= 3) {
+        await page.locator('button.nl-dot').nth(2).click(); await page.waitForTimeout(900);
+        check((await onDot()) === 2 && (await restPage()) === 2, `${lang} #1 tap dot 3: dot ${await onDot()}, page ${await restPage()} ("${await name()}")`);
+        await shot('1-near-dot3');
+      }
       const href = await pager.locator('a').first().getAttribute('href');
       check(!!href && /\/explorer\//.test(href) && !href.endsWith('/map/'), `${lang} #1 a page opens the place (${href})`);
     }
     check(await page.locator('.gl-map-canvas').count() === 0, `${lang} #map-free still no map canvas after the tour`);
+    await ctx.close();
+  }
+
+  /* ---------- Home on a desktop (1440x900): #1 arrows, dot click (WebKit + Chromium), keyboard focus (Chromium: WebKit, like
+     Safari, never Tabs to links) ---------- */
+  for (const eng of ['webkit', 'chromium']) {
+    const state = { signedIn: false, blocked: [], codeAsks: [] }, L = `${lang} desktop ${eng}`;
+    const { ctx, page, shot } = await open(lang, '/', state, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false, userAgent: eng === 'chromium' ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' : undefined, geolocation: { latitude: 30.0275, longitude: 31.4686 }, permissions: ['geolocation'] }, eng === 'webkit' ? browser : chrome);
+    const nl = page.locator('section.nl');
+    await nl.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+    if (await page.locator('[data-act="near-ask"]').isVisible().catch(() => false)) await page.locator('[data-act="near-ask"]').click();
+    const pager = page.locator('[data-act="near-pager"]');
+    const got = await pager.waitFor({ timeout: 25000 }).then(() => true, () => false);
+    check(got, `${L} #1 Near you shows the pager`);
+    if (got) {
+      await nl.scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
+      const onDot = () => page.locator('.nl-dots i').evaluateAll((is) => is.findIndex((i) => i.classList.contains('on')));
+      const restPage = () => pager.evaluate((el) => Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
+      const n = await page.locator('button.nl-dot').count();
+      const prev = page.locator('[data-act="near-prev"]'), next = page.locator('[data-act="near-next"]');
+      const px = (await prev.boundingBox())?.x ?? -1, nx = (await next.boundingBox())?.x ?? -1;
+      check((await prev.isVisible()) && (await next.isVisible()) && (lang === 'ar' ? nx < px : nx > px), `${L} #1 prev/next shown for a mouse, next on the ${nx < px ? 'left' : 'right'} (prev x ${Math.round(px)}, next x ${Math.round(nx)})`);
+      await page.locator('button.nl-dot').nth(2).click(); await page.waitForTimeout(900);
+      check((await onDot()) === 2 && (await restPage()) === 2, `${L} #1 click dot 3: dot ${await onDot()}, page ${await restPage()}`);
+      await next.click(); await page.waitForTimeout(900);
+      const a1 = await onDot(), p1 = await restPage();
+      check(a1 === 3 % n && p1 === a1, `${L} #1 next: dot ${a1}, page ${p1}`);
+      await shot(`1-near-desktop-${eng}-next`);
+      await prev.click(); await prev.click(); await page.waitForTimeout(900);
+      const a2 = await onDot(), p2 = await restPage();
+      check(a2 === 1 && p2 === 1, `${L} #1 prev twice: dot ${a2}, page ${p2}`);
+      if (eng === 'chromium') {
+      // the mouse leaves; Tab into the pager from just before it, then Tab to the 2nd place
+      await page.mouse.move(5, 5); await page.waitForTimeout(200);
+      await page.evaluate(() => { const h = document.querySelector('section.nl .nl-head'); h.tabIndex = -1; h.focus(); });
+      await page.keyboard.press('Tab'); await page.waitForTimeout(700);
+      const f1 = await page.evaluate(() => document.activeElement?.closest('[aria-roledescription="slide"]')?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+      check(f1 === WORDS[lang].slide(1, n) && (await onDot()) === 0 && (await restPage()) === 0, `${L} #1 Tab into the pager: focus on slide "${f1}", dot ${await onDot()}, page ${await restPage()}`);
+      await page.keyboard.press('Tab'); await page.waitForTimeout(700);
+      const f2 = await page.evaluate(() => document.activeElement?.closest('[aria-roledescription="slide"]')?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+      const d2 = await onDot(), r2 = await restPage();
+      check(f2 === WORDS[lang].slide(2, n) && d2 === 1 && r2 === 1, `${L} #1 Tab to the 2nd place: focus on slide "${f2}", dot ${d2}, page ${r2} (index follows focus)`);
+      const tabAt = Date.now();
+      await page.waitForTimeout(6000);
+      check((await onDot()) === 1 && (await restPage()) === 1, `${L} #1 focus inside: no auto-advance for ${((Date.now() - tabAt) / 1000).toFixed(1)} s (dot ${await onDot()}, page ${await restPage()})`);
+      await shot('1-near-desktop-focus');
+      }
+    }
     await ctx.close();
   }
 
@@ -211,10 +270,12 @@ for (const lang of ['en', 'ar']) {
     await ctx.close();
   }
 }
-await browser.close();
+await browser.close(); await chrome.close();
 // the #11 old-server run answers 409 on purpose; the browser logs every non-2xx fetch, so that one line is expected
-const expected = errors.filter((e) => /status of 409/.test(e)), real = errors.filter((e) => !/status of 409/.test(e));
-check(real.length === 0, `console errors: ${real.length ? real.join(' | ') : 0} (expected: ${expected.length} x the deliberate 409 PROFILE_REQUIRED mock)`);
+// Chromium also logs the writes this proof aborts on purpose (POST /v1/analytics/events) as ERR_FAILED
+const deliberate = (e) => /status of 409/.test(e) || /ERR_FAILED \/v1\/analytics\/events/.test(e);
+const expected = errors.filter(deliberate), real = errors.filter((e) => !deliberate(e));
+check(real.length === 0, `console errors: ${real.length ? real.join(' | ') : 0} (expected: ${expected.filter((e) => /409/.test(e)).length} x the deliberate 409 PROFILE_REQUIRED mock, ${expected.filter((e) => /ERR_FAILED/.test(e)).length} x an aborted analytics POST in Chromium)`);
 writeFileSync(`${OUT}result.txt`, log.join('\n') + `\n\nshots:\n${shots.join('\n')}\n`);
 const failed = log.filter((l) => l.startsWith('FAIL')).length;
 console.log(`\n${log.length - failed} ok, ${failed} failed, ${shots.length} screenshots`);

@@ -1,16 +1,16 @@
 ok   en #map-free Home has no map canvas
 ok   en #map-free Home has no link to /map/
 ok   en tab bar visible
-ok   en #3 round 0: banner + 3 tiles, 10 photos on screen, shared between lists: none
-ok   en #3 round 1: banner + 3 tiles, 10 photos on screen, shared between lists: none
-ok   en #3 round 2: banner + 3 tiles, 10 photos on screen, shared between lists: none
+ok   en #3 round 0: banner + 3 tiles, 6 photos on screen, shared between lists: none
+ok   en #3 round 1: banner + 3 tiles, 7 photos on screen, shared between lists: none
+ok   en #3 round 2: banner + 3 tiles, 7 photos on screen, shared between lists: none
 ok   en #1 Near you shows the pager
 ok   en #1 scroll-snap x mandatory / start
 ok   en #1 5 pages, 5 dots
 ok   en #1 one place per page (339 of 339 px)
 ok   en #1 pager direction ltr
 ok   en #1 the pager rests on the page the dots name (dot 4, page 4)
-ok   en #1 auto-advance turned 4 -> 0 within the hold (3.3 s; dot 0, page 0, scrollLeft 0)
+ok   en #1 auto-advance turned 4 -> 0 within the hold (4.1 s; dot 0, page 0, scrollLeft 0)
 ok   en #1 the swiped page sits at scrollLeft 339 (positive: LTR)
 ok   en #1 swipe 0 -> 1: the dots follow the resting page (dot 1, page 1, "Caribou Coffee · Rehab City")
 ok   en #1 auto-advance paused after the swipe (still dot 1 at 8 s)
@@ -18,8 +18,25 @@ ok   en #1 auto-advance resumed after the 10 s pause (dot 2 at 10.5 s)
 ok   en #1 pager followed the auto-advance (page 2)
 ok   en #1 a finger held 4.5-6.0 s after the advance: the dot stayed (dot 2, was 2)
 ok   en #1 after the finger lifts the pager stays on the held page (dot 2, page 2)
+ok   en #1 carousel "Near you", slides ["1 of 5","2 of 5","3 of 5","4 of 5","5 of 5"], links with aria-current: 0
+ok   en #1 5 dot buttons 24x24 px round a 6 px dot, dot 3 "Place 3 of 5"
+ok   en #1 no prev/next arrows on a touch phone
+ok   en #1 tap dot 3: dot 2, page 2 ("Beanos cafe · Rehab City")
 ok   en #1 a page opens the place (/explorer/cairo/hookah-tagamo3-new-cairo/)
 ok   en #map-free still no map canvas after the tour
+ok   en desktop webkit #1 Near you shows the pager
+ok   en desktop webkit #1 prev/next shown for a mouse, next on the right (prev x 602, next x 750)
+ok   en desktop webkit #1 click dot 3: dot 2, page 2
+ok   en desktop webkit #1 next: dot 3, page 3
+ok   en desktop webkit #1 prev twice: dot 1, page 1
+ok   en desktop chromium #1 Near you shows the pager
+ok   en desktop chromium #1 prev/next shown for a mouse, next on the right (prev x 595, next x 743)
+ok   en desktop chromium #1 click dot 3: dot 2, page 2
+ok   en desktop chromium #1 next: dot 3, page 3
+ok   en desktop chromium #1 prev twice: dot 1, page 1
+ok   en desktop chromium #1 Tab into the pager: focus on slide "1 of 5", dot 0, page 0
+ok   en desktop chromium #1 Tab to the 2nd place: focus on slide "2 of 5", dot 1, page 1 (index follows focus)
+ok   en desktop chromium #1 focus inside: no auto-advance for 6.0 s (dot 1, page 1)
 ok   en #9 My trips icon: lucide lucide-route
 ok   en #9 My tickets icon: lucide lucide-calendar-check
 ok   en #9 Coupons icon: lucide lucide-ticket
@@ -35,16 +52,16 @@ ok   en #12 one code request (1); writes blocked: none
 ok   ar #map-free Home has no map canvas
 ok   ar #map-free Home has no link to /map/
 ok   ar tab bar visible
-ok   ar #3 round 0: banner + 3 tiles, 9 photos on screen, shared between lists: none
-ok   ar #3 round 1: banner + 3 tiles, 10 photos on screen, shared between lists: none
-ok   ar #3 round 2: banner + 3 tiles, 10 photos on screen, shared between lists: none
+ok   ar #3 round 0: banner + 3 tiles, 6 photos on screen, shared between lists: none
+ok   ar #3 round 1: banner + 3 tiles, 7 photos on screen, shared between lists: none
+ok   ar #3 round 2: banner + 3 tiles, 7 photos on screen, shared between lists: none
 ok   ar #1 Near you shows the pager
 ok   ar #1 scroll-snap x mandatory / start
 ok   ar #1 5 pages, 5 dots
 ok   ar #1 one place per page (339 of 339 px)
 ok   ar #1 pager direction rtl
 ok   ar #1 the pager rests on the page the dots name (dot 4, page 4)
-ok   ar #1 auto-advance turned 4 -> 0 within the hold (4.0 s; dot 0, page 0, scrollLeft 0)
+ok   ar #1 auto-advance turned 4 -> 0 within the hold (3.9 s; dot 0, page 0, scrollLeft 0)
 ok   ar #1 RTL pager scrolls toward negative offsets (0)
 ok   ar #1 the swiped page sits at scrollLeft -339 (negative: RTL)
 ok   ar #1 swipe 0 -> 1: the dots follow the resting page (dot 1, page 1, "Caribou Coffee · مدينة الرحاب")
@@ -53,8 +70,25 @@ ok   ar #1 auto-advance resumed after the 10 s pause (dot 2 at 10.5 s)
 ok   ar #1 pager followed the auto-advance (page 2)
 ok   ar #1 a finger held 4.5-6.0 s after the advance: the dot stayed (dot 2, was 2)
 ok   ar #1 after the finger lifts the pager stays on the held page (dot 2, page 2)
+ok   ar #1 carousel "قريب منك", slides ["1 من 5","2 من 5","3 من 5","4 من 5","5 من 5"], links with aria-current: 0
+ok   ar #1 5 dot buttons 24x24 px round a 6 px dot, dot 3 "مكان 3 من 5"
+ok   ar #1 no prev/next arrows on a touch phone
+ok   ar #1 tap dot 3: dot 2, page 2 ("بينوس كافيه · مدينة الرحاب")
 ok   ar #1 a page opens the place (/ar/explorer/cairo/hookah-tagamo3-new-cairo/)
 ok   ar #map-free still no map canvas after the tour
+ok   ar desktop webkit #1 Near you shows the pager
+ok   ar desktop webkit #1 prev/next shown for a mouse, next on the left (prev x 810, next x 662)
+ok   ar desktop webkit #1 click dot 3: dot 2, page 2
+ok   ar desktop webkit #1 next: dot 3, page 3
+ok   ar desktop webkit #1 prev twice: dot 1, page 1
+ok   ar desktop chromium #1 Near you shows the pager
+ok   ar desktop chromium #1 prev/next shown for a mouse, next on the left (prev x 803, next x 655)
+ok   ar desktop chromium #1 click dot 3: dot 2, page 2
+ok   ar desktop chromium #1 next: dot 3, page 3
+ok   ar desktop chromium #1 prev twice: dot 1, page 1
+ok   ar desktop chromium #1 Tab into the pager: focus on slide "1 من 5", dot 0, page 0
+ok   ar desktop chromium #1 Tab to the 2nd place: focus on slide "2 من 5", dot 1, page 1 (index follows focus)
+ok   ar desktop chromium #1 focus inside: no auto-advance for 6.0 s (dot 1, page 1)
 ok   ar #9 My trips icon: lucide lucide-route
 ok   ar #9 My tickets icon: lucide lucide-calendar-check
 ok   ar #9 Coupons icon: lucide lucide-ticket
@@ -67,7 +101,7 @@ ok   ar #12 one code request (1); writes blocked: none
 ok   ar #12 sent: "بعتنا كود من 6 أرقام على +201000000000."
 ok   ar #12 sent with retryAfter 0: resend open now ("ابعت كود جديد", disabled false)
 ok   ar #12 one code request (1); writes blocked: none
-ok   console errors: 0 (expected: 2 x the deliberate 409 PROFILE_REQUIRED mock)
+ok   console errors: 0 (expected: 2 x the deliberate 409 PROFILE_REQUIRED mock, 4 x an aborted analytics POST in Chromium)
 
 shots:
 en-3-surprise-card.png
@@ -75,6 +109,10 @@ en-3-surprise-card-el.png
 en-1-near-before.png
 en-1-near-swiped.png
 en-1-near-swiped-el.png
+en-1-near-dot3.png
+en-1-near-desktop-webkit-next.png
+en-1-near-desktop-chromium-next.png
+en-1-near-desktop-focus.png
 en-9-account-icons.png
 en-11-tickets-empty.png
 en-11-tickets-old409.png
@@ -85,6 +123,10 @@ ar-3-surprise-card-el.png
 ar-1-near-before.png
 ar-1-near-swiped.png
 ar-1-near-swiped-el.png
+ar-1-near-dot3.png
+ar-1-near-desktop-webkit-next.png
+ar-1-near-desktop-chromium-next.png
+ar-1-near-desktop-focus.png
 ar-9-account-icons.png
 ar-11-tickets-empty.png
 ar-11-tickets-old409.png
