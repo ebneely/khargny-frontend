@@ -163,15 +163,19 @@ export function NearLive() {
     if (pageAt(el.scrollLeft, w, stops.length) === at) return;
     el.scrollTo({ left: offsetOf(at, w, getComputedStyle(el).direction === 'rtl'), behavior: reduce() ? 'auto' : 'smooth' });
   }, [at, stops.length]);
-  // the scroll is read once it rests (no work per frame): a swipe that ends on another page sets the index the timer
-  // would, so the map and its road move only now; any swipe holds the auto-advance for 10 s
+  // a settled swipe, a dot or an arrow: another page sets the index the timer would, so the map and its road move only
+  // now; any of them holds the auto-advance for 10 s
+  const goTo = (page: number) => {
+    pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; setPause((n) => n + 1);
+    if (page !== atNow.current) { setRoad(null); setIdx(page); }
+  };
+  // the scroll is read once it rests (no work per frame)
   const settled = () => {
     const el = pager.current; if (!el || touching.current || !user.current) return;
     user.current = false;
-    pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; setPause((n) => n + 1);
-    const page = pageAt(el.scrollLeft, el.clientWidth, stops.length);
-    if (page !== atNow.current) { setRoad(null); setIdx(page); }
+    goTo(pageAt(el.scrollLeft, el.clientWidth, stops.length));
   };
+  const step = (d: number) => goTo((atNow.current + d + stops.length) % stops.length);
   const onScroll = () => { clearTimeout(settle.current); settle.current = setTimeout(settled, SETTLE_MS); };
   useEffect(() => () => clearTimeout(settle.current), []);
   const grab = () => { user.current = true; touching.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
@@ -217,7 +221,12 @@ export function NearLive() {
               <L n="chevron-right" />
             </Link></div>; })}
           </div>
-          {stops.length > 1 ? <span className="nl-dots" role="img" aria-label={fill(nl.of, { n: at + 1, total: stops.length })}>{stops.map((p, i) => <i key={p.id} className={i === at ? 'on' : ''} />)}</span> : null}
+          {/* the dots are buttons (24 px targets round a 6 px dot); the arrows show only for a mouse (CSS), mirrored in RTL */}
+          {stops.length > 1 ? <div className="nl-dots">
+            <button type="button" className="nl-arrow" data-act="near-prev" aria-label={nl.prev} onClick={() => step(-1)}><L n="chevron-left" /></button>
+            {stops.map((p, i) => <button key={p.id} type="button" className="nl-dot" data-act="near-dot" aria-label={fill(nl.of, { n: i + 1, total: stops.length })} aria-current={i === at ? 'true' : undefined} onClick={() => goTo(i)}><i className={i === at ? 'on' : ''} /></button>)}
+            <button type="button" className="nl-arrow" data-act="near-next" aria-label={nl.next} onClick={() => step(1)}><L n="chevron-right" /></button>
+          </div> : null}
           </div>
         </>}
     </section>

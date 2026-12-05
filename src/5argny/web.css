@@ -1963,7 +1963,12 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .nl-page>.nl-strip{margin-top:0;padding-top:10px;animation:none}
 .nl-page:first-child>.nl-strip{animation:nlIn .22s cubic-bezier(.23,1,.32,1) both}
 .nl-dots i{transition:background-color .2s ease-out}
-.nl-dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.nl-dots{display:flex;align-items:center;justify-content:center;margin-top:-1px}
+.nl-dot{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:999px} /* the hit area; the dot inside stays 6 px */
+.nl-arrow{display:none;place-items:center;width:28px;height:28px;padding:0;border-radius:999px;color:var(--ink3)}
+.nl-arrow .lucide{width:16px;height:16px}
+.nl-arrow:hover{background:var(--fill);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){ .nl-arrow{display:grid} }
 .nl-dots i{width:6px;height:6px;border-radius:999px;background:var(--line)}
 .nl-dots i.on{background:var(--accent)}
 @keyframes nlIn{from{opacity:0;transform:translateY(6px)}}
