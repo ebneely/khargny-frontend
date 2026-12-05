@@ -14,6 +14,7 @@ import { Btn, Group, Tag } from './bits';
 import { L } from './icons';
 import { useK } from './KProvider';
 import { SignUpCode, SignUpCodeCss, detailsStep, useSignUpCode } from './signup-code';
+import { readRsvps, ticketsView } from './tickets';
 
 /** The words of the terms inside a checkbox label are a link to /terms/ (a new tab keeps what is typed); tapping it never toggles the box (row 221). */
 function TermsText({ text, word }: { text: string; word: string }) {
@@ -97,11 +98,9 @@ export function useOpenKhargnyId() {
   };
 }
 
-type Rsvp = { id: string; eventId: string; checkedInAt: string | null; titleAr: string; titleEn: string | null; startsAt: string; endsAt: string; placeName: string; placeSlug: string };
-
-/** GET /v1/tourism/customer/rsvps: the upcoming ones, soonest first (row 15). */
+/** GET /v1/tourism/customer/rsvps: the upcoming ones, soonest first (row 15); no customer profile = [] (b45 #11). */
 function useMyRsvps(token: string | null | undefined) {
-  return useQuery({ queryKey: ['account', 'rsvps', token ?? null], enabled: Boolean(token), retry: false, staleTime: 30_000, queryFn: () => tripsRequest<Rsvp[]>('GET', '/customer/rsvps') });
+  return useQuery({ queryKey: ['account', 'rsvps', token ?? null], enabled: Boolean(token), retry: false, staleTime: 30_000, queryFn: readRsvps });
 }
 
 /** "I'm going" on an event that has not ended (row 15): POST/DELETE the RSVP; going shows "You're going" and the ticket (the 5argny ID). */
@@ -133,9 +132,10 @@ export function RsvpToggle({ eventId }: { eventId: string }) {
 function TicketsSheet() {
   const { c, lang, now } = useK();
   const me = useMe(), list = useMyRsvps(me.token), openId = useOpenKhargnyId();
-  if (list.isError) return <div className="row" role="alert"><span className="grow t-small">{c.account.loadFailed}</span><Btn label={c.account.retry} kind="secondary" onClick={() => void list.refetch()} /></div>;
+  const view = ticketsView(list);
+  if (view === 'failed') return <div className="row" role="alert"><span className="grow t-small">{c.account.loadFailed}</span><Btn label={c.account.retry} kind="secondary" onClick={() => void list.refetch()} /></div>;
   if (!list.data) return <div className="row sk" aria-busy="true"><span className="grow">{c.account.tickets}</span></div>;
-  if (!list.data.length) return <p className="t-small" data-act="tickets-empty" style={{ padding: '4px 16px 16px', margin: 0 }}>{c.account.ticketsEmpty}</p>;
+  if (view === 'empty') return <p className="t-small" data-act="tickets-empty" style={{ padding: '4px 16px 16px', margin: 0 }}>{c.account.ticketsEmpty}</p>;
   return <div style={{ padding: '0 4px 12px' }}>{list.data.map((r) => <div key={r.id} className="row" data-act="ticket" style={{ gap: 12 }}>
     <L n="calendar-check" /><span className="grow"><b dir="auto">{(lang === 'en' && r.titleEn) || r.titleAr}</b><br /><span className="t-small" dir="auto">{r.placeName}</span><br /><span className="t-small">{eventWhen(r.startsAt, lang, now.at)}</span></span>
     <Btn label={c.place.showTicket} kind="secondary" act="ticket-show" onClick={openId} />
