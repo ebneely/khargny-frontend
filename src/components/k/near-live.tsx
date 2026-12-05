@@ -21,16 +21,16 @@ import { placeHref, toK, type KPlace } from './data';
 import { openState } from './rules';
 import { StatePill } from './place';
 import { Failed, Sk, StateBlock } from './states';
-import { useK, haptic } from './KProvider';
+import { useK, haptic, reduce } from './KProvider';
 import { getRoad } from './directions';
 import { boundsOf, fitCamera, snapLine } from './map-math';
 import { annotation, centred, createMap, fly, later, loadMapkit, moveAnnotation, routeLayer, type MKMap } from './mapkit';
 import { rememberMap } from './map-memory';
 import { MAP_ON } from './map-on';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
+import { SETTLE_MS, SWIPE_PAUSE_MS, holdFor, offsetOf, pageAt } from './near-pager';
 
 const CAIRO = { lat: 30.0444, lng: 31.2357 };
-const HOLD_MS = 5000;
 /** The tour's camera window: the road's box inside 50 / 22 / 40 / 40 px, at most zoom 15. */
 const PAD = { top: 50, bottom: 22, left: 40, right: 40 };
 
@@ -70,6 +70,10 @@ export function NearLive() {
   const [seen, setSeen] = useState(false), [onScreen, setOnScreen] = useState(false), [tabOn, setTabOn] = useState(true);
   const [ready, setReady] = useState(false), [asking, setAsking] = useState(false);
   const [idx, setIdx] = useState(0), [road, setRoad] = useState<(Road & { id: string }) | null>(null);
+  // b45 #1: the pager under the map. A swipe holds the auto-advance until `pausedUntil`; `pause` restarts its wait
+  const pager = useRef<HTMLDivElement>(null), pausedUntil = useRef(0), settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const user = useRef(false), touching = useRef(false), atNow = useRef(0);
+  const [pause, setPause] = useState(0);
   const here = pos ? { lat: pos.lat, lng: pos.lng } : null, hLat = here?.lat, hLng = here?.lng;
   const nl = c.home.nearLive;
 
@@ -126,7 +130,9 @@ export function NearLive() {
         fly(m, c, 900);
       } else { rl.current?.clear(); fly(m, { ...to, zoom: 13 }, 900); }
       setRoad(r ? { km: r.km, min: r.min, id: s.id } : { km: null, min: null, id: s.id });
-      timer = setTimeout(() => setIdx((i) => (i + 1) % stops.length), HOLD_MS);
+      // a swipe back to this same page leaves idx alone, so the timer re-reads the pause when it fires
+      const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0) timer = setTimeout(next, w); else setIdx((i) => (i + 1) % stops.length); };
+      timer = setTimeout(next, holdFor(Date.now(), pausedUntil.current));
     };
     if (isFar(haversineKm(from, to))) show(null); // row 186: no road is asked beyond FAR_KM
     else void getRoad(from, { ...to, id: s.id }, lang, { gone: () => !live }).then((r) => { if (live) show(r); });
@@ -136,7 +142,36 @@ export function NearLive() {
   // the strip names the place the map is showing: it changes with the camera, not when the road is still being asked
   const s = stops.find((p) => p.id === road?.id) ?? stops[idx];
   const at = s ? Math.max(0, stops.indexOf(s)) : 0;
-  const st = s ? openState(s, now, lang) : null;
+  atNow.current = at;
+
+  // the map is hidden (W49): the pager still moves on by itself, like the app's card; it holds off screen, in a hidden tab,
+  // under reduced motion, and for 10 s after a swipe (with the map on, the tour's own timer above moves it)
+  useEffect(() => {
+    if (MAP_ON || !onScreen || !tabOn || stops.length < 2 || reduce()) return;
+    const t = setTimeout(() => setIdx((i) => (i + 1) % stops.length), holdFor(Date.now(), pausedUntil.current));
+    return () => clearTimeout(t);
+  }, [idx, onScreen, tabOn, stops.length, pause]);
+  // the auto-advance (or a new list) turns the page; after a swipe the pager already rests there. Never under a finger
+  useEffect(() => {
+    const el = pager.current; if (!el || touching.current) return;
+    const w = el.clientWidth;
+    if (pageAt(el.scrollLeft, w, stops.length) === at) return;
+    el.scrollTo({ left: offsetOf(at, w, getComputedStyle(el).direction === 'rtl'), behavior: reduce() ? 'auto' : 'smooth' });
+  }, [at, stops.length]);
+  // the scroll is read once it rests (no work per frame): a swipe that ends on another page sets the index the timer
+  // would, so the map and its road move only now; any swipe holds the auto-advance for 10 s
+  const settled = () => {
+    const el = pager.current; if (!el || touching.current || !user.current) return;
+    user.current = false;
+    pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; setPause((n) => n + 1);
+    const page = pageAt(el.scrollLeft, el.clientWidth, stops.length);
+    if (page !== atNow.current) { setRoad(null); setIdx(page); }
+  };
+  const onScroll = () => { clearTimeout(settle.current); settle.current = setTimeout(settled, SETTLE_MS); };
+  useEffect(() => () => clearTimeout(settle.current), []);
+  const grab = () => { user.current = true; touching.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
+  const letGo = () => { touching.current = false; onScroll(); };
+  const wheel = (e: React.WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { user.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; } };
   const dist = (p: KPlace) => {
     if (road?.id === p.id && road.km != null) { const km = kmText(road.km); const k = fill(c.units.km, { km }); return road.min != null ? `${k} · ${fill(nl.min, { n: road.min })}` : k; }
     return !approx && p.distanceKm != null ? fill(c.units.kmAway, { km: isFar(p.distanceKm) ? Math.round(p.distanceKm) : kmText(p.distanceKm) }) : '';
@@ -163,13 +198,16 @@ export function NearLive() {
         : q.isPending ? <div className="nl-strip skel" aria-busy="true"><Sk w={44} h={44} r={12} /><span className="grow"><Sk w="60%" h={14} r={6} /></span></div>
         : !s ? <StateBlock compact icon="map-pin-off" title={c.states.near.empty} body={c.states.near.emptyBody} action={<Link className="btn secondary press" href={`${langPrefix(lang)}/explorer/`}>{c.states.near.seeEgypt}</Link>} />
         : <>
-          <Link key={s.id} className="nl-strip press" href={placeHref(s, lang)} data-act="near-place">
-            {s.photos[0] ? <FrameImg f={s.photos[0].f} decoding="async" src={s.photos[0].s} alt="" /> : <span className="nl-img" />}
-            <span className="grow"><span className="nl-name"><b dir="auto">{s.name}{s.area ? ` · ${s.area}` : ''}</b>{st ? <StatePill st={st} /> : null}</span>
-              <span className="t-small nl-road">{dist(s) || ' '}</span></span>
-            <L n="chevron-right" />
-          </Link>
-          {MAP_ON ? <span className="nl-dots" role="img" aria-label={fill(nl.of, { n: at + 1, total: stops.length })}>{stops.map((p, i) => <i key={p.id} className={i === at ? 'on' : ''} />)}</span> : null /* no map, no tour: the nearest place stays */}
+          {/* b45 #1: one place per page, swiped sideways (scroll-snap: the browser moves it on the compositor) */}
+          <div ref={pager} className="nl-pager" data-act="near-pager" onScroll={onScroll} onTouchStart={grab} onTouchEnd={letGo} onTouchCancel={letGo} onWheel={wheel}>
+            {stops.map((p, i) => { const pst = openState(p, now, lang); return <Link key={p.id} className="nl-strip press" href={placeHref(p, lang)} data-act="near-place" draggable={false} aria-current={i === at ? 'true' : undefined}>
+              {p.photos[0] ? <FrameImg f={p.photos[0].f} decoding="async" src={p.photos[0].s} alt="" /> : <span className="nl-img" />}
+              <span className="grow"><span className="nl-name"><b dir="auto">{p.name}{p.area ? ` · ${p.area}` : ''}</b>{pst ? <StatePill st={pst} /> : null}</span>
+                <span className="t-small nl-road">{dist(p) || ' '}</span></span>
+              <L n="chevron-right" />
+            </Link>; })}
+          </div>
+          {stops.length > 1 ? <span className="nl-dots" role="img" aria-label={fill(nl.of, { n: at + 1, total: stops.length })}>{stops.map((p, i) => <i key={p.id} className={i === at ? 'on' : ''} />)}</span> : null}
         </>}
     </section>
   );

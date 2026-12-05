@@ -1955,11 +1955,18 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .nl-name .live-pill{flex:none}
 .nl-road{display:block;margin-top:2px}
 .nl-strip>.lucide{flex:none;color:var(--ink3)}
+/* b45 #1: Near you's places, one per page, swiped sideways; scroll-snap runs on the compositor and the page never scrolls
+   vertically with it. Each page keeps the strip's own 10 px top gap as padding, so the snap edge is the page's edge */
+.nl-pager{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.nl-pager::-webkit-scrollbar{display:none}
+.nl-pager>.nl-strip{flex:0 0 100%;min-width:0;margin-top:0;padding-top:10px;scroll-snap-align:start;scroll-snap-stop:always;animation:none}
+.nl-pager>.nl-strip:first-child{animation:nlIn .22s cubic-bezier(.23,1,.32,1) both}
+.nl-dots i{transition:background-color .2s ease-out}
 .nl-dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
 .nl-dots i{width:6px;height:6px;border-radius:999px;background:var(--line)}
 .nl-dots i.on{background:var(--accent)}
 @keyframes nlIn{from{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion: reduce){ .nl-strip{animation:none} }
+@media (prefers-reduced-motion: reduce){ .nl-strip,.nl-pager>.nl-strip:first-child{animation:none} .nl-dots i{transition:none} }
 @media (max-width:1023px){ .nl{margin:0 14px 14px;padding:12px;border-radius:22px} .nl-q{font-size:20px} }
 /* place card "Slim plate" (owner 2026-11-30, row 151): the photo fills the card, a frosted plate holds the name and the route, one fixed shape everywhere */
 .tile{--tile-hang:36px;position:relative;display:block;border-radius:22px;isolation:isolate;background:none;box-shadow:none;color:#fff;padding-bottom:var(--tile-hang);contain-intrinsic-size:auto 240px}.tile::before{content:"";display:block;padding-top:calc(264/184*100%)} /* w42: the box holds the photo (::before 184:264 ratio) + the hang below it, so nothing paints outside and content-visibility:auto (web.css:1576) stays */

@@ -1,0 +1,88 @@
+ok   en #map-free Home has no map canvas
+ok   en #map-free Home has no link to /map/
+ok   en tab bar visible
+ok   en #3 round 0: banner + 3 tiles, 8 photos on screen, shared between lists: none
+ok   en #3 round 1: banner + 3 tiles, 10 photos on screen, shared between lists: none
+ok   en #3 round 2: banner + 3 tiles, 10 photos on screen, shared between lists: none
+ok   en #1 Near you shows the pager
+ok   en #1 scroll-snap x mandatory / start
+ok   en #1 5 pages, 5 dots
+ok   en #1 one place per page (339 of 339 px)
+ok   en #1 pager direction ltr
+ok   en #1 the pager rests on the page the dots name (dot 3, page 3)
+ok   en #1 auto-advance turned 3 -> 4 within the hold (0.4 s; dot 4, page 4, scrollLeft 1356)
+ok   en #1 the swiped page sits at scrollLeft 1017 (positive: LTR)
+ok   en #1 swipe 4 -> 3: the dots follow the resting page (dot 3, page 3, "NORTH Garden 8 · Rehab City")
+ok   en #1 auto-advance paused after the swipe (still dot 3 at 8 s)
+ok   en #1 auto-advance resumed after the 10 s pause (dot 4 at 10.7 s)
+ok   en #1 pager followed the auto-advance (page 4)
+ok   en #1 a page opens the place (/explorer/cairo/hookah-tagamo3-new-cairo/)
+ok   en #map-free still no map canvas after the tour
+ok   en #9 My trips icon: lucide lucide-route
+ok   en #9 My tickets icon: lucide lucide-calendar-check
+ok   en #9 Coupons icon: lucide lucide-ticket
+ok   en #9 the three rows have three different icons
+ok   en #11 (server 200 []) My tickets shows "No tickets yet.", 0 error rows, 1 reads
+ok   en #11 (older server 409 PROFILE_REQUIRED) My tickets shows "No tickets yet.", 0 error rows, 1 reads
+ok   en #12 queued: "Code is on its way. It can take a few minutes."
+ok   en #12 queued: resend waits retryAfter 45 ("New code in 45 s", disabled true)
+ok   en #12 one code request (1); writes blocked: none
+ok   en #12 sent: "We sent a 6-digit code to +201000000000."
+ok   en #12 sent with retryAfter 0: resend open now ("Send a new code", disabled false)
+ok   en #12 one code request (1); writes blocked: none
+ok   ar #map-free Home has no map canvas
+ok   ar #map-free Home has no link to /map/
+ok   ar tab bar visible
+ok   ar #3 round 0: banner + 3 tiles, 8 photos on screen, shared between lists: none
+ok   ar #3 round 1: banner + 3 tiles, 10 photos on screen, shared between lists: none
+ok   ar #3 round 2: banner + 3 tiles, 10 photos on screen, shared between lists: none
+ok   ar #1 Near you shows the pager
+ok   ar #1 scroll-snap x mandatory / start
+ok   ar #1 5 pages, 5 dots
+ok   ar #1 one place per page (339 of 339 px)
+ok   ar #1 pager direction rtl
+ok   ar #1 the pager rests on the page the dots name (dot 3, page 3)
+ok   ar #1 auto-advance turned 3 -> 4 within the hold (0.4 s; dot 4, page 4, scrollLeft -1356)
+ok   ar #1 RTL pager scrolls toward negative offsets (-1356)
+ok   ar #1 the swiped page sits at scrollLeft -1017 (negative: RTL)
+ok   ar #1 swipe 4 -> 3: the dots follow the resting page (dot 3, page 3, "NORTH Garden 8 · مدينة الرحاب")
+ok   ar #1 auto-advance paused after the swipe (still dot 3 at 8 s)
+ok   ar #1 auto-advance resumed after the 10 s pause (dot 4 at 10.7 s)
+ok   ar #1 pager followed the auto-advance (page 4)
+ok   ar #1 a page opens the place (/ar/explorer/cairo/hookah-tagamo3-new-cairo/)
+ok   ar #map-free still no map canvas after the tour
+ok   ar #9 My trips icon: lucide lucide-route
+ok   ar #9 My tickets icon: lucide lucide-calendar-check
+ok   ar #9 Coupons icon: lucide lucide-ticket
+ok   ar #9 the three rows have three different icons
+ok   ar #11 (server 200 []) My tickets shows "مفيش تذاكر لسه.", 0 error rows, 1 reads
+ok   ar #11 (older server 409 PROFILE_REQUIRED) My tickets shows "مفيش تذاكر لسه.", 0 error rows, 1 reads
+ok   ar #12 queued: "الكود في السكة. ممكن ياخد كام دقيقة."
+ok   ar #12 queued: resend waits retryAfter 45 ("كود جديد بعد 45 ث", disabled true)
+ok   ar #12 one code request (1); writes blocked: none
+ok   ar #12 sent: "بعتنا كود من 6 أرقام على +201000000000."
+ok   ar #12 sent with retryAfter 0: resend open now ("ابعت كود جديد", disabled false)
+ok   ar #12 one code request (1); writes blocked: none
+ok   console errors: 0 (expected: 2 x the deliberate 409 PROFILE_REQUIRED mock)
+
+shots:
+en-3-surprise-card.png
+en-3-surprise-card-el.png
+en-1-near-before.png
+en-1-near-swiped.png
+en-1-near-swiped-el.png
+en-9-account-icons.png
+en-11-tickets-empty.png
+en-11-tickets-old409.png
+en-12-gate-queued.png
+en-12-gate-sent.png
+ar-3-surprise-card.png
+ar-3-surprise-card-el.png
+ar-1-near-before.png
+ar-1-near-swiped.png
+ar-1-near-swiped-el.png
+ar-9-account-icons.png
+ar-11-tickets-empty.png
+ar-11-tickets-old409.png
+ar-12-gate-queued.png
+ar-12-gate-sent.png
