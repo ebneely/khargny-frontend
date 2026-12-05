@@ -1963,17 +1963,20 @@ body:has(.map-sheet.immersive:not([data-off] *)) .bnav{display:none}
 .nl-page>.nl-strip{margin-top:0;padding-top:10px;animation:none}
 .nl-page>.nl-strip:focus-visible{outline-offset:-2px} /* the pager clips anything outside its pages */
 .nl-page:first-child>.nl-strip{animation:nlIn .22s cubic-bezier(.23,1,.32,1) both}
-.nl-dots i{transition:background-color .2s ease-out}
+.nl-dots i{transition:background-color .2s ease-out,transform .1s ease-out}
 .nl-dots{display:flex;align-items:center;justify-content:center;margin-top:-1px}
 .nl-dot{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:999px} /* the hit area; the dot inside stays 6 px */
-.nl-arrow{display:none;place-items:center;width:28px;height:28px;padding:0;border-radius:999px;color:var(--ink3)}
+.nl-dot:focus-visible{outline-offset:-2px} /* the ring stays inside the 24 px target, clear of the next dot */
+.nl-dot:active i{transform:scale(1.35)} /* feedback on press, not on release */
+.nl-arrow{display:none;place-items:center;width:28px;height:28px;padding:0;border-radius:999px;color:var(--ink2);transition:background-color .15s ease-out,color .15s ease-out,transform .1s ease-out} /* ink2: an icon control needs 3:1 (ink3 is ~2.9:1 on the card) */
 .nl-arrow .lucide{width:16px;height:16px}
 .nl-arrow:hover{background:var(--fill);color:var(--ink)}
-@media (hover:hover) and (pointer:fine){ .nl-arrow{display:grid} }
+.nl-arrow:active{transform:scale(.92);background:var(--fill2)}
+@media (hover:hover) and (pointer:fine){ .nl-arrow{display:grid} .nl-dot:hover i:not(.on){background:var(--ink3)} }
 .nl-dots i{width:6px;height:6px;border-radius:999px;background:var(--line)}
 .nl-dots i.on{background:var(--accent)}
 @keyframes nlIn{from{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion: reduce){ .nl-strip,.nl-page:first-child>.nl-strip{animation:none} .nl-dots i{transition:none} }
+@media (prefers-reduced-motion: reduce){ .nl-strip,.nl-page:first-child>.nl-strip{animation:none} .nl-dots i,.nl-arrow{transition:none} .nl-dot:active i,.nl-arrow:active{transform:none} }
 @media (max-width:1023px){ .nl{margin:0 14px 14px;padding:12px;border-radius:22px} .nl-q{font-size:20px} }
 /* place card "Slim plate" (owner 2026-11-30, row 151): the photo fills the card, a frosted plate holds the name and the route, one fixed shape everywhere */
 .tile{--tile-hang:36px;position:relative;display:block;border-radius:22px;isolation:isolate;background:none;box-shadow:none;color:#fff;padding-bottom:var(--tile-hang);contain-intrinsic-size:auto 240px}.tile::before{content:"";display:block;padding-top:calc(264/184*100%)} /* w42: the box holds the photo (::before 184:264 ratio) + the hang below it, so nothing paints outside and content-visibility:auto (web.css:1576) stays */
