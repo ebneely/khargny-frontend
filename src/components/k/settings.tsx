@@ -72,7 +72,7 @@ export function SettingsView() {
     {/* row 119: Saved left the tab bar and lives here, at the top of Account */}
     <section className="group"><Link className="row press" href={`${langPrefix(lang)}/saved/`}><Ic n="saved" /><span className="grow"><b>{c.nav.saved}</b></span><L n="chevron-right" /></Link>
       {/* W52 (row 14): My trips sits beside Saved, the same row */}
-      <Link className="row press" href={`${langPrefix(lang)}/account/trips/`} data-act="my-trips"><L n="calendar-check" /><span className="grow"><b>{c.myTrips.title}</b></span><L n="chevron-right" /></Link>
+      <Link className="row press" href={`${langPrefix(lang)}/account/trips/`} data-act="my-trips"><L n="route" /><span className="grow"><b>{c.myTrips.title}</b></span><L n="chevron-right" /></Link>
       <TicketsRow />
       <CouponsRow />
       <NotificationsRow />

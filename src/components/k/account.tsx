@@ -137,7 +137,7 @@ function TicketsSheet() {
   if (!list.data) return <div className="row sk" aria-busy="true"><span className="grow">{c.account.tickets}</span></div>;
   if (!list.data.length) return <p className="t-small" data-act="tickets-empty" style={{ padding: '4px 16px 16px', margin: 0 }}>{c.account.ticketsEmpty}</p>;
   return <div style={{ padding: '0 4px 12px' }}>{list.data.map((r) => <div key={r.id} className="row" data-act="ticket" style={{ gap: 12 }}>
-    <L n="ticket" /><span className="grow"><b dir="auto">{(lang === 'en' && r.titleEn) || r.titleAr}</b><br /><span className="t-small" dir="auto">{r.placeName}</span><br /><span className="t-small">{eventWhen(r.startsAt, lang, now.at)}</span></span>
+    <L n="calendar-check" /><span className="grow"><b dir="auto">{(lang === 'en' && r.titleEn) || r.titleAr}</b><br /><span className="t-small" dir="auto">{r.placeName}</span><br /><span className="t-small">{eventWhen(r.startsAt, lang, now.at)}</span></span>
     <Btn label={c.place.showTicket} kind="secondary" act="ticket-show" onClick={openId} />
   </div>)}</div>;
 }
@@ -147,7 +147,7 @@ export function TicketsRow() {
   const { c, openSheet } = useK();
   const me = useMe();
   if (!me.token || !me.data) return null;
-  return <button type="button" className="row press" style={{ width: '100%', textAlign: 'start' }} data-act="tickets-open" onClick={() => openSheet(c.account.tickets, <TicketsSheet />)}><L n="ticket" /><span className="grow"><b>{c.account.tickets}</b></span><L n="chevron-right" /></button>;
+  return <button type="button" className="row press" style={{ width: '100%', textAlign: 'start' }} data-act="tickets-open" onClick={() => openSheet(c.account.tickets, <TicketsSheet />)}><L n="calendar-check" /><span className="grow"><b>{c.account.tickets}</b></span><L n="chevron-right" /></button>;
 }
 
 export function AccountGroup() {
