@@ -56,6 +56,11 @@ function useStops() {
 
 const pinEl = () => { const el = document.createElement('div'); el.className = 'map-pin big on'; el.innerHTML = '<i></i><b class="pin-name" dir="auto" aria-hidden="true"></b>'; return el; };
 const DRAW_MS = 800;
+/** Scrolls the pager to page `i` unless it already rests there. */
+const turnPage = (el: HTMLElement, i: number, count: number) => {
+  const w = el.clientWidth;
+  if (pageAt(el.scrollLeft, w, count) !== i) el.scrollTo({ left: offsetOf(i, w, getComputedStyle(el).direction === 'rtl'), behavior: reduce() ? 'auto' : 'smooth' });
+};
 
 export function NearLive() {
   const { c, lang, now } = useK();
@@ -72,7 +77,7 @@ export function NearLive() {
   const [idx, setIdx] = useState(0), [road, setRoad] = useState<(Road & { id: string }) | null>(null);
   // b45 #1: the pager under the map. A swipe holds the auto-advance until `pausedUntil`; `pause` restarts its wait
   const pager = useRef<HTMLDivElement>(null), pausedUntil = useRef(0), settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const user = useRef(false), touching = useRef(false), hovered = useRef(false), focused = useRef(false), atNow = useRef(0);
+  const user = useRef(false), touching = useRef(false), moved = useRef(false), hovered = useRef(false), focused = useRef(false), atNow = useRef(0);
   // the auto-advance never turns the page under a finger, a mouse pointer or the keyboard focus
   const held = () => touching.current || hovered.current || focused.current;
   const [pause, setPause] = useState(0);
@@ -158,10 +163,7 @@ export function NearLive() {
   }, [idx, onScreen, tabOn, stops.length, pause]);
   // the auto-advance (or a new list) turns the page; after a swipe the pager already rests there. Never under a finger
   useEffect(() => {
-    const el = pager.current; if (!el || touching.current) return;
-    const w = el.clientWidth;
-    if (pageAt(el.scrollLeft, w, stops.length) === at) return;
-    el.scrollTo({ left: offsetOf(at, w, getComputedStyle(el).direction === 'rtl'), behavior: reduce() ? 'auto' : 'smooth' });
+    const el = pager.current; if (el && !touching.current) turnPage(el, at, stops.length);
   }, [at, stops.length]);
   // a settled swipe, a dot or an arrow: another page sets the index the timer would, so the map and its road move only
   // now; any of them holds the auto-advance for 10 s
@@ -176,10 +178,17 @@ export function NearLive() {
     goTo(pageAt(el.scrollLeft, el.clientWidth, stops.length));
   };
   const step = (d: number) => goTo((atNow.current + d + stops.length) % stops.length);
-  const onScroll = () => { clearTimeout(settle.current); settle.current = setTimeout(settled, SETTLE_MS); };
+  const onScroll = () => { if (touching.current) moved.current = true; clearTimeout(settle.current); settle.current = setTimeout(settled, SETTLE_MS); };
   useEffect(() => () => clearTimeout(settle.current), []);
-  const grab = () => { user.current = true; touching.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
-  const letGo = () => { touching.current = false; onScroll(); };
+  const grab = () => { user.current = true; touching.current = true; moved.current = false; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
+  // a tap that never moved the pager: the index may have changed under the finger (its scroll waits for the lift), so the
+  // pager catches up to the index instead of the index going back to the page under the finger
+  const letGo = () => {
+    touching.current = false;
+    if (moved.current) return onScroll();
+    user.current = false;
+    if (pager.current) turnPage(pager.current, atNow.current, stops.length);
+  };
   // a mouse over the carousel holds it; on leaving, the place gets a normal hold before the page turns
   const hover = (on: boolean) => (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; hovered.current = on; if (!on) pausedUntil.current = Math.max(pausedUntil.current, Date.now() + HOLD_MS); };
   // keyboard focus inside holds it; 10 s after focus leaves, it moves on again
