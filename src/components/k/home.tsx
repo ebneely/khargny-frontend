@@ -20,7 +20,7 @@ import { placesText } from '@5argny/core/plural';
 import { L, Ic } from './icons';
 import { FrameImg } from './frame-img';
 import { Brand, Btn, Tag, Bit } from './bits';
-import { pickTiles } from '@5argny/core/rules/tiles';
+import { pickTiles, splitPhotos } from '@5argny/core/rules/tiles';
 import { INTENTS, moment, t12, k, openState as openStateOf, type Intent } from './rules';
 import { placeHref, photoMedium, toK, type KPlace } from './data';
 import { Post, PostSkel, Tile, Go5, StatePill, Meta, useShowing, usePlaceStats, catIcon, type CardTrack } from './place';
@@ -434,12 +434,16 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
   // row 141: the lead's own categories can have no place at all (Parks, the golden hour's, has none anywhere): its photos fall back to the
   // category covers, then every category's, then any place of the page, so the banner is never empty
   const leadShown = ([leadPhotos, photosOf(lead.cats), allPhotos, [...pool, ...data.pool].map((p) => photoMedium(p.photos[0]))] as (string | undefined)[][]).map((l) => l.filter((u): u is string => !!u)).find((l) => l.length)?.slice(0, 4) ?? [];
+  // b45 #3: the banner, the two tiles and All share no photo (Eat and All both opened on the same Restaurants photo); a list left
+  // empty takes an unused photo of the page, never a used one
+  const split = splitPhotos([leadShown, ...rest.map((x, n) => photosOf(x.cats, photoFor(x.cats, n))), allPhotos], [4], [...pool, ...data.pool].map((p) => photoMedium(p.photos[0])));
+  const leadUrls = split[0], tileUrls = split.slice(1, -1), allUrls = split[split.length - 1];
   // row 112: the same photo tile as the Category sheet; row 118: a kind with 0 places is not shown, one with none open says Closed
   const allCats = () => {
     openSheet(c.home.takeMe.everythingSheet, <div className="tm-sheet">{cats.map((cat) => ({ cat, n: counts([cat.en]) })).filter((r) => tileShown(r.n)).map(({ cat, n }, i) => <CatTile key={cat.id} i={i} icon={catIcon(cat.en)} label={cat.label} urls={photosOf([cat.en], photo(cat))} n={n} href={`${langPrefix(lang)}/explorer/?cat=${encodeURIComponent(cat.en)}`} />)}</div>);
   };
   // nothing with 0 places is shown (owner 2026-11-26, row 24): a tile stays only while its count loads, or when it has a place
-  const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><CycleImg urls={photosOf(x.cats, photoFor(x.cats, n))} /></span>
+  const tile = (x: Intent, n: number) => { const t = total(x); if (t != null && t < 1) return null; return <Link key={x.key} className="tm-pick press" href={`${langPrefix(lang)}/explorer/?intent=${x.key}`}><span className="tm-pick-img"><CycleImg urls={tileUrls[n] ?? []} /></span>
     <span className="tm-pick-name"><L n={x.icon} /><b>{c.intents[x.key]}</b></span><span className="tm-pick-n">{t != null ? placesText(lang, t) : ' '}</span></Link>; };
   return (
     <section className={`tm tm3${flipped ? ' flipped' : ''}${shown ? ' shown' : ''}${flipped || !settled ? ' tm-covered' : ''}`} aria-label={c.home.takeMe.aria} ref={card}>
@@ -448,10 +452,10 @@ function TakeMe({ data, pool, totalByCategory, coverByCategory }: { data: HomeDa
           <span className="tm-gap" aria-hidden="true" />
           <svg className="tm-route" aria-hidden="true"><path className="tm-route-base" /><circle className="tm-route-end" r="3" /></svg><div className="tm-rb" aria-hidden="true"><div className="tm-ra"><svg className="tm-route"><path className="tm-route-line" /></svg></div></div>
           <button className="tm-dice press" data-act="shuffle" aria-label={c.home.takeMe.surprise} aria-busy={rolling} disabled={rolling} onClick={choose}>{rolling ? <span className="tm-spin" aria-hidden="true" /> : <L n="dices" />}<span>{rolling ? c.home.takeMe.surpriseLoading : c.home.takeMe.surprise}</span></button></div>
-        <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{leadShown.map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
+        <Link className="tm-lead press" href={`${langPrefix(lang)}/explorer/?intent=${lead.key}${open ? '&when=now' : ''}${leadCity ? `&city=${leadCity.slug}` : ''}`} onClick={() => { if (leadCity) setLoc({ city: leadCity.slug, area: null }); }}><span className="tm-photos">{leadUrls.map((u, n) => <img decoding="async" key={String(u) + n} src={u} alt="" className={n ? '' : 'on'} loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : undefined} />)}</span><span className="tm-fade" />
           <span className="tm-lead-text"><b>{c.moments[m.title]}</b>{leadCity ? <span className="tm-sub">{open ? <><i className="live" />{fill(c.home.takeMe.leadOpen, { n: open, place: leadName })}</> : <><L n="map-pin" />{leadName}</>}</span> : null}</span>
           <span className="tm-go"><L n="arrow-right" /></span></Link>
-        <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allPhotos} /></span><span className="tm-pick-name"><L n="compass" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
+        <div className="tm-picks">{rest.map(tile)}<button className="tm-pick tm-pick-all press" data-act="all-cats" onClick={allCats}><span className="tm-pick-img"><CycleImg urls={allUrls} /></span><span className="tm-pick-name"><L n="compass" /><b>{c.home.takeMe.all}</b></span><span className="tm-pick-n">{fill(c.home.takeMe.kinds, { n: data.categories.length })}</span></button></div>
       </div>
       {under && flipped ? <div className="tm-back" aria-hidden="true" inert><DealCard key={`under-${under.id}`} p={under} rolling={false} onShuffle={() => {}} onBack={() => {}} choice={choice} onChange={() => {}} /></div> : null}
       {/* the pick, uncovered from the start edge up to the line; the line is the clip's end edge (line only, no knob: owner) */}

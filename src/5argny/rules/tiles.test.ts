@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { TILE_POOL, dayBand, pickTiles, type TileKey } from './tiles.ts';
+import { TILE_POOL, dayBand, pickTiles, splitPhotos, type TileKey } from './tiles.ts';
 const t = it, eq = (a: unknown, b: unknown) => expect(a).toEqual(b), ok = (v: unknown, m?: string) => expect(v, m).toBeTruthy();
 
 const all = () => true;
@@ -33,4 +33,22 @@ t('empty intents are skipped, filled from the rest of the pool, then from any ot
 t('the lead is repeated only when nothing else has places', () => {
   eq(pickTiles(8, 'coffee', (k) => k === 'coffee' || k === 'shop', idx), ['shop', 'coffee']);
   eq(pickTiles(8, 'coffee', (k) => k === 'coffee', idx), ['coffee']);
+});
+
+// b45 #3: New Cairo at lunch - the banner is Eat, a tile is Eat (= Restaurants only), and All opens on the busiest category,
+// Restaurants. Before the fix the Eat tile and All both opened on r1, and the banner showed r1 too.
+t('banner, tiles and All share no photo when Eat = Restaurants', () => {
+  const rest = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'], cafe = ['c1', 'c2', 'c3'];
+  const banner = rest.slice(0, 4), eat = [...rest], coffee = [...cafe], all = ['r1', 'c1', 'r2', 'c2'];
+  const lists = splitPhotos([banner, eat, coffee, all], [4], ['r1', 'x1', 'x2']);
+  const seen = lists.flat();
+  eq(new Set(seen).size, seen.length); // no URL twice anywhere on the card
+  for (let i = 0; i < lists.length; i++) for (let j = i + 1; j < lists.length; j++) ok(!lists[i].some((u) => lists[j].includes(u)), `lists ${i} and ${j} share a photo`);
+  lists.forEach((l, i) => ok(l.length > 0, `list ${i} is empty`));
+  ok(lists[0].length <= 4);
+  ok(lists[3].every((u) => all.includes(u) || u.startsWith('x'))); // All takes only its own unused photos (or an unused spare)
+  eq(lists[1][0] === lists[3][0], false); // the Eat tile and All no longer open on the same photo
+});
+t('a list with nothing unused takes an unused spare, never a used photo', () => {
+  eq(splitPhotos([['a'], ['a'], ['a']], [], ['a', 'b']), [['a'], ['b'], []]);
 });

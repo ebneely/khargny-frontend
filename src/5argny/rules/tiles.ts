@@ -25,3 +25,35 @@ export function pickTiles(hour: number, lead: TileKey, usable: (k: TileKey) => b
   const order = [...byRank(pool.filter((k) => k !== lead)), ...byRank(ALL_KEYS.filter((k) => k !== lead && !pool.includes(k))), lead];
   return order.filter(usable).slice(0, 2);
 }
+
+type Url = string | null | undefined;
+
+/**
+ * b45 #3: the photo lists of the "5argny!... where?" card (banner, the two tiles, All, in that order) share no photo. Photos are
+ * dealt round by round, one per list per round, each list taking its next own photo no other list has taken yet, so every
+ * list gets its first photo before any gets a second; All, last in each round, only ever gets unused ones. `caps` bounds a
+ * list (the banner shows 4). A list left with nothing takes an unused photo from `spare` (any place on the page), never a
+ * used one: an empty tile is better than the same photo twice.
+ */
+export function splitPhotos(lists: readonly (readonly Url[])[], caps: readonly (number | undefined)[] = [], spare: readonly Url[] = []): string[][] {
+  const used = new Set<string>();
+  const own = lists.map((l) => l.filter((u): u is string => !!u));
+  const out = lists.map(() => [] as string[]);
+  const at = lists.map(() => 0);
+  for (let moved = true; moved;) {
+    moved = false;
+    own.forEach((l, i) => {
+      if (out[i].length >= (caps[i] ?? Infinity)) return;
+      while (at[i] < l.length) {
+        const u = l[at[i]++];
+        if (!used.has(u)) { used.add(u); out[i].push(u); moved = true; return; }
+      }
+    });
+  }
+  out.forEach((o) => {
+    if (o.length) return;
+    const u = spare.find((x): x is string => !!x && !used.has(x));
+    if (u) { used.add(u); o.push(u); }
+  });
+  return out;
+}
