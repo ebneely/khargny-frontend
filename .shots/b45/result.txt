@@ -1,7 +1,7 @@
 ok   en #map-free Home has no map canvas
 ok   en #map-free Home has no link to /map/
 ok   en tab bar visible
-ok   en #3 round 0: banner + 3 tiles, 8 photos on screen, shared between lists: none
+ok   en #3 round 0: banner + 3 tiles, 10 photos on screen, shared between lists: none
 ok   en #3 round 1: banner + 3 tiles, 10 photos on screen, shared between lists: none
 ok   en #3 round 2: banner + 3 tiles, 10 photos on screen, shared between lists: none
 ok   en #1 Near you shows the pager
@@ -9,13 +9,15 @@ ok   en #1 scroll-snap x mandatory / start
 ok   en #1 5 pages, 5 dots
 ok   en #1 one place per page (339 of 339 px)
 ok   en #1 pager direction ltr
-ok   en #1 the pager rests on the page the dots name (dot 3, page 3)
-ok   en #1 auto-advance turned 3 -> 4 within the hold (0.4 s; dot 4, page 4, scrollLeft 1356)
-ok   en #1 the swiped page sits at scrollLeft 1017 (positive: LTR)
-ok   en #1 swipe 4 -> 3: the dots follow the resting page (dot 3, page 3, "NORTH Garden 8 · Rehab City")
-ok   en #1 auto-advance paused after the swipe (still dot 3 at 8 s)
-ok   en #1 auto-advance resumed after the 10 s pause (dot 4 at 10.7 s)
-ok   en #1 pager followed the auto-advance (page 4)
+ok   en #1 the pager rests on the page the dots name (dot 4, page 4)
+ok   en #1 auto-advance turned 4 -> 0 within the hold (3.3 s; dot 0, page 0, scrollLeft 0)
+ok   en #1 the swiped page sits at scrollLeft 339 (positive: LTR)
+ok   en #1 swipe 0 -> 1: the dots follow the resting page (dot 1, page 1, "Caribou Coffee · Rehab City")
+ok   en #1 auto-advance paused after the swipe (still dot 1 at 8 s)
+ok   en #1 auto-advance resumed after the 10 s pause (dot 2 at 10.5 s)
+ok   en #1 pager followed the auto-advance (page 2)
+ok   en #1 a finger held 4.5-6.0 s after the advance: the dot stayed (dot 2, was 2)
+ok   en #1 after the finger lifts the pager stays on the held page (dot 2, page 2)
 ok   en #1 a page opens the place (/explorer/cairo/hookah-tagamo3-new-cairo/)
 ok   en #map-free still no map canvas after the tour
 ok   en #9 My trips icon: lucide lucide-route
@@ -33,7 +35,7 @@ ok   en #12 one code request (1); writes blocked: none
 ok   ar #map-free Home has no map canvas
 ok   ar #map-free Home has no link to /map/
 ok   ar tab bar visible
-ok   ar #3 round 0: banner + 3 tiles, 8 photos on screen, shared between lists: none
+ok   ar #3 round 0: banner + 3 tiles, 9 photos on screen, shared between lists: none
 ok   ar #3 round 1: banner + 3 tiles, 10 photos on screen, shared between lists: none
 ok   ar #3 round 2: banner + 3 tiles, 10 photos on screen, shared between lists: none
 ok   ar #1 Near you shows the pager
@@ -41,14 +43,16 @@ ok   ar #1 scroll-snap x mandatory / start
 ok   ar #1 5 pages, 5 dots
 ok   ar #1 one place per page (339 of 339 px)
 ok   ar #1 pager direction rtl
-ok   ar #1 the pager rests on the page the dots name (dot 3, page 3)
-ok   ar #1 auto-advance turned 3 -> 4 within the hold (0.4 s; dot 4, page 4, scrollLeft -1356)
-ok   ar #1 RTL pager scrolls toward negative offsets (-1356)
-ok   ar #1 the swiped page sits at scrollLeft -1017 (negative: RTL)
-ok   ar #1 swipe 4 -> 3: the dots follow the resting page (dot 3, page 3, "NORTH Garden 8 · مدينة الرحاب")
-ok   ar #1 auto-advance paused after the swipe (still dot 3 at 8 s)
-ok   ar #1 auto-advance resumed after the 10 s pause (dot 4 at 10.7 s)
-ok   ar #1 pager followed the auto-advance (page 4)
+ok   ar #1 the pager rests on the page the dots name (dot 4, page 4)
+ok   ar #1 auto-advance turned 4 -> 0 within the hold (4.0 s; dot 0, page 0, scrollLeft 0)
+ok   ar #1 RTL pager scrolls toward negative offsets (0)
+ok   ar #1 the swiped page sits at scrollLeft -339 (negative: RTL)
+ok   ar #1 swipe 0 -> 1: the dots follow the resting page (dot 1, page 1, "Caribou Coffee · مدينة الرحاب")
+ok   ar #1 auto-advance paused after the swipe (still dot 1 at 8 s)
+ok   ar #1 auto-advance resumed after the 10 s pause (dot 2 at 10.5 s)
+ok   ar #1 pager followed the auto-advance (page 2)
+ok   ar #1 a finger held 4.5-6.0 s after the advance: the dot stayed (dot 2, was 2)
+ok   ar #1 after the finger lifts the pager stays on the held page (dot 2, page 2)
 ok   ar #1 a page opens the place (/ar/explorer/cairo/hookah-tagamo3-new-cairo/)
 ok   ar #map-free still no map canvas after the tour
 ok   ar #9 My trips icon: lucide lucide-route

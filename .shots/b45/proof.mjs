@@ -141,6 +141,22 @@ for (const lang of ['en', 'ar']) {
       check(a4 === (target + 1) % n && resumed >= 9.5 && resumed <= 11.5, `${lang} #1 auto-advance resumed after the 10 s pause (dot ${a4} at ${resumed.toFixed(1)} s)`);
       await page.waitForTimeout(900);
       check((await restPage()) === a4, `${lang} #1 pager followed the auto-advance (page ${await restPage()})`);
+      // a finger lands just before the 5 s hold ends (4.5 s after the advance) and stays until 6 s: the dot must not move under it
+      const advAt = swipeAt + resumed * 1000;
+      const hold = (type) => pager.evaluate((el, type) => {
+        const r = el.getBoundingClientRect(), pt = [{ identifier: 2, target: el, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pageX: r.left + r.width / 2, pageY: r.top + r.height / 2, screenX: 0, screenY: 0 }];
+        const ev = new Event(type, { bubbles: true, cancelable: true }), live = type === 'touchend' ? [] : pt;
+        Object.defineProperty(ev, 'touches', { value: live }); Object.defineProperty(ev, 'targetTouches', { value: live }); Object.defineProperty(ev, 'changedTouches', { value: pt }); el.dispatchEvent(ev);
+      }, type);
+      await page.waitForTimeout(Math.max(0, advAt + 4500 - Date.now()));
+      await hold('touchstart');
+      const downAt = (Date.now() - advAt) / 1000;
+      await page.waitForTimeout(Math.max(0, advAt + 6000 - Date.now()));
+      const a5 = await onDot(), upAt = (Date.now() - advAt) / 1000;
+      await hold('touchend');
+      check(a5 === a4 && downAt < 5, `${lang} #1 a finger held ${downAt.toFixed(1)}-${upAt.toFixed(1)} s after the advance: the dot stayed (dot ${a5}, was ${a4})`);
+      await page.waitForTimeout(500);
+      check((await onDot()) === a4 && (await restPage()) === a4, `${lang} #1 after the finger lifts the pager stays on the held page (dot ${await onDot()}, page ${await restPage()})`);
       const href = await pager.locator('a').first().getAttribute('href');
       check(!!href && /\/explorer\//.test(href) && !href.endsWith('/map/'), `${lang} #1 a page opens the place (${href})`);
     }

@@ -130,8 +130,8 @@ export function NearLive() {
         fly(m, c, 900);
       } else { rl.current?.clear(); fly(m, { ...to, zoom: 13 }, 900); }
       setRoad(r ? { km: r.km, min: r.min, id: s.id } : { km: null, min: null, id: s.id });
-      // a swipe back to this same page leaves idx alone, so the timer re-reads the pause when it fires
-      const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0) timer = setTimeout(next, w); else setIdx((i) => (i + 1) % stops.length); };
+      // the timer re-reads the pause when it fires (a touch or a same-page swipe leaves idx alone) and never moves under a finger
+      const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0 || touching.current) timer = setTimeout(next, Math.max(w, SETTLE_MS)); else setIdx((i) => (i + 1) % stops.length); };
       timer = setTimeout(next, holdFor(Date.now(), pausedUntil.current));
     };
     if (isFar(haversineKm(from, to))) show(null); // row 186: no road is asked beyond FAR_KM
@@ -148,7 +148,10 @@ export function NearLive() {
   // under reduced motion, and for 10 s after a swipe (with the map on, the tour's own timer above moves it)
   useEffect(() => {
     if (MAP_ON || !onScreen || !tabOn || stops.length < 2 || reduce()) return;
-    const t = setTimeout(() => setIdx((i) => (i + 1) % stops.length), holdFor(Date.now(), pausedUntil.current));
+    // re-read the pause when it fires: a touch that starts just before the hold ends sets no state, so idx must not move under it
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0 || touching.current) t = setTimeout(next, Math.max(w, SETTLE_MS)); else setIdx((i) => (i + 1) % stops.length); };
+    t = setTimeout(next, holdFor(Date.now(), pausedUntil.current));
     return () => clearTimeout(t);
   }, [idx, onScreen, tabOn, stops.length, pause]);
   // the auto-advance (or a new list) turns the page; after a swipe the pager already rests there. Never under a finger
