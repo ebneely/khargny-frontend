@@ -2,10 +2,10 @@
 // Row 244: no account before the phone is confirmed. Sign-up is two steps in the same form: the details, then the SMS code.
 // A right code earns a proof, and the account is made with it at once. Used by the account sheet and the trips sign-in page.
 import { useRef, useState } from 'react';
-import { copy, fill, type Lang } from '@5argny/core';
+import { copy, type Lang } from '@5argny/core';
 import { ApiError } from '@/lib/api/client';
 import { phoneRequest, signUp } from '@/lib/trips/api';
-import { RESEND_SECONDS, keptProof, verifyError, type PhoneProof } from '@/lib/trips/phone-code';
+import { RESEND_SECONDS, keptProof, resendAfter, sentLine, verifyError, type CodeSent, type PhoneProof } from '@/lib/trips/phone-code';
 import { CodeField, ResendLink, useResendWait, verifyCss } from './phone-gate';
 
 export type SignUpDetails = { name: string; email: string; phone: string; password: string };
@@ -23,6 +23,7 @@ export function useSignUpCode(lang: Lang, signUpError: (e: unknown) => string, o
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
   const [wait, startWait] = useResendWait();
+  const [sent, setSent] = useState<CodeSent | null>(null);
   const details = useRef<SignUpDetails | null>(null);
   const proof = useRef<PhoneProof | null>(null);
 
@@ -42,12 +43,12 @@ export function useSignUpCode(lang: Lang, signUpError: (e: unknown) => string, o
   const send = async () => {
     setBusy(true); setError('');
     try {
-      const r = await phoneRequest<{ retryAfter: number }>('POST', '/auth/phone/code', { phone: details.current!.phone, lang });
-      setCode(''); setStep('code'); startWait(r.retryAfter || RESEND_SECONDS);
+      const r = await phoneRequest<CodeSent>('POST', '/auth/phone/code', { phone: details.current!.phone, lang });
+      setCode(''); setSent(r); setStep('code'); startWait(resendAfter(r));
     } catch (e) {
       setError(verifyError(x, e));
       // a code is already on its way to this number: show the field and the real wait
-      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setCode(''); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setCode(''); setSent(null); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
     } finally { setBusy(false); }
   };
 
@@ -72,7 +73,7 @@ export function useSignUpCode(lang: Lang, signUpError: (e: unknown) => string, o
     setBusy(false);
   };
 
-  return { lang, step, back, code, setCode, error, setError, busy, wait, phone, begin, check, resend: () => { if (!busy && wait <= 0) void send(); }, change: () => toDetails() };
+  return { lang, step, back, code, setCode, error, setError, busy, wait, phone, sent, begin, check, resend: () => { if (!busy && wait <= 0) void send(); }, change: () => toDetails() };
 }
 
 /** The class of the details step: it slides back in from the start side when the person returns from the code. */
@@ -82,7 +83,7 @@ export const detailsStep = (s: { back: boolean }) => (s.back ? 'vg-step back' : 
 export function SignUpCode({ s }: { s: ReturnType<typeof useSignUpCode> }) {
   const v = copy[s.lang].verify;
   return <div className="vg vg-box vg-step" data-step="code" dir={s.lang === 'ar' ? 'rtl' : 'ltr'}>
-    <p>{fill(v.sentTo, { phone: `\u2066${s.phone}\u2069` })}</p>
+    <p data-act="verify-sent">{sentLine(v, `\u2066${s.phone}\u2069`, s.sent)}</p>
     <CodeField v={v} code={s.code} setCode={s.setCode} busy={s.busy} error={s.error} setError={s.setError} onFull={(c) => void s.check(c)} />
     {/* always there, so a refusal never moves the field or the links */}
     <p className="vg-err" id="vg-err" role="alert">{s.error}</p>

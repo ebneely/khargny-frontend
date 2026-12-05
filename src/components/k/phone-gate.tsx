@@ -7,7 +7,7 @@ import { copy, fill, type Copy, type Lang } from '@5argny/core';
 import { ApiError } from '@/lib/api/client';
 import { phoneRequest, signOut, tripsRequest, usePhoneMe, type PhoneMe } from '@/lib/trips/api';
 import { codeDigits, egyptPhone, phoneDigits } from '@/lib/trips/validate';
-import { RESEND_SECONDS, verifyError } from '@/lib/trips/phone-code';
+import { RESEND_SECONDS, resendAfter, sentLine, verifyError, type CodeSent } from '@/lib/trips/phone-code';
 
 type V = Copy['verify'];
 // shared with the code step of sign-up (row 244, signup-code.tsx): only the gate itself covers the screen
@@ -87,6 +87,7 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
   const [step, setStep] = useState<Step>('send');
   const [code, setCode] = useState('');
   const [wait, startWait] = useResendWait();
+  const [sent, setSent] = useState<CodeSent | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -101,12 +102,12 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
     if (busy || wait > 0) return;
     setBusy(true); setError('');
     try {
-      const r = await phoneRequest<{ retryAfter: number }>('POST', '/me/phone/code');
-      setCode(''); setStep('code'); startWait(r.retryAfter || RESEND_SECONDS);
+      const r = await phoneRequest<CodeSent>('POST', '/me/phone/code');
+      setCode(''); setSent(r); setStep('code'); startWait(resendAfter(r));
     } catch (e) {
       setError(fail(e));
       // a code is already on its way (asked a moment ago, maybe before a reload): show the field and the real wait
-      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setSent(null); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
       if (e instanceof ApiError && e.code === 'ALREADY_VERIFIED') void refresh();
     } finally { setBusy(false); }
   };
@@ -141,7 +142,7 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
     <style>{verifyCss}</style>
     <div className="vg-box">
       <h1 id="vg-title">{v.title}</h1>
-      <p>{step === 'code' ? fill(v.sentTo, { phone: `⁦${phone}⁩` }) : v.why}</p>
+      <p data-act="verify-sent">{step === 'code' ? sentLine(v, `⁦${phone}⁩`, sent) : v.why}</p>
       {step === 'done' ? null : editing
         ? <form className="vg-phone" onSubmit={(e) => void savePhone(e)} noValidate>
           <b style={{ flex: 'none' }}>+20</b>

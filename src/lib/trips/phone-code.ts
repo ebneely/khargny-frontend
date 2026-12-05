@@ -4,6 +4,16 @@ import { ApiError } from '@/lib/api/client';
 
 export const RESEND_SECONDS = 60;
 
+/** What a code request answers (b45 #12): `delivery` is the gateway's honest result; `retryAfter` 0 means resend now. */
+export type CodeSent = { retryAfter?: number; delivery?: 'sent' | 'queued' | (string & {}) };
+
+/** Seconds before "Send a new code" opens: the server's own number (0 included); an older server with none keeps 60. */
+export const resendAfter = (r: CodeSent | null | undefined) => (typeof r?.retryAfter === 'number' && Number.isFinite(r.retryAfter) ? Math.max(0, Math.ceil(r.retryAfter)) : RESEND_SECONDS);
+
+/** The line above the code field: "on its way" when the gateway only queued it, else today's "we sent a code to ...". */
+export const sentLine = (v: Pick<Copy['verify'], 'sentTo' | 'queued'>, phone: string, r: CodeSent | null | undefined) =>
+  (r?.delivery === 'queued' ? v.queued : fill(v.sentTo, { phone }));
+
 /** One line per refusal of the code routes and of the proof at sign-up, in the visitor's language. */
 export function verifyError(x: Copy['verify']['errors'], e: unknown): string {
   if (!(e instanceof ApiError) || e.code === 'NETWORK') return x.network;

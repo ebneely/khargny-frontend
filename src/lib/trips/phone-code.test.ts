@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { en } from '@5argny/core';
+import { ar, en } from '@5argny/core';
 import { ApiError } from '@/lib/api/client';
-import { keptProof, verifyError } from './phone-code';
+import { keptProof, resendAfter, sentLine, verifyError } from './phone-code';
+
+describe('the code request answer (b45 #12)', () => {
+  it("'sent' keeps today's line, 'queued' says it is on its way, in both languages", () => {
+    expect(sentLine(en.verify, '+201012431350', { delivery: 'sent', retryAfter: 60 })).toBe('We sent a 6-digit code to +201012431350.');
+    expect(sentLine(en.verify, '+201012431350', { delivery: 'queued', retryAfter: 60 })).toBe('Code is on its way. It can take a few minutes.');
+    expect(sentLine(ar.verify, '+201012431350', { delivery: 'queued', retryAfter: 60 })).toBe('الكود في السكة. ممكن ياخد كام دقيقة.');
+    expect(sentLine(en.verify, '+201012431350', {})).toBe('We sent a 6-digit code to +201012431350.');
+  });
+  it('the resend wait is the server retryAfter, 0 = resend now, none = 60', () => {
+    expect(resendAfter({ delivery: 'queued', retryAfter: 45 })).toBe(45);
+    expect(resendAfter({ delivery: 'sent', retryAfter: 0 })).toBe(0);
+    expect(resendAfter({ delivery: 'sent' })).toBe(60);
+    expect(resendAfter(null)).toBe(60);
+  });
+});
 
 const refusal = (status: number, code: string, retryAfter?: number) => new ApiError(status, { success: false, error: { code, message: '', retryAfter }, timestamp: '' });
 
