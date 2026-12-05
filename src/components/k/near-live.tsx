@@ -191,7 +191,8 @@ export function NearLive() {
   };
   // a mouse over the carousel holds it; on leaving, the place gets a normal hold before the page turns
   const hover = (on: boolean) => (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; hovered.current = on; if (!on) pausedUntil.current = Math.max(pausedUntil.current, Date.now() + HOLD_MS); };
-  // keyboard focus inside holds it; 10 s after focus leaves, it moves on again
+  // keyboard focus inside holds it (a click also focuses a dot or arrow, but that holds only like a swipe); 10 s after focus
+  // leaves, it moves on again
   const focusOut = (e: React.FocusEvent) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; focused.current = false; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
   const wheel = (e: React.WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { user.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; } };
   const dist = (p: KPlace) => {
@@ -222,7 +223,7 @@ export function NearLive() {
         : <>
           {/* b45 #1: one place per page, swiped sideways (scroll-snap: the browser moves it on the compositor). APG carousel:
               the region names it, each page is a slide whose label carries its position */}
-          <div className="nl-carousel" role="region" aria-roledescription="carousel" aria-label={c.home.nearYou} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={() => { focused.current = true; }} onBlur={focusOut}>
+          <div className="nl-carousel" role="region" aria-roledescription="carousel" aria-label={c.home.nearYou} onPointerEnter={hover(true)} onPointerLeave={hover(false)} onFocus={(e) => { focused.current = (e.target as Element).matches(':focus-visible'); }} onBlur={focusOut}>
           <div ref={pager} className="nl-pager" data-act="near-pager" onScroll={onScroll} onTouchStart={grab} onTouchEnd={letGo} onTouchCancel={letGo} onWheel={wheel}>
             {stops.map((p, i) => { const pst = openState(p, now, lang); return <div key={p.id} className="nl-page" role="group" aria-roledescription="slide" aria-label={fill(nl.slide, { n: i + 1, total: stops.length })} onFocus={() => goTo(i)}>{/* Tab scrolls the pager to the link: the page it shows becomes the index, as a swipe's would */}
               <Link className="nl-strip press" href={placeHref(p, lang)} data-act="near-place" draggable={false}>
