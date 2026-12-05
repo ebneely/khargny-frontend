@@ -63,7 +63,6 @@ function CodeSheet({ k }: { k: KhargnyId }) {
   return <div style={{ padding: '8px 16px 24px', display: 'grid', justifyItems: 'center', gap: 16, textAlign: 'center' }}>
     <Qr id={k.id} size={240} />
     <b dir="ltr" data-code style={{ fontSize: 22, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums' }}>{k.code}</b>
-    <p className="t-small" style={{ margin: 0 }}>{c.account.code.hint}</p>
   </div>;
 }
 
@@ -78,12 +77,10 @@ function CodeGroup({ token }: { token: string | null | undefined }) {
   const copy = () => { void navigator.clipboard?.writeText(data.code).then(() => toast(code.copied), () => undefined); };
   return <Group title={code.title}>
     <div className="row" data-act="code-card" style={{ gap: 12 }}>
-      <Qr id={data.id} size={72} />
+      <button type="button" className="press" aria-label={code.show} data-act="code-show" onClick={() => openSheet(code.title, <CodeSheet k={data} />)} style={{ background: 'none', border: 0, padding: 0, lineHeight: 0 }}><Qr id={data.id} size={72} /></button>
       <button type="button" className="grow press" aria-label={`${code.copyLabel}: ${data.code}`} data-act="code-copy" onClick={copy} style={{ textAlign: 'start', background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit' }}>
         <b dir="ltr" style={{ display: 'block', fontSize: 18, letterSpacing: '0.05em', fontVariantNumeric: 'tabular-nums' }}>{data.code}</b>
-        <span className="t-small">{code.hint}</span>
       </button>
-      <Btn label={code.show} kind="secondary" act="code-show" onClick={() => openSheet(code.title, <CodeSheet k={data} />)} />
     </div>
   </Group>;
 }

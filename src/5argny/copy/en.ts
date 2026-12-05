@@ -221,7 +221,7 @@ export const en = {
     signedInAs: 'Signed in', loadFailed: "Couldn't load your account. Try again", retry: 'Try again', required: 'Fill in the highlighted fields',
     tickets: 'My tickets', ticketsEmpty: 'No tickets yet.',
     tripManager: 'Trip Manager', tripManagerSub: 'Manage your trips', placeManager: 'Place Manager', placeManagerSub: 'Manage your place',
-    code: { signedOut: 'Create an account to get your code', title: 'Your 5argny code', show: 'Show', copied: 'Code copied', hint: 'Show this to a Trip Manager to get your reward', copyLabel: 'Copy the code', qrLabel: 'Your 5argny QR code' },
+    code: { signedOut: 'Create an account to get your code', title: 'My 5argny ID', show: 'Show my 5argny ID', copied: 'Code copied', copyLabel: 'Copy the code', qrLabel: 'Your 5argny QR code' },
     monetize: {
       row: 'Want to monetize with 5argny?', rowSub: 'Ask us to open it for you', sentChip: 'Request sent', declinedChip: 'Not approved', again: 'You can ask again on {date}', reason: 'Reason: {reason}',
       title: 'Monetize with 5argny', intro: 'Tell us you want to earn with 5argny. We review every request, and if it is approved the Trip Manager or the Place Manager opens for you.',

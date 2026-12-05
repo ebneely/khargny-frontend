@@ -220,7 +220,7 @@ export const ar: Copy = {
     signedInAs: 'مسجّل دخول', loadFailed: 'مقدرناش نفتح حسابك. جرّب تاني', retry: 'حاول تاني', required: 'اكمل الخانات المعلّمة',
     tickets: 'تذاكري', ticketsEmpty: 'مفيش تذاكر لسه.',
     tripManager: 'مدير الرحلات', tripManagerSub: 'إدارة رحلاتك', placeManager: 'مدير المكان', placeManagerSub: 'إدارة مكانك',
-    code: { signedOut: 'اعمل حساب علشان تاخد كودك', title: 'كود خرجني بتاعك', show: 'اعرض', copied: 'اتنسخ الكود', hint: 'ورّي الكود ده لمنظم الرحلة عشان تاخد مكافأتك', copyLabel: 'انسخ الكود', qrLabel: 'كود خرجني بتاعك' },
+    code: { signedOut: 'اعمل حساب علشان تاخد كودك', title: 'كود خرجني بتاعي', show: 'اعرض كود خرجني', copied: 'اتنسخ الكود', copyLabel: 'انسخ الكود', qrLabel: 'كود خرجني بتاعك' },
     monetize: {
       row: 'عايز تكسب مع 5argny؟', rowSub: 'اطلب مننا نفتحه لك', sentChip: 'الطلب اتبعت', declinedChip: 'مش موافق عليه', again: 'تقدر تطلب تاني يوم {date}', reason: 'السبب: {reason}',
       title: 'اكسب مع 5argny', intro: 'قولنا إنك عايز تكسب مع 5argny. بنراجع كل طلب، ولو اتوافق عليه مدير الرحلات أو مدير المكان بيتفتح لك.',
