@@ -28,7 +28,7 @@ import { annotation, centred, createMap, fly, later, loadMapkit, moveAnnotation,
 import { rememberMap } from './map-memory';
 import { MAP_ON } from './map-on';
 import { usePosition, nearParam, exactPosition, askPosition, useAskFail, useApproxHere, ApproxNote } from './near';
-import { SETTLE_MS, SWIPE_PAUSE_MS, holdFor, offsetOf, pageAt } from './near-pager';
+import { HOLD_MS, SETTLE_MS, SWIPE_PAUSE_MS, holdFor, offsetOf, pageAt } from './near-pager';
 
 const CAIRO = { lat: 30.0444, lng: 31.2357 };
 /** The tour's camera window: the road's box inside 50 / 22 / 40 / 40 px, at most zoom 15. */
@@ -72,7 +72,9 @@ export function NearLive() {
   const [idx, setIdx] = useState(0), [road, setRoad] = useState<(Road & { id: string }) | null>(null);
   // b45 #1: the pager under the map. A swipe holds the auto-advance until `pausedUntil`; `pause` restarts its wait
   const pager = useRef<HTMLDivElement>(null), pausedUntil = useRef(0), settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const user = useRef(false), touching = useRef(false), atNow = useRef(0);
+  const user = useRef(false), touching = useRef(false), hovered = useRef(false), atNow = useRef(0);
+  // the auto-advance never turns the page under a finger or a mouse pointer
+  const held = () => touching.current || hovered.current;
   const [pause, setPause] = useState(0);
   const here = pos ? { lat: pos.lat, lng: pos.lng } : null, hLat = here?.lat, hLng = here?.lng;
   const nl = c.home.nearLive;
@@ -131,7 +133,7 @@ export function NearLive() {
       } else { rl.current?.clear(); fly(m, { ...to, zoom: 13 }, 900); }
       setRoad(r ? { km: r.km, min: r.min, id: s.id } : { km: null, min: null, id: s.id });
       // the timer re-reads the pause when it fires (a touch or a same-page swipe leaves idx alone) and never moves under a finger
-      const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0 || touching.current) timer = setTimeout(next, Math.max(w, SETTLE_MS)); else setIdx((i) => (i + 1) % stops.length); };
+      const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0 || held()) timer = setTimeout(next, Math.max(w, SETTLE_MS)); else setIdx((i) => (i + 1) % stops.length); };
       timer = setTimeout(next, holdFor(Date.now(), pausedUntil.current));
     };
     if (isFar(haversineKm(from, to))) show(null); // row 186: no road is asked beyond FAR_KM
@@ -150,7 +152,7 @@ export function NearLive() {
     if (MAP_ON || !onScreen || !tabOn || stops.length < 2 || reduce()) return;
     // re-read the pause when it fires: a touch that starts just before the hold ends sets no state, so idx must not move under it
     let t: ReturnType<typeof setTimeout>;
-    const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0 || touching.current) t = setTimeout(next, Math.max(w, SETTLE_MS)); else setIdx((i) => (i + 1) % stops.length); };
+    const next = () => { const w = pausedUntil.current - Date.now(); if (w > 0 || held()) t = setTimeout(next, Math.max(w, SETTLE_MS)); else setIdx((i) => (i + 1) % stops.length); };
     t = setTimeout(next, holdFor(Date.now(), pausedUntil.current));
     return () => clearTimeout(t);
   }, [idx, onScreen, tabOn, stops.length, pause]);
@@ -174,6 +176,8 @@ export function NearLive() {
   useEffect(() => () => clearTimeout(settle.current), []);
   const grab = () => { user.current = true; touching.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; };
   const letGo = () => { touching.current = false; onScroll(); };
+  // a mouse over the carousel holds it; on leaving, the place gets a normal hold before the page turns
+  const hover = (on: boolean) => (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; hovered.current = on; if (!on) pausedUntil.current = Math.max(pausedUntil.current, Date.now() + HOLD_MS); };
   const wheel = (e: React.WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { user.current = true; pausedUntil.current = Date.now() + SWIPE_PAUSE_MS; } };
   const dist = (p: KPlace) => {
     if (road?.id === p.id && road.km != null) { const km = kmText(road.km); const k = fill(c.units.km, { km }); return road.min != null ? `${k} · ${fill(nl.min, { n: road.min })}` : k; }
@@ -201,16 +205,20 @@ export function NearLive() {
         : q.isPending ? <div className="nl-strip skel" aria-busy="true"><Sk w={44} h={44} r={12} /><span className="grow"><Sk w="60%" h={14} r={6} /></span></div>
         : !s ? <StateBlock compact icon="map-pin-off" title={c.states.near.empty} body={c.states.near.emptyBody} action={<Link className="btn secondary press" href={`${langPrefix(lang)}/explorer/`}>{c.states.near.seeEgypt}</Link>} />
         : <>
-          {/* b45 #1: one place per page, swiped sideways (scroll-snap: the browser moves it on the compositor) */}
+          {/* b45 #1: one place per page, swiped sideways (scroll-snap: the browser moves it on the compositor). APG carousel:
+              the region names it, each page is a slide whose label carries its position */}
+          <div className="nl-carousel" role="region" aria-roledescription="carousel" aria-label={c.home.nearYou} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
           <div ref={pager} className="nl-pager" data-act="near-pager" onScroll={onScroll} onTouchStart={grab} onTouchEnd={letGo} onTouchCancel={letGo} onWheel={wheel}>
-            {stops.map((p, i) => { const pst = openState(p, now, lang); return <Link key={p.id} className="nl-strip press" href={placeHref(p, lang)} data-act="near-place" draggable={false} aria-current={i === at ? 'true' : undefined}>
+            {stops.map((p, i) => { const pst = openState(p, now, lang); return <div key={p.id} className="nl-page" role="group" aria-roledescription="slide" aria-label={fill(nl.slide, { n: i + 1, total: stops.length })}>
+              <Link className="nl-strip press" href={placeHref(p, lang)} data-act="near-place" draggable={false}>
               {p.photos[0] ? <FrameImg f={p.photos[0].f} decoding="async" src={p.photos[0].s} alt="" /> : <span className="nl-img" />}
               <span className="grow"><span className="nl-name"><b dir="auto">{p.name}{p.area ? ` · ${p.area}` : ''}</b>{pst ? <StatePill st={pst} /> : null}</span>
                 <span className="t-small nl-road">{dist(p) || ' '}</span></span>
               <L n="chevron-right" />
-            </Link>; })}
+            </Link></div>; })}
           </div>
           {stops.length > 1 ? <span className="nl-dots" role="img" aria-label={fill(nl.of, { n: at + 1, total: stops.length })}>{stops.map((p, i) => <i key={p.id} className={i === at ? 'on' : ''} />)}</span> : null}
+          </div>
         </>}
     </section>
   );

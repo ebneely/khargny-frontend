@@ -37,7 +37,7 @@ export const en = {
       none: 'Nothing fits right now. Try another area or mood.', everythingSheet: 'Everything to do',
     },
     nearYou: 'Near you', nearestFirst: 'Nearest first', nearestFirstIn: 'Nearest first in {place}', nearAsk: 'Use my location', nearAskBody: 'See the places closest to you, and how far each one is.',
-    nearLive: { seeMap: 'See map', invite: "See what's around you, how far and how long", show: "Show what's near me", min: '{n} min by road', mapAria: 'Open the map', of: 'Place {n} of {total}' },
+    nearLive: { seeMap: 'See map', invite: "See what's around you, how far and how long", show: "Show what's near me", min: '{n} min by road', mapAria: 'Open the map', of: 'Place {n} of {total}', slide: '{n} of {total}' },
     earned: 'Earned on {brand}', earnedAll: 'All {n}', teamCollections: 'Collections by {brand}', social: '{brand} Social',
     loveHint: 'Double-tap to love. Double-tap and hold to share',
   },
