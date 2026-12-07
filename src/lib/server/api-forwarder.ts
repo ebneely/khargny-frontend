@@ -22,7 +22,7 @@ function unavailable(code: string): NextResponse {
 
 export function forwardBrowserApi(request: NextRequest): NextResponse | null {
   const { pathname, search } = request.nextUrl;
-  if (process.env.NEXT_PUBLIC_API_MODE !== 'same-origin' || !pathname.startsWith('/api/v1/')) return null;
+  if (process.env.NEXT_PUBLIC_API_MODE !== 'same-origin' || !(pathname.startsWith('/api/v1/') || pathname.startsWith('/api/test/'))) return null;
 
   const secret = forwarderSecret();
   if (!secret) return unavailable('WEB_FORWARDER_UNAVAILABLE');

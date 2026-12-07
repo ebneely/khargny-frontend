@@ -24,11 +24,12 @@ describe('sign-up validation', () => {
 });
 
 describe('SMS code field', () => {
-  it('keeps 6 western digits, whatever was typed or pasted', () => {
+  it('keeps up to 8 western digits, whatever was typed or pasted', () => {
     expect(codeDigits('482913')).toBe('482913');
     expect(codeDigits('\u0664\u0668\u0662\u0669\u0661\u0663')).toBe('482913');
     expect(codeDigits('\u06F4\u06F8\u06F2\u06F9\u06F1\u06F3')).toBe('482913');
-    expect(codeDigits('482 913 77')).toBe('482913');
+    expect(codeDigits('482 913 77')).toBe('48291377');
+    expect(codeDigits('482 913 77 5')).toBe('48291377');
     expect(codeDigits('ab')).toBe('');
   });
 });

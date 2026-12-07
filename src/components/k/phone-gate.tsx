@@ -66,7 +66,7 @@ export function CodeField({ v, code, setCode, busy, error, setError, onFull, len
     const next = codeDigits(raw);
     setCode(next);
     if (next.length < length) { if (next) setError(''); return; }
-    if (!busy) onFull(next);
+    if (!busy) onFull(next.slice(0, length));
   };
   return <div className="vg-code">
     <label htmlFor="vg-code">{busy ? v.checking : v.codeLabel}</label>
@@ -107,7 +107,7 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
     } catch (e) {
       setError(fail(e));
       // a code is already on its way (asked a moment ago, maybe before a reload): show the field and the real wait
-      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setSent(null); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setSent((s) => (s?.codeLength ? { codeLength: s.codeLength } : null)); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
       if (e instanceof ApiError && e.code === 'ALREADY_VERIFIED') void refresh();
     } finally { setBusy(false); }
   };

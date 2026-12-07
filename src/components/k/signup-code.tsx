@@ -48,7 +48,7 @@ export function useSignUpCode(lang: Lang, signUpError: (e: unknown) => string, o
     } catch (e) {
       setError(verifyError(x, e));
       // a code is already on its way to this number: show the field and the real wait
-      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setCode(''); setSent(null); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setCode(''); setSent((s) => (s?.codeLength ? { codeLength: s.codeLength } : null)); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
     } finally { setBusy(false); }
   };
 
