@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n/LocaleProvider';
 import { copy } from '@5argny/core';
 import { savedInvite, signIn, signOut, tripsRequest, useErrorText, useMe } from '@/lib/trips/api';
 import { egyptPhone } from '@/lib/trips/validate';
+import { needsProfile } from '@/lib/trips/sign-in';
 import { SignUpCode, SignUpCodeCss, detailsStep, useSignUpCode } from '@/components/k/signup-code';
 import { TripsShell, useTripText } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
@@ -32,7 +33,8 @@ function SignIn() {
   const raw = params.get('next') ?? '';
   const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : href('/trips/me');
   const finish = () => router.push(next);
-  const ready = Boolean(authed && me.data?.profile);
+  const forBooking = params.has('book');
+  const ready = Boolean(authed && !needsProfile(Boolean(me.data?.profile), forBooking));
   useEffect(() => {
     if (ready) router.push(next);
   }, [ready, next, router]);
@@ -43,7 +45,7 @@ function SignIn() {
         <LoadingSkeleton count={1} />
       </TripsShell>
     );
-  if (me.token && me.data && !me.data.profile) {
+  if (me.token && me.data && needsProfile(Boolean(me.data.profile), forBooking)) {
     return (
       <TripsShell active="account">
         <ProfileForm
