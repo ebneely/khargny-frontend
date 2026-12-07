@@ -4,8 +4,8 @@
 import { useRef, useState } from 'react';
 import { copy, type Lang } from '@5argny/core';
 import { ApiError } from '@/lib/api/client';
-import { phoneTestRequest, signUp } from '@/lib/trips/api';
-import { RESEND_SECONDS, expectedCodeLength, keptProof, resendAfter, sentLine, verifyError, type CodeSent, type PhoneProof } from '@/lib/trips/phone-code';
+import { phoneRequest, signUp } from '@/lib/trips/api';
+import { RESEND_SECONDS, keptProof, resendAfter, sentLine, verifyError, type CodeSent, type PhoneProof } from '@/lib/trips/phone-code';
 import { CodeField, ResendLink, useResendWait, verifyCss } from './phone-gate';
 
 export type SignUpDetails = { name: string; email: string; phone: string; password: string };
@@ -43,12 +43,12 @@ export function useSignUpCode(lang: Lang, signUpError: (e: unknown) => string, o
   const send = async () => {
     setBusy(true); setError('');
     try {
-      const r = await phoneTestRequest<CodeSent>('POST', '/auth/phone/code', { phone: details.current!.phone, lang, codeLengths: true });
+      const r = await phoneRequest<CodeSent>('POST', '/auth/phone/code', { phone: details.current!.phone, lang });
       setCode(''); setSent(r); setStep('code'); startWait(resendAfter(r));
     } catch (e) {
       setError(verifyError(x, e));
       // a code is already on its way to this number: show the field and the real wait
-      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setCode(''); setSent((s) => (s?.codeLength ? { codeLength: s.codeLength } : null)); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setCode(''); setSent(null); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
     } finally { setBusy(false); }
   };
 
@@ -67,7 +67,7 @@ export function useSignUpCode(lang: Lang, signUpError: (e: unknown) => string, o
     setBusy(true); setError('');
     const to = details.current!.phone;
     let r: { proof: string; expiresIn: number };
-    try { r = await phoneTestRequest('POST', '/auth/phone/check', { phone: to, code: value }); } catch (e) { setCode(''); setError(verifyError(x, e)); return setBusy(false); }
+    try { r = await phoneRequest('POST', '/auth/phone/check', { phone: to, code: value }); } catch (e) { setCode(''); setError(verifyError(x, e)); return setBusy(false); }
     proof.current = { phone: to, proof: r.proof, until: Date.now() + r.expiresIn * 1000 };
     await create(r.proof);
     setBusy(false);
@@ -84,7 +84,7 @@ export function SignUpCode({ s }: { s: ReturnType<typeof useSignUpCode> }) {
   const v = copy[s.lang].verify;
   return <div className="vg vg-box vg-step" data-step="code" dir={s.lang === 'ar' ? 'rtl' : 'ltr'}>
     <p data-act="verify-sent">{sentLine(v, `\u2066${s.phone}\u2069`, s.sent)}</p>
-    <CodeField v={v} code={s.code} setCode={s.setCode} busy={s.busy} error={s.error} setError={s.setError} length={expectedCodeLength(s.sent)} onFull={(c) => void s.check(c)} />
+    <CodeField v={v} code={s.code} setCode={s.setCode} busy={s.busy} error={s.error} setError={s.setError} onFull={(c) => void s.check(c)} />
     {/* always there, so a refusal never moves the field or the links */}
     <p className="vg-err" id="vg-err" role="alert">{s.error}</p>
     <div className="vg-links">

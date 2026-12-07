@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { copy, fill, type Copy, type Lang } from '@5argny/core';
 import { ApiError } from '@/lib/api/client';
-import { phoneRequest, phoneTestRequest, signOut, tripsRequest, usePhoneMe, type PhoneMe } from '@/lib/trips/api';
+import { phoneRequest, signOut, tripsRequest, usePhoneMe, type PhoneMe } from '@/lib/trips/api';
 import { codeDigits, egyptPhone, phoneDigits } from '@/lib/trips/validate';
-import { RESEND_SECONDS, expectedCodeLength, resendAfter, sentLine, verifyError, type CodeSent } from '@/lib/trips/phone-code';
+import { RESEND_SECONDS, resendAfter, sentLine, verifyError, type CodeSent } from '@/lib/trips/phone-code';
 
 type V = Copy['verify'];
 // shared with the code step of sign-up (row 244, signup-code.tsx): only the gate itself covers the screen
@@ -58,20 +58,20 @@ export function useResendWait() {
   return [wait, startWait] as const;
 }
 
-/** The code field: takes the focus, keeps western digits only, and hands over the code the moment it reaches `length` (the server's, else 6). */
-export function CodeField({ v, code, setCode, busy, error, setError, onFull, length = 6 }: { length?: number; v: V; code: string; setCode: (c: string) => void; busy: boolean; error: string; setError: (e: string) => void; onFull: (code: string) => void }) {
+/** The 6-digit field: takes the focus, keeps western digits only, and hands over the code the moment it is whole. */
+export function CodeField({ v, code, setCode, busy, error, setError, onFull }: { v: V; code: string; setCode: (c: string) => void; busy: boolean; error: string; setError: (e: string) => void; onFull: (code: string) => void }) {
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => { if (!busy) field.current?.focus(); }, [busy]);
   const typed = (raw: string) => {
     const next = codeDigits(raw);
     setCode(next);
-    if (next.length < length) { if (next) setError(''); return; }
-    if (!busy) onFull(next.slice(0, length));
+    if (next.length < 6) { if (next) setError(''); return; }
+    if (!busy) onFull(next);
   };
   return <div className="vg-code">
     <label htmlFor="vg-code">{busy ? v.checking : v.codeLabel}</label>
     <input ref={field} id="vg-code" data-act="verify-code" value={code} onChange={(e) => typed(e.target.value)} disabled={busy}
-      type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} enterKeyHint="done" aria-invalid={Boolean(error) && !code} aria-describedby={error ? 'vg-err' : undefined} />
+      type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} enterKeyHint="done" aria-invalid={Boolean(error) && !code} aria-describedby={error ? 'vg-err' : undefined} />
   </div>;
 }
 
@@ -102,12 +102,12 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
     if (busy || wait > 0) return;
     setBusy(true); setError('');
     try {
-      const r = await phoneTestRequest<CodeSent>('POST', '/me/phone/code', { codeLengths: true });
+      const r = await phoneRequest<CodeSent>('POST', '/me/phone/code');
       setCode(''); setSent(r); setStep('code'); startWait(resendAfter(r));
     } catch (e) {
       setError(fail(e));
       // a code is already on its way (asked a moment ago, maybe before a reload): show the field and the real wait
-      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setSent((s) => (s?.codeLength ? { codeLength: s.codeLength } : null)); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
+      if (e instanceof ApiError && e.code === 'CODE_TOO_SOON') { setSent(null); setStep('code'); startWait(e.retryAfter ?? RESEND_SECONDS); }
       if (e instanceof ApiError && e.code === 'ALREADY_VERIFIED') void refresh();
     } finally { setBusy(false); }
   };
@@ -115,7 +115,7 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
   const check = async (value: string) => {
     setBusy(true); setError('');
     try {
-      const me = await phoneTestRequest<PhoneMe>('POST', '/me/phone/verify', { code: value });
+      const me = await phoneRequest<PhoneMe>('POST', '/me/phone/verify', { code: value });
       setStep('done');
       // a beat to read "verified", then the gate opens from the answer itself: no reload, no second request
       opening.current = setTimeout(() => queries.setQueriesData({ queryKey: ['phone', 'me'] }, me), 900);
@@ -152,7 +152,7 @@ function Gate({ lang, phone }: { lang: Lang; phone: string }) {
         </form>
         : <div className="vg-phone"><span style={{ flex: 1 }}><small>{v.yourNumber}</small><b data-phone>{phone}</b></span><button className="vg-link" type="button" data-act="verify-change" onClick={() => { setDraft(''); setError(''); setEditing(true); }}>{v.change}</button></div>}
       {step === 'code' && !editing
-        ? <CodeField v={v} code={code} setCode={setCode} busy={busy} error={error} setError={setError} length={expectedCodeLength(sent)} onFull={(c) => void check(c)} />
+        ? <CodeField v={v} code={code} setCode={setCode} busy={busy} error={error} setError={setError} onFull={(c) => void check(c)} />
         : null}
       {/* always there, so a refusal never moves the field or the buttons */}
       {step === 'done' ? null : <p className="vg-err" id="vg-err" role="alert">{error}</p>}

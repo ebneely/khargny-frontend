@@ -9,9 +9,9 @@ export function egyptPhone(input: string): string | null {
 /** What the field shows after its fixed +20: digits only, the leading 0 dropped, at most 10. */
 export const phoneDigits = (input: string) => input.replace(/\D/g, "").replace(/^(?:00)?20/, "").replace(/^0+/, "").slice(0, 10); // a pasted +20... loses its +20
 
-/** What the SMS code field holds: digits only, at most 8; Arabic-Indic and Persian digits typed from an Arabic keyboard become 0-9. */
+/** What the SMS code field holds: digits only, at most 6; Arabic-Indic and Persian digits typed from an Arabic keyboard become 0-9. */
 export const codeDigits = (input: string) =>
-  input.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/\D/g, "").slice(0, 8);
+  input.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/\D/g, "").slice(0, 6);
 
 export type SignUpField = "name" | "email" | "phone" | "password" | "confirm";
 export type SignUpIssue = { field: SignUpField; key: "required" | "emailBad" | "mobile" | "passwordShort" | "mismatch" };

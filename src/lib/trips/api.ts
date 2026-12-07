@@ -258,11 +258,6 @@ export const phoneRequest = <T>(method: HttpMethod, path: string, body?: unknown
   const token = tripsToken();
   return apiRequest<T>(method, `/v1${path}`, { body, headers: token ? { Authorization: `Bearer ${token}` } : {} });
 };
-/** The SMS code routes live under /test (no /v1), so a real SMS provider can later take their place without touching /v1. */
-export const phoneTestRequest = <T>(method: HttpMethod, path: string, body?: unknown) => {
-  const token = tripsToken();
-  return apiRequest<T>(method, `/test${path}`, { body, headers: token ? { Authorization: `Bearer ${token}` } : {} });
-};
 /** Who is signed in and whether the phone is verified. A dead token is forgotten. */
 export function usePhoneMe() {
   const token = useTripsToken();

@@ -5,10 +5,7 @@ import { ApiError } from '@/lib/api/client';
 export const RESEND_SECONDS = 60;
 
 /** What a code request answers (b45 #12): `delivery` is the gateway's honest result; `retryAfter` 0 means resend now. */
-export type CodeSent = { retryAfter?: number; delivery?: 'sent' | 'queued' | (string & {}); codeLength?: number; experiment?: boolean };
-
-/** How many digits the typed code must reach before it is sent: the server's choice, else 6. */
-export const expectedCodeLength = (r: CodeSent | null | undefined) => (typeof r?.codeLength === 'number' && r.codeLength >= 6 && r.codeLength <= 8 ? r.codeLength : 6);
+export type CodeSent = { retryAfter?: number; delivery?: 'sent' | 'queued' | (string & {}) };
 
 /** Seconds before "Send a new code" opens: the server's own number (0 included); an older server with none keeps 60. */
 export const resendAfter = (r: CodeSent | null | undefined) => (typeof r?.retryAfter === 'number' && Number.isFinite(r.retryAfter) ? Math.max(0, Math.ceil(r.retryAfter)) : RESEND_SECONDS);

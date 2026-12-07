@@ -101,15 +101,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      ...(process.env.NEXT_PUBLIC_API_MODE === 'same-origin' ? ['/api/v1/:path*', '/api/test/:path*'].map((source) => ({
-        source,
+      ...(process.env.NEXT_PUBLIC_API_MODE === 'same-origin' ? [{
+        source: '/api/v1/:path*',
         headers: [
           { key: 'Cache-Control', value: 'private, no-store' },
           { key: 'CDN-Cache-Control', value: 'no-store' },
           { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
           { key: 'x-vercel-enable-rewrite-caching', value: '0' },
         ],
-      })) : []),
+      }] : []),
     ];
   },
   images: {
