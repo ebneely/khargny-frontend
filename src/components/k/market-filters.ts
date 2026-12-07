@@ -22,18 +22,18 @@ export function readMF(sp: URLSearchParams): MF {
   const f = Object.fromEntries((sp.get('f') || '').split(',').filter(Boolean).map((x) => { const i = x.indexOf(':'); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1)]; }));
   return {
     where: sp.get('where') || '', cat: pick(sp.get('cat'), MARKET_CATS, ''), price: /^\d*-\d*$/.test(f.price ?? '') && f.price !== '-' ? f.price : '',
-    when: pick(f.when ?? null, ['weekend', 'week', 'month'], ''), len: pick(f.len ?? null, ['day', 'multi'], ''), seats: 'seats' in f, kind: pick(f.kind ?? null, ['trip', 'event'], ''),
+    when: pick(f.when ?? null, ['weekend', 'week', 'month'], ''), len: pick(f.len ?? null, ['day', 'multi'], ''), seats: 'seats' in f, kind: '', // b47 #6: the Trip/Event filter is gone; an old link or stored filter with kind: is ignored
   };
 }
 /** How many choices live inside the Filters sheet (the count on its pill); Where and Category have pills of their own. */
-export const nMF = (m: MF) => [m.price, m.when, m.len, m.seats, m.kind].filter(Boolean).length;
+export const nMF = (m: MF) => [m.price, m.when, m.len, m.seats].filter(Boolean).length;
 export const anyMF = (m: MF) => !!(m.where || m.cat || nMF(m));
 /** The address for these choices; `keep` brings along the words that are not choices (q, v). */
 export function writeMF(m: MF, keep: URLSearchParams) {
   const q = new URLSearchParams();
   if (m.where) q.set('where', m.where);
   if (m.cat) q.set('cat', m.cat);
-  const f = [m.price && `price:${m.price}`, m.when && `when:${m.when}`, m.len && `len:${m.len}`, m.seats && 'seats', m.kind && `kind:${m.kind}`].filter(Boolean);
+  const f = [m.price && `price:${m.price}`, m.when && `when:${m.when}`, m.len && `len:${m.len}`, m.seats && 'seats'].filter(Boolean);
   if (f.length) q.set('f', f.join(','));
   ['q', 'v'].forEach((k) => { const v = keep.get(k); if (v) q.set(k, v); });
   return q;
@@ -72,7 +72,6 @@ export function tripParams(m: MF, q = '', now: Date = new Date()) {
   if (q) p.q = q;
   if (m.cat) p.category = m.cat;
   if (m.where) p.city = m.where;
-  if (m.kind) p.kind = m.kind;
   if (m.seats) p.seats = '1';
   if (m.price) { const { min, max } = priceOf(m.price); if (min != null) p.priceMin = String(min); if (max != null) p.priceMax = String(max); }
   if (m.when) Object.assign(p, whenRange(m.when, now));

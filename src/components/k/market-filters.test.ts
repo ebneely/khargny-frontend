@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDayTrip, priceBuckets, readMF, tripDate, tripParams, whenRange, writeMF } from './market-filters';
+import { anyMF, isDayTrip, nMF, priceBuckets, readMF, tripDate, tripParams, whenRange, writeMF } from './market-filters';
 
 describe('market filters', () => {
   it('a trip date is the Cairo day, whatever zone the browser is in', () => {
@@ -27,9 +27,14 @@ describe('market filters', () => {
   });
   it('the address round-trips and becomes the API question', () => {
     const m = readMF(new URLSearchParams('where=cairo&cat=nile&f=price:1000-1999,when:week,seats,kind:event&v=1'));
-    expect(m).toEqual({ where: 'cairo', cat: 'nile', price: '1000-1999', when: 'week', len: '', seats: true, kind: 'event' });
-    expect(writeMF(m, new URLSearchParams('v=1&q=x')).toString()).toBe('where=cairo&cat=nile&f=price%3A1000-1999%2Cwhen%3Aweek%2Cseats%2Ckind%3Aevent&q=x&v=1');
-    expect(tripParams(m, '', new Date('2026-11-28T23:30:00Z'))).toMatchObject({ level: 'free', category: 'nile', city: 'cairo', kind: 'event', seats: '1', priceMin: '1000', priceMax: '1999', from: '2026-11-29', to: '2026-12-06' });
+    // b47 #6: an old link with kind:event is read, but kind is ignored (not kept, not counted, not sent)
+    expect(m).toEqual({ where: 'cairo', cat: 'nile', price: '1000-1999', when: 'week', len: '', seats: true, kind: '' });
+    expect(nMF(m)).toBe(3);
+    expect(writeMF(m, new URLSearchParams('v=1&q=x')).toString()).toBe('where=cairo&cat=nile&f=price%3A1000-1999%2Cwhen%3Aweek%2Cseats&q=x&v=1');
+    const p = tripParams(m, '', new Date('2026-11-28T23:30:00Z'));
+    expect(p).toMatchObject({ level: 'free', category: 'nile', city: 'cairo', seats: '1', priceMin: '1000', priceMax: '1999', from: '2026-11-29', to: '2026-12-06' });
+    expect(p).not.toHaveProperty('kind');
+    expect(anyMF(readMF(new URLSearchParams('f=kind:event')))).toBe(false);
     expect(readMF(new URLSearchParams('cat=bogus&f=price:-,when:never')).cat).toBe('');
   });
 });

@@ -80,7 +80,6 @@ function FiltersBody({ f, q, onChange }: { f: MF; q: string; onChange: (f: MF) =
     {shown.length ? <Chips icon="banknote" title={b.price}>{shown.map((x) => chip('price', x.key, label(x)))}</Chips> : null}
     <Chips icon="calendar" title={b.when}>{chip('when', 'weekend', b.weekend)}{chip('when', 'week', b.week)}{chip('when', 'month', b.month)}</Chips>
     <Chips icon="clock" title={b.length}>{chip('len', 'day', b.dayTrip)}{chip('len', 'multi', b.multiDay)}</Chips>
-    <Chips icon="route" title={b.type}>{chip('kind', 'trip', b.trip)}{chip('kind', 'event', b.event)}</Chips>
     <div className="row" style={{ marginBottom: 8 }}>
       <span className="grow"><b style={{ display: 'flex', alignItems: 'center', gap: 6 }}><L n="users" />{b.seats}</b><span className="t-small" style={{ display: 'block' }}>{b.seatsOn}</span></span>
       <button className="switch press" role="switch" aria-checked={f.seats} aria-label={b.seatsOn} data-act="mf-seats" onClick={() => { haptic(); onChange({ ...f, seats: !f.seats }); }}><i /></button>
