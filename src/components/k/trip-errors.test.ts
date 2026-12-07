@@ -31,6 +31,12 @@ describe('b47 #9 Open in Maps', () => {
     expect(tripMapsLinks({ destination: 'دهب', destinationMapsUrl: null })).toEqual({ google: null, apple: `https://maps.apple.com/?daddr=${encodeURIComponent('دهب')}` });
     expect(tripMapsLinks({ destination: '  ', destinationMapsUrl: 'https://x' }).apple).toBeNull();
   });
+  it('b47 #10: a picked destination opens its exact pin in both maps', () => {
+    expect(tripMapsLinks({ destination: 'دهب', destinationMapsUrl: 'https://maps.app.goo.gl/abc', destinationLat: 28.5, destinationLng: 34.51 })).toEqual({
+      google: 'https://www.google.com/maps/search/?api=1&query=28.5,34.51',
+      apple: `https://maps.apple.com/?ll=28.5,34.51&q=${encodeURIComponent('دهب')}`,
+    });
+  });
   it('the label is "Open in Maps" in both languages', () => {
     expect(en.market.openRoute).toBe('Open in Maps');
     expect(ar.market.openRoute).toBe('افتح في الخرايط');

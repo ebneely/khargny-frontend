@@ -9,7 +9,12 @@ export function chatErrorKey(code?: string): ChatErrorKey {
  * b47 #9: the trip's map choices. Google opens the host's own link, Apple Maps the destination text.
  * Apple's link is null when the trip has no destination text.
  */
-export function tripMapsLinks(t: { destination?: string | null; destinationMapsUrl?: string | null }) {
+export function tripMapsLinks(t: { destination?: string | null; destinationMapsUrl?: string | null; destinationLat?: number | null; destinationLng?: number | null }) {
   const dest = encodeURIComponent((t.destination ?? '').trim());
+  // b47 #10: a picked destination has an exact pin: both maps open there
+  if (t.destinationLat != null && t.destinationLng != null) {
+    const at = `${t.destinationLat},${t.destinationLng}`;
+    return { google: `https://www.google.com/maps/search/?api=1&query=${at}`, apple: `https://maps.apple.com/?ll=${at}&q=${dest || at}` };
+  }
   return { google: t.destinationMapsUrl || null, apple: dest ? `https://maps.apple.com/?daddr=${dest}` : null };
 }

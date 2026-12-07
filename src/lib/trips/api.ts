@@ -57,6 +57,11 @@ export type Trip = {
   departureCitySlug?: string | null;
   departureCityName?: Bilingual | null;
   destinationMapsUrl?: string | null;
+  /** b47 #10: the dashboard destination picked for the trip (null on old trips and older servers). */
+  destinationId?: string | null;
+  destinationNameEn?: string | null;
+  destinationLat?: number | null;
+  destinationLng?: number | null;
   includeIds?: string[];
   includeItems?: TripInclude[];
 };
