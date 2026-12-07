@@ -11,7 +11,7 @@ export const phoneDigits = (input: string) => input.replace(/\D/g, "").replace(/
 
 /** What the SMS code field holds: digits only, at most 6; Arabic-Indic and Persian digits typed from an Arabic keyboard become 0-9. */
 export const codeDigits = (input: string) =>
-  input.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/\D/g, "").slice(0, 6);
+  input.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/\D/g, "").slice(0, 8);
 
 export type SignUpField = "name" | "email" | "phone" | "password" | "confirm";
 export type SignUpIssue = { field: SignUpField; key: "required" | "emailBad" | "mobile" | "passwordShort" | "mismatch" };
