@@ -149,7 +149,7 @@ export function TripClient({ id, seo }: { id: string; seo?: { title: string; tex
               <p className={s.body}>{data.description}</p>
             </section>
           )}
-          {data.destinationMapsUrl && <OpenInMaps trip={data} />}
+          {(data.destinationMapsUrl || (data.destinationLat != null && data.destinationLng != null)) && <OpenInMaps trip={data} />}
           {items.length > 0 && (
             <section className={s.section}>
               <h2 className={s.h2}>{t('trips.includes')}</h2>
