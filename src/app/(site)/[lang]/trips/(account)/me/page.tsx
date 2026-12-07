@@ -14,7 +14,7 @@ export default function MyTripsPage() {
   const { t } = useI18n();
   const { href } = useTripText();
   const me = useCustomer();
-  if (!me.data?.profile)
+  if (!me.data)
     return (
       <TripsShell active="mine">
         <LoadingSkeleton count={2} />

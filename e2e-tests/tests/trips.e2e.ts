@@ -13,7 +13,6 @@ const SHOTS = process.env.TRIPS_SHOTS ?? resolve(fileURLToPath(new URL('.', impo
 const PASSWORD = 'Passw0rd!x';
 const stamp = Date.now().toString().slice(-7);
 const future = (days: number) => new Date(Date.now() + days * 864e5).toISOString();
-const nid = (n: number) => `2990202${String(n).padStart(7, '0')}`;
 const phone = (n: number) => `012${String(n).padStart(8, '0')}`;
 const MOBILE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
@@ -90,7 +89,7 @@ describe('trips', { serial: true, tags: ['trips'] }, () => {
 
     const inviter = await signUp('customer', 'Karim', 3);
     seed.inviter.email = inviter.email; seed.inviter.token = inviter.token;
-    seed.inviter.code = (await call('POST', '/v1/tourism/customer/profile', inviter.token, { nationalId: nid(Number(stamp) + 3), acceptTerms: true })).data.inviteCode;
+    seed.inviter.code = (await call('POST', '/v1/tourism/customer/profile', inviter.token, { acceptTerms: true })).data.inviteCode;
     const booked = await call('POST', '/v1/tourism/customer/bookings', inviter.token, { tripId: seed.paidTrip.id, seats: 1 });
     if (booked.data?.reward?.kind !== 'early_bird') throw new Error(`inviter booking: ${JSON.stringify(booked.json)}`);
     seed.inviter.bookingId = booked.data.booking.id;
@@ -158,7 +157,7 @@ describe('trips', { serial: true, tags: ['trips'] }, () => {
     await expect(screen.getByRole('heading', 'Sign in', { level: 1 })).toBeVisible();
   });
 
-  test('a friend signs up with an invite code and finishes the profile', async ({ app, screen, browser }) => {
+  test('a friend signs up with no national ID and adds an invite code from My cash', async ({ app, screen, browser }) => {
     await browser.setViewport(MOBILE);
     await app.open(`/en/trips/?invite=${seed.inviter.code}`);
     await expect(screen.getByText(/A friend invited you/)).toBeVisible();
@@ -175,19 +174,19 @@ describe('trips', { serial: true, tags: ['trips'] }, () => {
     await shot(app, 'en-mobile-04-sign-up');
     await screen.getByRole('button', 'Create account').tap();
 
-    await expect(screen.getByRole('heading', 'Finish your profile', { level: 1 })).toBeVisible();
-    await expect(screen.getByLabel('Invite code (optional)')).toHaveValue(seed.inviter.code);
-    await screen.getByLabel('National ID number (14 digits)').fill('123');
-    await screen.getByRole('button', 'Save and continue').tap();
-    await expect(screen.getByRole('main').getByRole('alert')).toHaveText('Enter the 14 digits on your national ID.');
-    await screen.getByLabel('National ID number (14 digits)').fill(nid(Number(stamp) + 4));
-    await shot(app, 'en-mobile-05-finish-profile');
-    await screen.getByRole('button', 'Save and continue').tap();
+    // b47 #8: no "Finish your profile" step and no national ID anywhere: signed up and verified means signed in
     await expect(browser).toHaveURL('/en/trips/me/');
     await expect(screen.getByText('No bookings yet.')).toBeVisible();
     seed.friend.token = String(await browser.evaluate(() => localStorage.getItem('khg.trips.token')));
     const me = await call('GET', '/v1/tourism/customer/me', seed.friend.token);
-    expect(me.data.profile.nationalIdLast4).toBe(nid(Number(stamp) + 4).slice(-4));
+    expect(me.data.profile.nationalIdLast4).toBeNull();
+    // the invite code from the link waits in the optional row of My cash
+    await app.open('/en/trips/cash/');
+    await expect(screen.getByLabel('Have an invite code?')).toHaveValue(seed.inviter.code);
+    await shot(app, 'en-mobile-05-invite-code-row');
+    await screen.getByRole('button', 'Apply').tap();
+    await expect(screen.getByLabel('Have an invite code?')).toBeHidden();
+    expect((await call('GET', '/v1/tourism/customer/me', seed.friend.token)).data.profile.invited).toBe(true);
     const inviter = await call('GET', '/v1/tourism/customer/me', seed.inviter.token);
     expect(inviter.data.invites.friendsJoined).toBe(1);
   });

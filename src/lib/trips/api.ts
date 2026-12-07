@@ -122,7 +122,8 @@ export type Reward = {
 };
 export type Me = {
   user: { id: string; name: string; email: string; kind: string; phone: string };
-  profile: { inviteCode: string; nationalIdLast4: string } | null;
+  /** b47 #8: every customer has one; the site never reads or shows an ID. `invited` is true once an invite code was applied (older servers send none). */
+  profile: { inviteCode: string; invited?: boolean } | null;
   bookings: Booking[];
   rewards: Reward[];
   invites: { code: string; friendsJoined: number; rewardsEarned: number; cap: number; amountEgp: number } | null;
@@ -154,7 +155,12 @@ const subscribe = (listener: () => void) => {
 };
 
 export const tripsToken = () => (typeof window === 'undefined' ? null : read(TOKEN_KEY));
-export const savedInvite = () => (typeof window === 'undefined' ? null : read(INVITE_KEY));
+/** b47 #8: a customer page sends the visitor to sign-in only when signed out or refused; having no profile (no national ID) is fine. */
+export const signInNeeded = (token: string | null | undefined, isError: boolean) => token === null || isError;
+/** b47 #8: an invite code is the only thing the profile call is still for (terms were accepted at sign-up; the server insists on the flag). */
+export const applyInviteCode = (code: string) =>
+  tripsRequest('POST', '/customer/profile', { inviteCode: code.trim().toUpperCase(), acceptTerms: true });
+export const savedInvite =() => (typeof window === 'undefined' ? null : read(INVITE_KEY));
 export const saveInvite = (code: string) => write(INVITE_KEY, code.trim().toUpperCase());
 
 /** `undefined` until the browser has read storage, so pages don't flash the signed-out state. */

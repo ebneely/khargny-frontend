@@ -4,7 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Banknote, Copy, QrCode, Share2, Users } from 'lucide-react';
 import { useI18n } from '@/i18n/LocaleProvider';
-import type { Me, Reward } from '@/lib/trips/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { applyInviteCode, savedInvite, useErrorText, type Me, type Reward } from '@/lib/trips/api';
 import { AnswerButtons, rewardAgency } from '@/components/trips/Rewards';
 import { TripsShell, useCustomer, useTripText } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
@@ -14,7 +15,7 @@ export default function MyCashPage() {
   const { t } = useI18n();
   const { href } = useTripText();
   const me = useCustomer();
-  if (!me.data?.profile)
+  if (!me.data)
     return (
       <TripsShell active="cash">
         <LoadingSkeleton count={2} />
@@ -45,6 +46,7 @@ export default function MyCashPage() {
         </div>
       )}
       {data.invites && <Invite invites={data.invites} />}
+      {!data.profile?.invited && <InviteCodeRow />}
     </TripsShell>
   );
 }
@@ -66,6 +68,53 @@ function RewardCard({ reward, me }: { reward: Reward; me: Me }) {
       </p>
       {reward.status === 'cash_given' && <AnswerButtons reward={reward} agency={agency} />}
     </article>
+  );
+}
+
+/** b47 #8: "Have an invite code?": one optional row, a tiny input that sends only the code. */
+function InviteCodeRow() {
+  const { t } = useI18n();
+  const errorText = useErrorText();
+  const queries = useQueryClient();
+  const [open, setOpen] = useState(() => Boolean(savedInvite()));
+  const [code, setCode] = useState(() => savedInvite() ?? '');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const apply = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!code.trim() || busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      await applyInviteCode(code);
+      await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
+    } catch (failure) {
+      setError(errorText(failure, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!open)
+    return (
+      <button type="button" className={`${s.secondary} ${s.small}`} data-act="invite-open" onClick={() => setOpen(true)}>
+        {t('tripsCash.haveInvite')}
+      </button>
+    );
+  return (
+    <form className={`${s.panel} ${s.form}`} onSubmit={(e) => void apply(e)} data-form="invite-code">
+      <label className={s.field}>
+        {t('tripsCash.haveInvite')}
+        <input className={s.input} dir="ltr" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      {error && (
+        <p className={s.error} role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className={`${s.primary} ${s.wide}`} disabled={busy || !code.trim()}>
+        {t('tripsCash.inviteApply')}
+      </button>
+    </form>
   );
 }
 

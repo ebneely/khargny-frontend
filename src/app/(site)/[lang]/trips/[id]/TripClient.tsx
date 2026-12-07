@@ -291,7 +291,7 @@ function OpenInMaps({ trip }: { trip: Trip }) {
 function useSignInGate() {
   const router = useRouter();
   const { href } = useTripText();
-  return () => router.push(`${href('/trips/sign-in')}?book=1&next=${encodeURIComponent(window.location.pathname)}`);
+  return () => router.push(`${href('/trips/sign-in')}?next=${encodeURIComponent(window.location.pathname)}`);
 }
 
 function BookPanel({ trip }: { trip: Trip }) {

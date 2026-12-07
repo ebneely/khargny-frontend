@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/LocaleProvider';
 import { SiteHeader } from '@/components/ds/SiteHeader';
 import { LikeIcon } from '@/components/ds/LikeIcon';
 import { compactCount } from '@/lib/compact-count';
-import { tripsRequest, coverSrc, useMe, useTripsToken, type Trip } from '@/lib/trips/api';
+import { tripsRequest, coverSrc, signInNeeded, useMe, useTripsToken, type Trip } from '@/lib/trips/api';
 import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { tripRoute } from '@/lib/trips/route';
 import card from '@/components/ds/PostCard.module.css';
@@ -236,12 +236,12 @@ export function TripCard({ trip }: { trip: Trip }) {
   );
 }
 
-/** Sends a signed-out visitor (or one without a profile) to sign-in, then back here. */
+/** Sends a signed-out visitor to sign-in, then back here. b47 #8: a customer needs no profile (no national ID). */
 export function useCustomer(refetchInterval?: number) {
   const me = useMe(refetchInterval);
   const router = useRouter();
   const { href } = useTripText();
-  const missing = me.token === null || (me.data && !me.data.profile) || me.isError;
+  const missing = signInNeeded(me.token, me.isError);
   useEffect(() => {
     if (missing) router.replace(`${href('/trips/sign-in')}?next=${encodeURIComponent(window.location.pathname)}`);
   }, [missing, router, href]);

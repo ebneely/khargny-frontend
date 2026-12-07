@@ -22,7 +22,7 @@ export default function QrPage() {
   const [answered, setAnswered] = useState<{ id: string; received: boolean; agency: string } | null>(null);
   const pending = me.data?.rewards.find((reward) => reward.status === 'cash_given');
 
-  if (!me.data?.profile)
+  if (!me.data)
     return (
       <TripsShell active="cash">
         <p className={s.empty}>…</p>

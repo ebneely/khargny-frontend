@@ -6,9 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useI18n } from '@/i18n/LocaleProvider';
 import { copy } from '@5argny/core';
-import { savedInvite, signIn, signOut, tripsRequest, useErrorText, useMe } from '@/lib/trips/api';
+import { signIn, signOut, useErrorText, useMe } from '@/lib/trips/api';
 import { egyptPhone } from '@/lib/trips/validate';
-import { needsProfile } from '@/lib/trips/sign-in';
 import { SignUpCode, SignUpCodeCss, detailsStep, useSignUpCode } from '@/components/k/signup-code';
 import { TripsShell, useTripText } from '@/components/trips/TripsUi';
 import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
@@ -32,9 +31,8 @@ function SignIn() {
   // Only same-site paths: never bounce a visitor to another origin after sign-in.
   const raw = params.get('next') ?? '';
   const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : href('/trips/me');
-  const finish = () => router.push(next);
-  const forBooking = params.has('book');
-  const ready = Boolean(authed && !needsProfile(Boolean(me.data?.profile), forBooking));
+  // b47 #8: no national-ID step; a phone-verified customer is ready as soon as they are signed in
+  const ready = Boolean(authed && me.data);
   useEffect(() => {
     if (ready) router.push(next);
   }, [ready, next, router]);
@@ -45,17 +43,6 @@ function SignIn() {
         <LoadingSkeleton count={1} />
       </TripsShell>
     );
-  if (me.token && me.data && needsProfile(Boolean(me.data.profile), forBooking)) {
-    return (
-      <TripsShell active="account">
-        <ProfileForm
-          invite={params.get('invite') ?? savedInvite() ?? ''}
-          termsAccepted={authed === 'up'}
-          onDone={finish}
-        />
-      </TripsShell>
-    );
-  }
   if (me.token && me.data && !ready) {
     return (
       <TripsShell active="account">
@@ -209,95 +196,6 @@ function AuthForm({ initialMode, onAuthed }: { initialMode: 'in' | 'up'; onAuthe
         </button>
       </form>
       )}
-    </div>
-  );
-}
-
-function ProfileForm({
-  invite,
-  termsAccepted,
-  onDone,
-}: {
-  invite: string;
-  termsAccepted: boolean;
-  onDone: () => void;
-}) {
-  const { t } = useI18n();
-  const errorText = useErrorText();
-  const queries = useQueryClient();
-  const [nationalId, setNationalId] = useState('');
-  const [code, setCode] = useState(invite);
-  const [terms, setTerms] = useState(termsAccepted);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError('');
-    if (!/^\d{14}$/.test(nationalId)) return setError(t('tripsAuth.nationalIdError'));
-    if (!terms) return setError(t('tripsAuth.termsRequired'));
-    setBusy(true);
-    try {
-      await tripsRequest('POST', '/customer/profile', {
-        nationalId,
-        acceptTerms: true,
-        ...(code.trim() ? { inviteCode: code.trim().toUpperCase() } : {}),
-      });
-      await queries.invalidateQueries({ queryKey: ['trips', 'me'] });
-      onDone();
-    } catch (failure) {
-      setError(errorText(failure, t));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className={s.narrow}>
-      <h1 className={s.h1}>{t('tripsAuth.finishTitle')}</h1>
-      <p className={s.lead} style={{ marginBlockEnd: 'var(--space-5)' }}>
-        {t('tripsAuth.finishSub')}
-      </p>
-      <form className={`${s.panel} ${s.form}`} onSubmit={submit}>
-        <label className={s.field}>
-          {t('tripsAuth.nationalId')}
-          {/* Arabic-Indic digits typed on an Arabic keyboard become Latin digits. */}
-          <input
-            className={s.input}
-            dir="ltr"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={14}
-            required
-            value={nationalId}
-            onChange={(e) =>
-              setNationalId(e.target.value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, ''))
-            }
-          />
-        </label>
-        <label className={s.field}>
-          {t('tripsAuth.inviteCode')}
-          <input
-            className={s.input}
-            dir="ltr"
-            autoComplete="off"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-        </label>
-        {!termsAccepted && (
-          <label className={s.check}>
-            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-            <span>{t('tripsAuth.acceptTerms')}</span>
-          </label>
-        )}
-        {error && (
-          <p className={s.error} role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className={`${s.primary} ${s.wide}`} disabled={busy}>
-          {t('tripsAuth.save')}
-        </button>
-      </form>
     </div>
   );
 }
