@@ -18,20 +18,16 @@ import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { L, Ic, iconOr } from './icons';
 import { FrameImg } from './frame-img';
 import { Btn, IconBtn, Group, Tag, Bit, Seg } from './bits';
-import { dur } from './rules';
+import { useLength } from './trip-length';
 import { useShare } from './place';
 import { Shell } from './Shell';
 import { Failed, StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
 import { anyMF, isDayTrip, loc, readMF, tripDate, tripParams, tripTitle } from './market-filters';
 import { ChatList, useMessageHost } from './chat';
+import { tripMapsLinks } from './trip-errors';
 
 export { tripTitle, tripDate }; // they live with the Marketplace's other pure helpers (market-filters.ts), which the top search reads too
-function useLength() {
-  const { c, lang } = useK();
-  return (t: Pick<Trip, 'startsAt' | 'endsAt'>) => { const mins = Math.max(0, (Date.parse(t.endsAt) - Date.parse(t.startsAt)) / 60000); const nights = Math.round(mins / 1440);
-    return mins >= 1440 ? (nights === 1 ? c.market.oneNight : fill(c.market.nights, { n: nights })) : dur(Math.round(mins), lang); };
-}
 const kindOf = (kind: string) => (kind === 'agency' ? 'office' : kind === 'guide' ? 'guide' : 'individual') as 'office' | 'guide' | 'individual';
 const kindIcon = { guide: 'compass', office: 'briefcase', individual: 'user' } as const;
 const Verified = ({ on }: { on: boolean }) => { const { c } = useK(); return on ? <Tag label={c.market.verified} tone="good" icon="shield-check" /> : <Tag label={c.market.notVerified} tone="warn" icon="shield-alert" />; };
@@ -48,7 +44,7 @@ export function MarketTrending({ list }: { list: Trip[] }) {
   const top = [...list].sort((a, b) => b.viewCount - a.viewCount).slice(0, 5);
   if (!top.length) return null;
   return <section className="card rail-card"><h2 className="t-head"><L n="flame" /> {fill(c.trending.market, { market: c.market.title })}</h2>
-    {top.map((t, n) => <div key={t.id} className="trend-row" data-item><span className="trend-n">{n + 1}</span><Link className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b>
+    {top.map((t, n) => <div key={t.id} className="trend-row" data-item><span className="trend-n">{n + 1}</span><Link className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><TripThumb t={t} /><span className="grow"><b>{tripTitle(t, lang)}</b>
       <span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span><span className="stats"><Verified on={t.agency.verified} /></span></span></Link></div>)}</section>;
 }
 /** Home's rail: two experiences and a way into the Marketplace. */
@@ -58,12 +54,33 @@ export function MarketCard() {
   const list = trips.slice(0, 2);
   if (!list.length) return null;
   return <section className="card rail-card"><h2 className="t-head"><L n="store" /> {c.trending.marketRail}</h2>
-    {list.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b>
+    {list.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><TripThumb t={t} /><span className="grow"><b>{tripTitle(t, lang)}</b>
       <span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span><Verified on={t.agency.verified} /></span></Link>)}
     <Link className="btn plain press" href={`${langPrefix(lang)}/marketplace/`}>{c.trending.seeAllExperiences} <L n="arrow-right" /></Link></section>;
 }
 
-const MarketSkeleton = () => <>{[0, 1, 2].map((i) => <div key={i} className="card post" aria-hidden="true"><div className="media" style={{ aspectRatio: '16/11' }}><Sk w="100%" h="100%" r={0} /></div><div style={{ padding: '12px 14px 14px' }}><b className="t-head" style={{ display: 'block' }}><span className="sk">Trip name goes here</span></b><p className="bits" style={{ marginTop: 4 }}><span className="sk">Fri 4 Dec and a little more</span></p></div></div>)}</>;
+/** b47 #5: a trip's cover, or (no cover) a branded box of the same size: never a broken image or an empty gap. The trip has no photo list on the site, so no photo fallback. */
+export function TripCover({ t, big }: { t: Pick<Trip, 'coverUrl' | 'focus'>; big?: boolean }) {
+  const src = coverSrc(t);
+  if (!src) return <div aria-hidden="true" data-cover="placeholder" style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', background: 'var(--fill)', color: 'var(--ink-3, var(--ink-2))' }}><span style={{ width: big ? 40 : 32, height: big ? 40 : 32, display: 'grid', placeItems: 'center' }}><L n="route" /></span></div>;
+  return <img decoding="async" src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...frameStyle(focusOf(t.focus)) }} />;
+}
+/** The 44 px thumbnail of the rails and the host's list, with the same placeholder. */
+function TripThumb({ t }: { t: Pick<Trip, 'coverUrl' | 'focus'> }) {
+  const src = coverSrc(t);
+  if (!src) return <span aria-hidden="true" data-cover="placeholder" style={{ width: 44, height: 44, borderRadius: 10, flex: 'none', display: 'grid', placeItems: 'center', background: 'var(--fill)' }}><L n="route" /></span>;
+  return <FrameImg f={focusOf(t.focus)} decoding="async" src={src} alt="" />;
+}
+/** b47 #9: "Open in Maps": Google Maps (the host's own link) or Apple Maps (the destination text). */
+function TripMapsChoice({ t }: { t: Trip }) {
+  const { c, lang, closeTop } = useK();
+  const u = tripMapsLinks(t), route = tripRoute(t, lang, c.market.from);
+  const items: [string, string | null, string][] = [[c.go5.maps[0], u.google, '/maps/google-maps.svg'], [c.go5.maps[1], u.apple, '/maps/apple-maps.svg']];
+  return <>{route ? <p className="t-small" style={{ padding: '0 4px 8px' }}>{route}</p> : null}
+    {items.filter(([, href]) => href).map(([n, href, icon]) => <a key={n} className="option press map-opt" data-act="trip-maps" data-v={n} href={href!} target="_blank" rel="noopener noreferrer" onClick={() => { closeTop(); haptic(); }}><img decoding="async" className="map-ic" src={icon} alt="" width={28} height={28} /><span className="grow">{n}</span></a>)}</>;
+}
+
+const MarketSkeleton =() => <>{[0, 1, 2].map((i) => <div key={i} className="card post" aria-hidden="true"><div className="media" style={{ aspectRatio: '16/11' }}><Sk w="100%" h="100%" r={0} /></div><div style={{ padding: '12px 14px 14px' }}><b className="t-head" style={{ display: 'block' }}><span className="sk">Trip name goes here</span></b><p className="bits" style={{ marginTop: 4 }}><span className="sk">Fri 4 Dec and a little more</span></p></div></div>)}</>;
 
 export function MarketView() {
   const { c, lang, go } = useK();
@@ -93,7 +110,7 @@ export function MarketView() {
     {tab === 'chat' ? <ChatList /> : <>
     <div className="page-pad" style={{ marginBottom: 12 }}><Seg opts={[['0', c.market.all], ['1', c.market.verifiedOnly]]} val={only ? '1' : '0'} onPick={setV} /></div>
     {isLoading ? <MarketSkeleton /> : isError && !trips.length ? <Failed error={error} retry={refetch} /> : list.length ? list.map((t) => { const kind = kindOf(t.agency.kind); return <Link key={t.id} className="card post press" data-item href={`${langPrefix(lang)}/marketplace/${t.id}/`} style={{ display: 'block' }}>
-      <div className="media" style={{ aspectRatio: '16/11', overflow: 'hidden' }}><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...frameStyle(focusOf(t.focus)) }} /></div>
+      <div className="media" style={{ aspectRatio: '16/11', overflow: 'hidden' }}><TripCover t={t} /></div>
       <div style={{ padding: '12px 14px 14px' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}><Verified on={t.agency.verified} /><span className="t-small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><L n={kindIcon[kind]} />{c.market.hostKinds[kind]}</span><HostTrips id={t.agency.id} /><span className="grow" /></div>
         <b className="t-head" style={{ display: 'block' }}>{tripTitle(t, lang)}</b><p className="t-small" data-route style={{ marginTop: 2 }}>{tripRoute(t, lang, c.market.from)}</p><p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} /></div></Link>; })
       : <StateBlock icon="store" title={set ? c.market.noMatch : c.market.noTrips} body={set ? c.market.noMatchBody : c.market.noTripsBody} action={set ? <Btn label={c.market.clearAll} act="clear-market" onClick={() => go(`${langPrefix(lang)}/marketplace/`)} /> : null} />}</>}
@@ -114,7 +131,7 @@ function useReportTrip() {
 
 /** A listing: a page on desktop, the body of a sheet on a phone. */
 export function ListingBody({ id }: { id: string }) {
-  const { c, lang } = useK();
+  const { c, lang, openSheet } = useK();
   const { data: t } = useTrip(id);
   const { data: host } = useLister(t?.agency.id ?? '');
   const length = useLength();
@@ -131,7 +148,7 @@ export function ListingBody({ id }: { id: string }) {
   const includes = items.length ? [] : (t.includes || '').split(/\n|,/).map((x) => x.trim()).filter(Boolean);
   const rate = host?.metrics.rating ?? null;
   return <>
-    <div className="place-media" style={{ overflow: 'hidden' }}><img decoding="async" src={coverSrc(t)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...frameStyle(focusOf(t.focus)) }} /></div>
+    <div className="place-media" style={{ overflow: 'hidden' }}><TripCover t={t} big /></div>
     <div className="place-head"><h1 className="t-display">{tripTitle(t, lang)}</h1><p className="bits" data-route><Bit icon="route"><span style={{ whiteSpace: 'normal' }}>{tripRoute(t, lang, c.market.from)}</span></Bit></p><p className="bits"><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit><Bit icon="users">{fill(c.market.seatsLeft, { n: t.seatsLeft })}</Bit></p><Price t={t} big /></div>
     <div className="place-tools"><IconBtn icon="saved" label={c.common.save} cls={on ? 'on' : ''} act="save" pressed={on} onClick={like} /><IconBtn icon="share" label={c.common.share} act="share" onClick={() => share({ href: `${langPrefix(lang)}/marketplace/${t.id}/` })} /><span className="grow" /><IconBtn icon="more" label={c.common.more} cls="filled" act="listing-more" onClick={() => report(t)} /></div>
     <Group title={c.market.host}><Link className="row press host-link" href={`${langPrefix(lang)}/host/${t.agency.id}/`} style={{ alignItems: 'flex-start', gap: 12 }}><span className="host-av sm">{t.agency.name[0]}</span><span className="grow"><b>{t.agency.name}</b>
@@ -139,7 +156,7 @@ export function ListingBody({ id }: { id: string }) {
       {host ? <span className="t-small" style={{ display: 'block' }}>{fill(host.metrics.trips === 1 ? c.market.hostLineOne : c.market.hostLine, { kind: c.market.hostKinds[kind], n: host.metrics.trips, brand: c.brand })}</span> : null}
       <span className="t-small" style={{ display: 'block', color: t.agency.verified ? 'var(--good)' : 'var(--warn)', marginTop: 4 }}>{t.agency.verified ? (kind === 'office' ? c.market.checkedIdLicence : c.market.checkedId) : c.market.notChecked}</span></span><L n="chevron-right" /></Link></Group>
     <div className="page-pad" style={{ margin: '12px 0' }}><button type="button" className="btn primary wide press" data-act="message-host" disabled={message.busy} aria-busy={message.busy} onClick={() => message.ask(t.id)} style={{ height: 44 }}><L n="message-circle" />{c.market.messageHost}</button></div>
-    {t.destinationMapsUrl ? <div className="page-pad" style={{ margin: '12px 0' }}><a className="btn secondary wide press" data-act="open-route" href={t.destinationMapsUrl} target="_blank" rel="noopener noreferrer" style={{ height: 44 }}><L n="navigation" />{c.market.openRoute}</a></div> : null}
+    {t.destinationMapsUrl ? <div className="page-pad" style={{ margin: '12px 0' }}><button type="button" className="btn secondary wide press" data-act="open-route" onClick={() => { haptic(); openSheet(c.go5.mapsSheet, <TripMapsChoice t={t} />); }} style={{ height: 44 }}><L n="navigation" />{c.market.openRoute}</button></div> : null}
     {items.length ? <Group title={c.market.included}>{items.map((x) => <div key={x.id} className="row" data-include={x.slug}><L n={iconOr(x.icon, 'check')} /><span className="grow">{lang === 'ar' ? x.nameAr : x.nameEn}</span></div>)}</Group>
       : includes.length ? <Group title={c.market.included}>{includes.map((x) => <div key={x} className="row"><Ic n="check" /><span className="grow">{x}</span></div>)}</Group> : null}
     <TripReviews tripId={t.id} summary={{ count: t.ratingCount, avg: t.rating }} />
@@ -157,14 +174,14 @@ export function ListingFoot({ id, card }: { id: string; card?: boolean }) {
   const me = useMe();
   const book = useBook();
   const resumed = useRef(false);
-  const profile = Boolean(me.data?.profile);
   useEffect(() => {
-    if (!t || !profile || resumed.current || !new URLSearchParams(location.search).has('book')) return;
+    // an old ?book=1 link (from the retired finish-profile step) still opens the sheet; b47 #8: no profile needed
+    if (!t || !me.token || resumed.current || !new URLSearchParams(location.search).has('book')) return;
     resumed.current = true;
     const u = new URL(location.href); u.searchParams.delete('book');
     history.replaceState(history.state, '', u.pathname + u.search);
     if (bookState(t, Date.now()) === 'open') book(t);
-  }, [t, profile, book]);
+  }, [t, me.token, book]);
   if (!t) return null;
   const st = bookState(t, now.at);
   if (st === 'none') return null;
@@ -189,7 +206,7 @@ export function HostBody({ id }: { id: string }) {
     <div className="host-head page-pad"><span className="host-av">{h.name[0]}</span><div><h1 className="t-display">{h.name}</h1>
       <p className="bits"><Bit icon={kindIcon[kind]}>{c.market.hostKinds[kind]}</Bit><Bit icon="route">{h.metrics.trips === 1 ? c.market.oneTrip : fill(c.market.trips, { n: h.metrics.trips })}</Bit>{since ? <Bit icon="calendar">{fill(c.market.since, { brand: c.brand, year: new Date(since).getFullYear() })}</Bit> : null}</p>
       <p className="host-tags">{h.verified ? <Tag label={kind === 'office' ? c.market.idLicence : c.market.verified} tone="good" icon="shield-check" /> : <Tag label={c.market.notVerified} tone="warn" icon="shield-alert" />}{rate ? <span className="host-rate"><Stars r={rate} /><b>{rate.toFixed(1)}</b></span> : null}</p></div></div>
-    {h.trips.length ? <Group title={fill(c.market.tripsBy, { name: h.name.split(',')[0] })}><div className="host-trips">{h.trips.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><FrameImg f={focusOf(t.focus)} decoding="async" src={coverSrc(t)} alt="" /><span className="grow"><b>{tripTitle(t, lang)}</b><span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span></span></Link>)}</div></Group> : null}
+    {h.trips.length ? <Group title={fill(c.market.tripsBy, { name: h.name.split(',')[0] })}><div className="host-trips">{h.trips.map((t) => <Link key={t.id} className="trend-main press" href={`${langPrefix(lang)}/marketplace/${t.id}/`}><TripThumb t={t} /><span className="grow"><b>{tripTitle(t, lang)}</b><span className="bits"><Bit icon="wallet">{fill(c.units.egp, { n: t.priceEgp })}</Bit><Bit icon="calendar">{tripDate(t, lang)}</Bit></span></span></Link>)}</div></Group> : null}
     <HostReviews agencyId={h.id} host={h.hostRating ?? { count: 0, avg: null }} trip={h.tripRating ?? { count: h.metrics.ratingCount, avg: h.metrics.rating }} distribution={h.distribution} topTags={h.topTags} />
   </div>;
 }

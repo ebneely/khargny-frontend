@@ -101,7 +101,7 @@ export const ar: Copy = {
     title: 'السوق', all: 'الكل', verifiedOnly: 'الموثّقين بس', verified: 'موثّق', notVerified: 'مش موثّق', trips: '{n} رحلة', seatsLeft: 'فاضل {n} مكان',
     perPerson: 'للفرد', hostKinds: { guide: 'مرشد', individual: 'فرد', office: 'مدير رحلات' },
     host: 'صاحب الرحلة', hostLine: '{kind}، {n} رحلة على {brand}', checkedId: 'إحنا اتأكدنا من هوية صاحب الرحلة.', checkedIdLicence: 'إحنا اتأكدنا من هوية صاحب الرحلة ورخصة السياحة.',
-    notChecked: 'لسه ما اتأكدناش من صاحب الرحلة. اتقابلوا في مكان عام وما تدفعش قبل ما تشوف الرحلة.', included: 'متضمن', from: 'من {city}', openRoute: 'افتح الطريق على خرائط جوجل',
+    notChecked: 'لسه ما اتأكدناش من صاحب الرحلة. اتقابلوا في مكان عام وما تدفعش قبل ما تشوف الرحلة.', included: 'متضمن', from: 'من {city}', openRoute: 'افتح في الخرايط',
     messageHost: 'كلم صاحب الرحلة', openingWhatsApp: 'بنفتح WhatsApp', reportTrip: 'بلغ عن الرحلة دي', whatWrong: 'إيه المشكلة؟',
     reasons: ['المواعيد غلط', 'المكان غلط', 'قفل خلاص', 'الصور غلط', 'حاجة تانية'], reported: 'شكرا. فريقنا هيبص عليها',
     about: 'عنه', tripsBy: 'رحلات {name}', since: 'على {brand} من {year}', idLicence: 'الهوية والرخصة متأكدين', reviewsOfHost: 'آراء في صاحب الرحلة', reviewsOfTrip: 'آراء في الرحلة دي',
@@ -124,7 +124,7 @@ export const ar: Copy = {
     confirm: 'احجز {n} أماكن', confirmOne: 'احجز مكان واحد', booked: 'تم الحجز', reward: 'كسبت {n} ج.م كاش. وري الـQR بتاعك لـ{agency} يوم الرحلة علشان تستلمهم.',
     myTrips: 'رحلاتي', message: 'كلم المنظّم',
     adultOne: 'كبير واحد', adultsN: '{n} كبار', kidOne: 'طفل واحد', kidsN: '{n} أطفال', plus: '{a} + {b}',
-    errors: { seats: 'فاضل {n} مكان بس', seatsOne: 'فاضل مكان واحد بس', seatsNone: 'الرحلة كملت خلاص', already: 'انت حاجز الرحلة دي قبل كده', closed: 'الرحلة دي اتقفلت', disclaimer: 'علّم على المربع اللي فوق علشان توافق، وبعدين احجز.', signIn: 'سجّل دخولك تاني علشان تحجز.', other: 'حصلت مشكلة. جرّب تاني.' },
+    errors: { seats: 'فاضل {n} مكان بس', seatsOne: 'فاضل مكان واحد بس', seatsNone: 'الرحلة كملت خلاص', already: 'انت حاجز الرحلة دي قبل كده', closed: 'الرحلة دي اتقفلت', ownTrip: 'دي رحلتك إنت', disclaimer: 'علّم على المربع اللي فوق علشان توافق، وبعدين احجز.', signIn: 'سجّل دخولك تاني علشان تحجز.', other: 'حصلت مشكلة. جرّب تاني.' },
   },
   myTrips: {
     title: 'رحلاتي', upcoming: 'الجاية', past: 'اللي فاتت', emptyUpcoming: 'مفيش رحلات جاية. دوّر على رحلة في الماركت.', emptyPast: 'مفيش رحلات قبل كده.', goMarket: 'روح للماركت',
@@ -161,7 +161,7 @@ export const ar: Copy = {
     signIn: 'سجّل دخولك عشان تكلّم المنظمين.', write: 'اكتب رسالة', send: 'ابعت', sending: 'بيتبعت…',
     tooFast: 'بتبعت بسرعة. استنى شوية.', failed: 'مبعتتش. دوس عشان تعيد.', masked: 'أرقام التليفون مستخبية عشان أمانك.',
     today: 'النهارده', yesterday: 'امبارح', loadFailed: 'الشات ما اتحملش. جرّب تاني', retry: 'جرّب تاني', you: 'إنت: ',
-    openFailed: 'الشات ما اتفتحش. جرّب تاني', opening: 'بنفتح الشات…', unread: '{n} رسالة جديدة', earlier: 'بنحمّل الرسايل الأقدم…', start: 'ابدأ الكلام. أرقام التليفون بتتخفى عشان أمانك.',
+    openFailed: 'الشات ما اتفتحش. جرّب تاني', ownTrip: 'دي رحلتك إنت', tripClosed: 'الرحلة دي اتقفلت', opening: 'بنفتح الشات…', unread: '{n} رسالة جديدة', earlier: 'بنحمّل الرسايل الأقدم…', start: 'ابدأ الكلام. أرقام التليفون بتتخفى عشان أمانك.',
     accountSub: 'رسايلك مع المنظمين',
   },
   saved: {

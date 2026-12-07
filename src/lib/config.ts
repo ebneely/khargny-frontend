@@ -49,6 +49,14 @@ export function getApiBaseUrl({
   return browser ? API_BASE_URL : apiInternalUrl() || API_BASE_URL;
 }
 
+/**
+ * The API address a visitor's browser can open (an image URL, a link). Never the internal address: server rendering writes
+ * these URLs into the page the browser then loads. Same-origin mode goes through the site's own forwarder.
+ */
+export function getPublicApiBaseUrl({ mode = process.env.NEXT_PUBLIC_API_MODE }: { mode?: string } = {}): string {
+  return mode === 'same-origin' ? '/api' : API_BASE_URL;
+}
+
 // Public site origin — used for SEO canonical URLs, Open Graph, and the sitemap. The whole point
 // of shareable place links: /explorer/{city}/{place} on this origin is the URL a user shares.
 export const SITE_URL = normalizeUrl(

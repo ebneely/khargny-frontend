@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { animate } from 'motion';
 import { langPrefix } from '@5argny/core/rules/locale';
 import { fill } from '@5argny/core/copy';
-import { coverSrc, tripsRequest, useMe, useTrip, useTripsToken, type Me, type Message, type Reward, type Trip } from '@/lib/trips/api';
+import { coverSrc, tripsRequest, useMe, useTrip, useTripsToken, type Message, type Reward, type Trip } from '@/lib/trips/api';
 import { focusOf, frameStyle } from '@/lib/photo-frame';
 import { L } from './icons';
 import { FrameImg } from './frame-img';
@@ -19,6 +19,8 @@ import { useK, haptic, spring } from './KProvider';
 import { AuthSheet } from './account';
 import { tripDate, tripTitle } from './market-filters';
 import { RateAction } from './rate';
+import { useLength } from './trip-length';
+import { tripRoute } from '@/lib/trips/route';
 import { adultsMax, bookProblem, clampParty, egpNumber, kidPrice, kidsMax, partyLine, partyTotal, pastStatus, tripTime, type BookProblem } from './booking-rules';
 
 /** A row of GET /tourism/customer/bookings (W43 My trips). */
@@ -35,20 +37,17 @@ function useMoney() {
   return (n: number) => (n ? fill(c.book.egp, { n: egpNumber(n) }) : c.book.free);
 }
 
-/** Tap Book: signed out → sign in, then on; no tourism profile → the existing finish-profile step, back here with ?book=1; else the sheet. */
+/**
+ * Tap Book: signed out → sign in, then on; else the sheet. b47 #8: no national ID or profile step any more, a phone-verified
+ * customer just books (an unverified phone is refused by the server and the phone gate takes over, see BookSheet).
+ */
 export function useBook() {
-  const { c, lang, openSheet, go } = useK();
+  const { c, openSheet } = useK();
   const me = useMe();
-  const profileStep = (id: string) => go(`${langPrefix(lang)}/trips/sign-in/?next=${encodeURIComponent(`${langPrefix(lang)}/marketplace/${id}/?book=1`)}`);
   const sheet = (id: string) => openSheet(c.book.title, <BookSheet id={id} />);
-  const afterSignIn = async (id: string) => {
-    const m = await tripsRequest<Me>('GET', '/customer/me').catch(() => null);
-    if (m && !m.profile) profileStep(id); else sheet(id);
-  };
   return (t: Pick<Trip, 'id'>) => {
     haptic();
-    if (!me.token || me.isError) return openSheet(c.account.signIn, <AuthSheet start="in" onDone={() => void afterSignIn(t.id)} />);
-    if (me.data && !me.data.profile) return profileStep(t.id);
+    if (!me.token || me.isError) return openSheet(c.account.signIn, <AuthSheet start="in" onDone={() => sheet(t.id)} />);
     sheet(t.id);
   };
 }
@@ -67,7 +66,7 @@ function Stepper({ label, value, min, max, onChange, act }: { label: string; val
 /** "Who's coming?": the party, its price, the pay line, Book; then "You're booked" in the same sheet. */
 export function BookSheet({ id }: { id: string }) {
   const { c, lang, openSheet, dismissAll, go } = useK();
-  const b = c.book, money = useMoney();
+  const b = c.book, money = useMoney(), length = useLength();
   const qc = useQueryClient();
   const { data: t, refetch } = useTrip(id);
   const [adults, setAdults] = useState(1);
@@ -87,6 +86,7 @@ export function BookSheet({ id }: { id: string }) {
   const kidsOn = t.kidsAllowed !== false, k = kidsOn ? kids : 0;
   const free = !t.monitored; // a free (unmonitored) trip needs the disclaimer ticked (422 DISCLAIMER_REQUIRED)
   const total = partyTotal(t, adults, k), seats = adults + k;
+  const route = tripRoute(t, lang, c.market.from);
   const myTrips = () => dismissAll(() => go(`${langPrefix(lang)}/account/trips/`));
   const message = (bookingId: string) => openSheet(b.message, <ThreadSheet bookingId={bookingId} />);
 
@@ -115,6 +115,8 @@ export function BookSheet({ id }: { id: string }) {
       void qc.invalidateQueries({ queryKey: ['trips'] });
     } catch (x) {
       const p = bookProblem(x);
+      // an unverified phone: the verify screen (PhoneGate) takes over, as for "Message the host"
+      if (x && typeof x === 'object' && (x as { code?: string }).code === 'PHONE_NOT_VERIFIED') void qc.invalidateQueries({ queryKey: ['phone', 'me'] });
       if (p === 'seats') {
         // the seats moved under us: read them again and bring the party back inside them
         const fresh = (await refetch()).data;
@@ -125,10 +127,14 @@ export function BookSheet({ id }: { id: string }) {
     } finally { setBusy(false); }
   };
   const seatsMsg = left <= 0 ? b.errors.seatsNone : left === 1 ? b.errors.seatsOne : fill(b.errors.seats, { n: left });
-  const problemText = problem === 'seats' ? seatsMsg : problem === 'already' ? b.errors.already : problem === 'closed' ? b.errors.closed : problem === 'disclaimer' ? b.errors.disclaimer : problem === 'signin' ? b.errors.signIn : problem ? b.errors.other : '';
+  const problemText = problem === 'seats' ? seatsMsg : problem === 'already' ? b.errors.already : problem === 'closed' ? b.errors.closed : problem === 'disclaimer' ? b.errors.disclaimer : problem === 'signin' ? b.errors.signIn : problem === 'ownTrip' ? b.errors.ownTrip : problem ?b.errors.other : '';
   const kidsLine = k === 1 ? b.kidOne : fill(b.kidsN, { n: k });
   return <form className="corr book-sheet" noValidate onSubmit={(e) => void send(e)} style={{ padding: '4px 0 16px' }} data-form="book">
-    <p className="t-small" style={{ margin: '0 0 8px', fontWeight: 600 }}>{tripTitle(t, lang)}</p>
+    <div className="book-trip" data-book-trip style={{ margin: '0 0 8px' }}>
+      <p className="t-small" style={{ margin: 0, fontWeight: 600 }}>{tripTitle(t, lang)}</p>
+      <p className="bits" style={{ marginTop: 4 }}><Bit icon="calendar">{tripDate(t, lang)}</Bit><Bit icon="clock">{length(t)}</Bit></p>
+      {route ? <p className="t-small" data-route style={{ marginTop: 2 }}>{route}</p> : null}
+    </div>
     <Stepper label={b.adults} value={adults} min={1} max={adultsMax(left, k)} onChange={setAdults} act="adults" />
     {kidsOn ? <>
       <Stepper label={b.kids} value={kids} min={0} max={kidsMax(left, adults)} onChange={setKids} act="kids" />

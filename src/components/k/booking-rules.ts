@@ -32,7 +32,7 @@ export function bookState(t: { status: string; startsAt: string; seatsLeft: numb
 }
 
 /** What a refused booking means for the sheet (never a raw code). */
-export type BookProblem = 'seats' | 'already' | 'closed' | 'disclaimer' | 'signin' | 'other';
+export type BookProblem = 'seats' | 'already' | 'closed' | 'disclaimer' | 'signin' | 'ownTrip' | 'other';
 export function bookProblem(e: unknown): BookProblem {
   const x = (e && typeof e === 'object' ? e : {}) as { status?: number; code?: string };
   if (x.status === 401) return 'signin';
@@ -41,6 +41,8 @@ export function bookProblem(e: unknown): BookProblem {
     case 'ALREADY_BOOKED': return 'already';
     case 'TRIP_NOT_FOUND': return 'closed';
     case 'DISCLAIMER_REQUIRED': return 'disclaimer';
+    case 'OWN_TRIP':
+    case 'CHAT_OWN_TRIP': return 'ownTrip';
     default: return 'other';
   }
 }

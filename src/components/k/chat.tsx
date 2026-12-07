@@ -20,6 +20,7 @@ import { StateBlock, Sk } from './states';
 import { useK, haptic } from './KProvider';
 import { AuthSheet } from './account';
 import { tripTitle } from './market-filters';
+import { chatErrorKey } from './trip-errors';
 
 const otherName = (row: ChatRow) => row.agency?.name ?? row.customer?.name ?? '';
 
@@ -42,7 +43,11 @@ export function useMessageHost() {
     catch (e) {
       // an unverified phone: the verify screen (PhoneGate) takes over
       if (e instanceof ApiError && e.code === 'PHONE_NOT_VERIFIED') void queries.invalidateQueries({ queryKey: ['phone', 'me'] });
-      else toast(c.chat.openFailed);
+      else {
+        // b47 #7: say why (own trip, closed trip, no connection); a failed fetch is a TypeError, not an ApiError
+        const k = chatErrorKey(e instanceof ApiError ? (e.status === 0 ? 'NETWORK' : e.code) : 'NETWORK');
+        toast(k === 'offline' ? c.states.offline : c.chat[k]);
+      }
     } finally { setBusy(false); }
   };
   const ask = (tripId: string) => {

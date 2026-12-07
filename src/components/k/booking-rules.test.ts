@@ -57,6 +57,8 @@ describe('answers and words', () => {
     expect(bookProblem({ status: 404, code: 'TRIP_NOT_FOUND' })).toBe('closed');
     expect(bookProblem({ status: 422, code: 'DISCLAIMER_REQUIRED' })).toBe('disclaimer');
     expect(bookProblem({ status: 401, code: 'UNAUTHORIZED' })).toBe('signin');
+    expect(bookProblem({ status: 403, code: 'OWN_TRIP' })).toBe('ownTrip');
+    expect(bookProblem({ status: 403, code: 'CHAT_OWN_TRIP' })).toBe('ownTrip');
     expect(bookProblem({ status: 500, code: 'INTERNAL' })).toBe('other');
     expect(bookProblem(new Error('offline'))).toBe('other');
   });

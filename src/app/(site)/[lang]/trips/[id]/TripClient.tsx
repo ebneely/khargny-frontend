@@ -40,8 +40,9 @@ import { LoadingSkeleton } from '@/components/explorer/LoadingSkeleton';
 import { L, iconOr } from '@/components/k/icons';
 import { PosterVideo } from '@/components/media/PosterVideo';
 import { normalizeVideo } from '@/lib/video';
-import { getApiBaseUrl } from '@/lib/config';
+import { getPublicApiBaseUrl } from '@/lib/config';
 import { tripRoute } from '@/lib/trips/route';
+import { tripMapsLinks } from '@/components/k/trip-errors';
 import { focusOf, frameStyle } from '@/lib/photo-frame';
 import s from '@/components/trips/Trips.module.css';
 
@@ -74,7 +75,7 @@ export function TripClient({ id, seo }: { id: string; seo?: { title: string; tex
     );
   const data = trip.data;
   const cover = coverSrc(data);
-  const video = normalizeVideo(data.video, getApiBaseUrl());
+  const video = normalizeVideo(data.video, getPublicApiBaseUrl());
   const items = data.includeItems ?? [];
   const includes = (items.length ? '' : (data.includes ?? ''))
     .split('\n')
@@ -148,19 +149,7 @@ export function TripClient({ id, seo }: { id: string; seo?: { title: string; tex
               <p className={s.body}>{data.description}</p>
             </section>
           )}
-          {data.destinationMapsUrl && (
-            <a
-              className={`${s.secondary} ${s.small}`}
-              style={{ minHeight: 44 }}
-              data-act="open-route"
-              href={data.destinationMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Navigation size={18} aria-hidden="true" />
-              {t('trips.openRoute')}
-            </a>
-          )}
+          {data.destinationMapsUrl && <OpenInMaps trip={data} />}
           {items.length > 0 && (
             <section className={s.section}>
               <h2 className={s.h2}>{t('trips.includes')}</h2>
@@ -257,6 +246,48 @@ function Reviews({ id }: { id: string }) {
   );
 }
 
+/** b47 #9: "Open in Maps" opens a small chooser: Google Maps (the host's link) or Apple Maps (the destination text). */
+function OpenInMaps({ trip }: { trip: Trip }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const links = tripMapsLinks(trip);
+  const items = [['Google Maps', links.google], ['Apple Maps', links.apple]].filter(([, href]) => href) as [string, string][];
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <button
+        type="button"
+        className={`${s.secondary} ${s.small}`}
+        style={{ minHeight: 44 }}
+        data-act="open-route"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Navigation size={18} aria-hidden="true" />
+        {t('trips.openRoute')}
+      </button>
+      {open && (
+        <div role="group" aria-label={t('trips.openRoute')} style={{ display: 'grid', gap: 8 }}>
+          {items.map(([name, href]) => (
+            <a
+              key={name}
+              className={`${s.secondary} ${s.small}`}
+              style={{ minHeight: 44 }}
+              data-act="trip-maps"
+              data-v={name}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              {name}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function useSignInGate() {
   const router = useRouter();
   const { href } = useTripText();
@@ -281,7 +312,6 @@ function BookPanel({ trip }: { trip: Trip }) {
   const book = async () => {
     setError('');
     if (!me.token || me.isError) return signIn();
-    if (me.data && !me.data.profile) return signIn();
     if (free && !accepted) return setError(t('trips.tickRequired'));
     setBusy(true);
     try {

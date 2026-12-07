@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { OwnReview, ReviewState, reviewBody } from '@/components/k/reviews';
 import { apiRequest, ApiError, type HttpMethod } from '@/lib/api/client';
 import { fetchApi } from '@/lib/api/transport';
-import { getApiBaseUrl } from '@/lib/config';
+import { getPublicApiBaseUrl } from '@/lib/config';
 
 export type Bilingual = { ar: string; en: string };
 export type TripAgency = {
@@ -218,7 +218,7 @@ export async function signOut() {
 export async function deleteAccount() { await tripsRequest('POST', '/me/delete', { confirm: 'DELETE' }); write(TOKEN_KEY, null); }
 
 export const coverSrc = (trip: Pick<Trip, 'coverUrl'>) =>
-  trip.coverUrl ? `${getApiBaseUrl()}${trip.coverUrl}` : undefined;
+  trip.coverUrl ? `${getPublicApiBaseUrl()}${trip.coverUrl}` : undefined;
 
 export function useMe(refetchInterval?: number) {
   const token = useTripsToken();
